@@ -1,0 +1,58 @@
+# brainbag graph CI — the packages/graph engine (extractors, SQLite index,
+# CLI, MCP tools). Path-filtered so unrelated PRs don't pay for it: runs only
+# when the package itself or this workflow changes. The package is
+# self-contained (own pnpm lockfile, strict tsc, vitest) — the web/ precedent.
+# The release branch is listed alongside main while the knowledge-graph-engine
+# epic integrates child PRs into release/knowledge-graph-engine.
+name: Graph CI
+
+on:
+  push:
+    branches: [main, 'release/knowledge-graph-engine']
+    paths:
+      - 'packages/graph/**'
+      - '.github/workflows/graph.yml'
+  pull_request:
+    branches: [main, 'release/knowledge-graph-engine']
+    paths:
+      - 'packages/graph/**'
+      - '.github/workflows/graph.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  graph:
+    name: Graph · eslint · tsc · vitest · build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/graph
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: packages/graph/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: packages/graph/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: ESLint
+        run: pnpm lint
+
+      - name: TypeScript (strict)
+        run: pnpm typecheck
+
+      - name: Vitest
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build

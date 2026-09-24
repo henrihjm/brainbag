@@ -19,9 +19,9 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/setupTests.ts',
-    // web/ (app shell) and server/ (service) are standalone apps with their own
-    // Vitest setups (their CI workflows run them); do not run their tests from
-    // the root suite.
-    exclude: [...configDefaults.exclude, 'web/**', 'server/**'],
+    // web/ (app shell), server/ (service), and packages/graph are standalone
+    // apps with their own Vitest setups (their CI workflows run them); do not
+    // run their tests from the root suite.
+    exclude: [...configDefaults.exclude, 'web/**', 'server/**', 'packages/graph/**'],
   },
 })

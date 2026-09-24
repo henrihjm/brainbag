@@ -1,0 +1,4 @@
+# Self-contained package (the web/ precedent): this file makes packages/graph
+# its own pnpm workspace root, so pnpm never resolves a workspace above it.
+# No native dependencies yet, so no build scripts are allowed.
+allowBuilds: {}
