@@ -1,0 +1,57 @@
+# Brainbag VS Code extension CI — the extension lives in vscode/ as a
+# standalone npm package (own lockfile, own .nvmrc).
+# Every PR touching vscode/** and every push to main or a release branch that
+# touches vscode/** runs eslint, tsc --noEmit, the vitest suite (including the
+# @vscode/test-electron activation smoke), and a vsce packaging dry-run so a
+# broken manifest cannot merge. Release publishing is a separate tag-triggered
+# workflow (vscode-release.yml, follow-up PR).
+name: VS Code CI
+
+on:
+  push:
+    branches: [main, 'release/**']
+    paths: ['vscode/**', '.github/workflows/vscode.yml']
+  pull_request:
+    branches: [main, 'release/**']
+    paths: ['vscode/**', '.github/workflows/vscode.yml']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  extension:
+    name: Extension · eslint · tsc · vitest · vsce
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: vscode/.nvmrc
+          cache: npm
+          cache-dependency-path: vscode/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript (strict, no emit)
+        run: npm run typecheck
+
+      - name: Compile
+        run: npm run compile
+
+      - name: Vitest (unit + activation smoke)
+        run: xvfb-run -a npm test
+
+      - name: Packaging dry-run (vsce ls)
+        run: npx vsce ls
+
+      - name: Package (.vsix)
+        run: npx vsce package

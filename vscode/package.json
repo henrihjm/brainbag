@@ -1,0 +1,111 @@
+{
+  "name": "brainbag-vscode",
+  "displayName": "Brainbag",
+  "description": "Browse, recall, and capture your basic-memory knowledge store from inside VS Code.",
+  "//": "publisher is a placeholder; confirm it on the Marketplace publisher account before first publish",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "brainbag",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/henrihjm/brainbag",
+    "directory": "vscode"
+  },
+  "engines": {
+    "vscode": "^1.99.0"
+  },
+  "activationEvents": [
+    "onChatParticipant:brainbag.recall"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "brainbag",
+          "title": "Brainbag",
+          "icon": "media/brainbag.svg"
+        }
+      ]
+    },
+    "views": {
+      "brainbag": [
+        {
+          "id": "brainbag.store",
+          "name": "Knowledge Store"
+        }
+      ]
+    },
+    "chatParticipants": [
+      {
+        "id": "brainbag.recall",
+        "name": "brainbag",
+        "fullName": "Brainbag Recall",
+        "description": "Search your knowledge store — try: @brainbag + a query",
+        "isSticky": true
+      }
+    ],
+    "commands": [
+      {
+        "command": "brainbag.captureSelection",
+        "title": "Capture Selection as Note",
+        "category": "Brainbag"
+      },
+      {
+        "command": "brainbag.wireWorkspace",
+        "title": "Wire Workspace to Store",
+        "category": "Brainbag"
+      },
+      {
+        "command": "brainbag.searchStore",
+        "title": "Search Notes",
+        "category": "Brainbag"
+      },
+      {
+        "command": "brainbag.refreshStore",
+        "title": "Refresh Store",
+        "category": "Brainbag"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "brainbag.captureSelection",
+          "when": "editorHasSelection",
+          "group": "9_brainbag"
+        }
+      ]
+    },
+    "configuration": [
+      {
+        "title": "Brainbag",
+        "properties": {
+          "brainbag.storePath": {
+            "type": "string",
+            "default": "~/basic-memory",
+            "markdownDescription": "Absolute path to the basic-memory store (never repo-relative)."
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.99.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.0.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^4.1.11"
+  }
+}
