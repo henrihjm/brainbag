@@ -87,7 +87,7 @@ basic-memory doctor
 
 ```expect
 exit: 0
-contains: Doctor checks FAILED.
+contains: Doctor checks passed.
 ```
 
 ## What this page does not cover
