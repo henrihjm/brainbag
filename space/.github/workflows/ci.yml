@@ -1,0 +1,28 @@
+# CI for the space repo itself: markdown lint, shell hygiene, and the topic
+# ACL coverage check. Runs on every push to main and every pull request.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    name: markdown + shell + topic coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint markdown
+        run: npx --yes markdownlint-cli2 '**/*.md' '#node_modules'
+
+      - name: Lint scripts (shellcheck)
+        run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -r shellcheck
+
+      - name: Syntax-check scripts (bash -n)
+        run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -r bash -n
+
+      - name: Topic coverage check
+        run: ./check-topic-coverage.sh
