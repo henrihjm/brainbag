@@ -1,0 +1,53 @@
+# iOS CI gate for the Brainbag app.
+#
+# The Xcode project is generated fresh from project.yml on every run, then the
+# app is built and the BrainbagCore package tests run against the iPhone 15 /
+# iOS 17.5 simulator (Xcode 15.4, the default on macos-14).
+# Every PR must be green before merge — this is the release's CI gate.
+name: iOS CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, "release/**"]
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: xcodebuild (iPhone 15 / iOS 17.5)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project from project.yml
+        run: xcodegen generate
+
+      - name: List available schemes
+        run: |
+          xcodebuild -list -project Brainbag.xcodeproj
+          cd Packages/BrainbagCore
+          xcodebuild -list
+
+      - name: Build app (iPhone 15 / iOS 17.5 simulator)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Brainbag.xcodeproj \
+            -scheme Brainbag \
+            -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.5' \
+            2>&1 | tee build.log
+
+      - name: Test BrainbagCore (iPhone 15 / iOS 17.5 simulator)
+        run: |
+          set -o pipefail
+          cd Packages/BrainbagCore
+          xcodebuild test \
+            -scheme BrainbagCore \
+            -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.5' \
+            2>&1 | tee test.log

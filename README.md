@@ -22,6 +22,8 @@ can read, edit, and grep.
 | `install.sh` | Idempotent installer: uv, basic-memory, Claude Code wiring |
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
+| `project.yml` | Xcode project spec for the iOS app; generates `Brainbag.xcodeproj` via [xcodegen](https://github.com/yonaskolb/XcodeGen) |
+| `Brainbag/`, `Packages/` | The SwiftUI app and its pure-Foundation core package (`BrainbagCore`) |
 | `README.md` | This manual |
 
 ## 5-minute setup
@@ -141,6 +143,29 @@ Syncthing, or any file sync) and push it like a notes repo. No server holds
 state; each machine's clients read the same files. The optional paid
 [basic-memory cloud](https://basicmemory.com) adds hosted sync and mobile
 access, but nothing in this kit requires it.
+
+## iOS companion app (in development)
+
+Brainbag is gaining a native iOS client: browse projects, read and edit notes,
+search the whole store — from your phone. It lives in this repo next to the
+installer; v1 targets TestFlight.
+
+The Xcode project is **generated, not committed**: `project.yml` is the source
+of truth and `xcodegen generate` produces `Brainbag.xcodeproj`. CI regenerates
+it on every run, so the project file can never drift or be hand-edited.
+
+```bash
+brew install xcodegen   # once
+xcodegen generate
+open Brainbag.xcodeproj # Xcode 15+, iOS 17 simulator
+```
+
+- `Brainbag/` — the SwiftUI app.
+- `Packages/BrainbagCore/` — pure-Foundation package (API client and models),
+  zero third-party dependencies. Tests run on the iOS simulator:
+  `xcodebuild test -scheme BrainbagCore -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.5'`.
+- CI (`.github/workflows/ios.yml`) builds the app and runs those tests on every
+  pull request — `macos-14`, Xcode 15.4, iPhone 15 / iOS 17.5.
 
 ## Limitations
 
