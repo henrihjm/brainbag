@@ -7,6 +7,7 @@ const vscode = vi.hoisted(() => ({
   showInputBox: vi.fn(),
   openExternal: vi.fn(),
   Uri: { file: (fsPath: string) => ({ fsPath, scheme: 'file' }) },
+  activeTextEditor: undefined as unknown,
 }));
 
 vi.mock('vscode', () => ({
@@ -16,6 +17,9 @@ vi.mock('vscode', () => ({
     showWarningMessage: vscode.showWarningMessage,
     showErrorMessage: vscode.showErrorMessage,
     showInputBox: vscode.showInputBox,
+    get activeTextEditor() {
+      return vscode.activeTextEditor;
+    },
   },
   env: { openExternal: vscode.openExternal },
   Uri: vscode.Uri,
@@ -61,12 +65,13 @@ describe('registerCommands', () => {
     expect(registeredIds).toHaveLength(Object.keys(COMMAND_IDS).length);
   });
 
-  it('captureSelection keeps its placeholder handshake for the capture PR', async () => {
+  it('invoking capture with no editor open shows the friendly selection hint instead', async () => {
     activate();
     await handlerFor('brainbag.captureSelection')();
     expect(vscode.showInformationMessage).toHaveBeenCalledWith(
-      wiredUpMessage('brainbag.captureSelection'),
+      expect.stringContaining('select the text to capture first'),
     );
+    expect(vscode.showInformationMessage).not.toHaveBeenCalledWith(expect.stringContaining('wired up'));
   });
 
   it('wireWorkspace keeps its placeholder handshake for the wiring PR', async () => {

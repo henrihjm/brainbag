@@ -115,6 +115,14 @@
         }
       ]
     },
+    "keybindings": [
+      {
+        "command": "brainbag.captureSelection",
+        "key": "ctrl+alt+b",
+        "mac": "cmd+alt+b",
+        "when": "editorTextFocus"
+      }
+    ],
     "configuration": [
       {
         "title": "Brainbag",
