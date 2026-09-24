@@ -79,9 +79,14 @@ public enum QuickCapture {
         return "Quick capture " + formatter.string(from: date)
     }
 
-    /// Splits on `\n`, tolerating `\r\n` endings, keeping empty lines.
+    /// Splits on line boundaries, keeping empty lines.
+    ///
+    /// Split on Characters with `isNewline` rather than on `"\n"`: Swift
+    /// composes `\r\n` into a single grapheme cluster, which never equals
+    /// the `"\n"` Character — a `\n`-split would leave CRLF lines glued
+    /// together. `isNewline` matches the CRLF grapheme (and bare `\r`).
     static func splitLines(_ text: String) -> [String] {
-        text.split(separator: "\n", omittingEmptySubsequences: false)
-            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "\r")) }
+        text.split(whereSeparator: \.isNewline, omittingEmptySubsequences: false)
+            .map(String.init)
     }
 }

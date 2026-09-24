@@ -33,14 +33,7 @@ final class QuickCaptureTests: XCTestCase {
 
         XCTAssertEqual(
             note.markdown,
-            """
-            # Sync status row
-
-            what it must show
-            honestly
-
-            *captured by brainbag menubar*
-            """
+            "# Sync status row\n\nwhat it must show\nhonestly\n\n*captured by brainbag menubar*\n"
         )
     }
 
