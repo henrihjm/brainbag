@@ -35,7 +35,7 @@ from brainbag_hygiene.model import NoteRecord, NoteRef
 
 _FRONTMATTER_FENCE = "---"
 _WIKILINK = re.compile(r"\[\[([^\[\]]+)\]\]")
-_OBSERVATION = re.compile(r"^\s*-\s+\[([^\[\]]+)\]")
+_OBSERVATION = re.compile(r"^\s*-\s+\[([^\[\]]+)\]", re.MULTILINE)
 _KEBAB_CLEAN = re.compile(r"[^a-z0-9]+")
 
 
