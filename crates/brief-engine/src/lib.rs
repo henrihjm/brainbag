@@ -6,7 +6,9 @@
 //! sections, pack to the caller's token budget, and account for tokens,
 //! cache state, and timing on every call.
 //!
-//! Scaffold stubs — behavior lands with the tasks that own each module.
+//! Model and parser are implemented (spec: What we build · engine surface;
+//! Verification · Parser). Sections, ranking, packing, token accounting,
+//! caching, and errors land with the tasks that own each module.
 
 pub mod cache;
 pub mod error;
