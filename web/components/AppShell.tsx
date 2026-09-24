@@ -35,6 +35,8 @@ export function AppShell({ active, onNavigate, dirty = false, children }: AppShe
       <header className="border-b border-neutral-200">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4">
           <span className="text-lg font-semibold tracking-tight">brainbag</span>
+          {/* seeded violation: low-contrast text (screenshot diff + axe color-contrast) */}
+          <span style={{ color: "#cccccc" }} className="text-sm">seeded contrast violation</span>
           <nav aria-label="Sections">
             <ul className="flex flex-wrap items-center gap-1">
               {SURFACES.map((surface) => (
