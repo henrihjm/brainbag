@@ -95,7 +95,7 @@ interface ListedNote extends NoteSummary {
   readonly mtimeMs: number;
 }
 
-const TITLE_LINE = /^title:\s*(.+)$/;
+const TITLE_LINE = /^title:\s*(.+)$/m;
 
 /** Newest-first walk of the vault's Markdown notes. */
 export async function listNotes(vaultRoot: string): Promise<NoteSummary[]> {
@@ -140,10 +140,7 @@ async function readHead(absPath: string, bytes = 2048): Promise<string> {
 
 function extractTitle(head: string, filename: string): string {
   const { frontmatter } = splitFrontmatter(head);
-  const match = TITLE_LINE.exec(frontmatter);
-  const rawTitle = match?.[1];
-  if (rawTitle !== undefined) return unquoteYamlScalar(rawTitle.trim());
-  return filename.replace(/\.md$/i, '');
+  return titleFromFrontmatter(frontmatter) ?? filename.replace(/\.md$/i, '');
 }
 
 function unquoteYamlScalar(value: string): string {
