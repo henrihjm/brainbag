@@ -1,0 +1,45 @@
+# CLI CI — vet, test, and build the brainbag Go CLI on every change, and keep
+# the release config honest: goreleaser check + a snapshot build run here so
+# the release path cannot drift between tags (spec: "CI — additive only").
+# Additive by design; the three existing workflows are untouched.
+name: CLI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go · vet · test · build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          install-only: true
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test ./...
+
+      - name: go build
+        run: go build ./...
+
+      - name: goreleaser check
+        run: goreleaser check
+
+      - name: goreleaser snapshot build
+        run: goreleaser build --snapshot --clean
