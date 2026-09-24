@@ -1,0 +1,8 @@
+[package]
+name = "vault-core"
+version = "0.1.0"
+edition = "2021"
+description = "Frontmatter-safe note primitives for brainbag — no tauri, no git"
+
+[dependencies]
+yaml-rust2 = "0.10"

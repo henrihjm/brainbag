@@ -5,7 +5,9 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - release/git-native-sync-engine-brainbag-sync-20260924-211417
 
 jobs:
   shellcheck:
@@ -14,8 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Lint install.sh (shellcheck)
-        run: shellcheck install.sh
+      - name: Lint shell scripts (shellcheck)
+        run: shellcheck install.sh scripts/*.sh space/*.sh
 
-      - name: Syntax-check install.sh (bash -n)
-        run: bash -n install.sh
+      - name: Syntax-check shell scripts (bash -n)
+        run: |
+          for f in install.sh scripts/*.sh space/*.sh; do
+            bash -n "$f"
+          done

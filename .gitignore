@@ -4,7 +4,7 @@ dist/
 coverage/
 
 # Rust / Tauri
-src-tauri/target/
+target/
 src-tauri/gen/schemas/
 
 # Editor & OS noise
