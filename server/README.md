@@ -44,12 +44,21 @@ migrations land in `drizzle/`. Point `DATABASE_URL` at a file path (default
 `./data/brainbag.db`) or `:memory:` — see `.env.example`.
 
 Every table carries `user_id`: data isolation is a column filter enforced by
-the identity layer, not a file path. Six tables — `users`, `sessions`,
-`api_tokens`, `entities`, `observations`, `relations` — are defined in
-`src/db/schema.ts`; migrations are checked in under `drizzle/` and applied
-with `npm run db:migrate`. Integration tests bootstrap an isolated in-memory
+the identity layer, not a file path. Nine tables — `users`, `sessions`,
+`api_tokens`, `entities`, `observations`, `relations`, `devices`,
+`one_time_codes`, and `sync_files` — are defined in `src/db/schema.ts`;
+migrations are checked in under `drizzle/` and applied with
+`npm run db:migrate`. Integration tests bootstrap an isolated in-memory
 database from the checked-in migrations via `createTestDb()` in
 `src/db/test-db.ts`.
+
+Two environment variables, both shown in `.env.example`:
+
+- `DATABASE_URL` — SQLite location for `db:migrate` and the db client.
+- `DATA_DIR` — root for sync file storage: the sync file store
+  (`src/sync`) writes per-user, content-addressed Markdown bodies under
+  `<DATA_DIR>/users/<user id>/blobs/`. Plain files on plain disk —
+  inspectable with `ls`, no opaque blob store.
 
 ### CI
 
