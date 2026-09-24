@@ -1,5 +1,5 @@
 import path from "node:path";
-import { NoteParseError } from "./grammar.js";
+import { NoteParseError, type NoteLike } from "./grammar.js";
 import { listNotes, readNote, type StoredNote } from "./store.js";
 
 /**
@@ -27,7 +27,11 @@ export type NoteRefKind = "path" | "permalink" | "title";
 
 export interface ResolvedNoteRef {
   kind: NoteRefKind;
-  note: StoredNote;
+  /** Path relative to the store root. */
+  relPath: string;
+  absolutePath: string;
+  /** The parsed note. */
+  note: NoteLike;
 }
 
 function looksLikePath(ref: string): boolean {
@@ -59,7 +63,12 @@ async function resolveByPath(
       `no note at path ${JSON.stringify(ref)} in the store`,
     );
   }
-  return { kind: "path", note };
+  return {
+    kind: "path",
+    relPath: note.relPath,
+    absolutePath: note.absolutePath,
+    note: note.note,
+  };
 }
 
 /**
@@ -81,7 +90,7 @@ export async function resolveNoteRef(
 
   interface Match {
     kind: Exclude<NoteRefKind, "path">;
-    note: StoredNote;
+    stored: StoredNote;
   }
   const exact: Match[] = [];
   const loose: Match[] = [];
@@ -104,14 +113,14 @@ export async function resolveNoteRef(
     }
     const { title, permalink } = stored.note.frontmatter;
     if (permalink === trimmed) {
-      exact.push({ kind: "permalink", note: stored });
+      exact.push({ kind: "permalink", stored });
     } else if (title === trimmed) {
-      exact.push({ kind: "title", note: stored });
+      exact.push({ kind: "title", stored });
     } else if (
       permalink.toLowerCase() === lower ||
       title.toLowerCase() === lower
     ) {
-      loose.push({ kind: "title", note: stored });
+      loose.push({ kind: "title", stored });
     }
   }
 
@@ -119,11 +128,16 @@ export async function resolveNoteRef(
   if (matched.length === 1) {
     const match = matched[0];
     if (match !== undefined) {
-      return { kind: match.kind, note: match.note };
+      return {
+        kind: match.kind,
+        relPath: match.stored.relPath,
+        absolutePath: match.stored.absolutePath,
+        note: match.stored.note,
+      };
     }
   }
   if (matched.length > 1) {
-    const paths = matched.map((match) => match.note.relPath);
+    const paths = matched.map((match) => match.stored.relPath);
     throw new NoteRefResolutionError(
       `${JSON.stringify(trimmed)} matches ${matched.length} notes — pass the store path of the one you mean`,
       paths,

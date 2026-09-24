@@ -97,16 +97,16 @@ export async function forgetNote(
   // values must be single-line YAML scalars, so a multi-line reason is
   // collapsed for the tombstone; the JSONL record keeps the exact text.
   const auditFrontmatter: Record<string, string> = {
-    original_path: resolved.note.absolutePath,
+    original_path: resolved.absolutePath,
     deleted_at: deletedAt,
     ...(reason !== undefined && reason.length > 0
       ? { reason: reason.replace(/\s+/g, " ") }
       : {}),
   };
   const tombstone = renderNote({
-    ...resolved.note.note,
+    ...resolved.note,
     extraFrontmatter: {
-      ...resolved.note.note.extraFrontmatter,
+      ...resolved.note.extraFrontmatter,
       ...auditFrontmatter,
     },
   });
@@ -115,18 +115,18 @@ export async function forgetNote(
   await mkdir(auditDir, { recursive: true });
   const tombstonePath = await reserveTombstonePath(
     auditDir,
-    tombstoneStem(resolved.note.relPath, resolved.note.note.frontmatter),
+    tombstoneStem(resolved.relPath, resolved.note.frontmatter),
     deletedAt,
   );
   await writeFile(tombstonePath, tombstone, "utf8");
 
-  await rm(resolved.note.absolutePath);
+  await rm(resolved.absolutePath);
 
   const record = {
     deleted_at: deletedAt,
-    original_path: resolved.note.absolutePath,
-    permalink: resolved.note.note.frontmatter.permalink,
-    title: resolved.note.note.frontmatter.title,
+    original_path: resolved.absolutePath,
+    permalink: resolved.note.frontmatter.permalink,
+    title: resolved.note.frontmatter.title,
     ...(reason !== undefined && reason.length > 0 ? { reason } : {}),
     tombstone_path: tombstonePath,
   };
@@ -138,8 +138,8 @@ export async function forgetNote(
 
   return {
     tombstone_path: tombstonePath,
-    original_path: resolved.note.absolutePath,
-    restore_hint: `mv ${shellSingleQuote(tombstonePath)} ${shellSingleQuote(resolved.note.absolutePath)}`,
+    original_path: resolved.absolutePath,
+    restore_hint: `mv ${shellSingleQuote(tombstonePath)} ${shellSingleQuote(resolved.absolutePath)}`,
   };
 }
 

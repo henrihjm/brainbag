@@ -65,26 +65,26 @@ export async function linkRelation(
   try {
     const resolvedTarget = await resolveNoteRef(storeDir, toRef);
     target =
-      resolvedTarget.note.note.frontmatter.title.trim() || toRef;
+      resolvedTarget.note.frontmatter.title.trim() || toRef;
   } catch {
     target = toRef;
     warning = `target ${JSON.stringify(toRef)} not found in the store — linked anyway (dangling reference; create the note to complete the edge)`;
   }
 
-  const lines = source.note.note.lines;
+  const lines = source.note.lines;
   const matches = (line: BodyLine): boolean =>
     isMatchingRelation(line, relation, target);
 
   if (input.remove === true) {
     if (!lines.some(matches)) {
-      return { source: source.note.absolutePath, target, relation, action: "absent" };
+      return { source: source.absolutePath, target, relation, action: "absent" };
     }
-    await writeNote(storeDir, source.note.relPath, {
-      ...source.note.note,
+    await writeNote(storeDir, source.relPath, {
+      ...source.note,
       lines: lines.filter((line) => !matches(line)),
     });
     return {
-      source: source.note.absolutePath,
+      source: source.absolutePath,
       target,
       relation,
       action: "removed",
@@ -94,7 +94,7 @@ export async function linkRelation(
 
   if (lines.some(matches)) {
     return {
-      source: source.note.absolutePath,
+      source: source.absolutePath,
       target,
       relation,
       action: "exists",
@@ -122,12 +122,12 @@ export async function linkRelation(
           relationLine,
           ...lines.slice(insertAfter + 1),
         ];
-  await writeNote(storeDir, source.note.relPath, {
-    ...source.note.note,
+  await writeNote(storeDir, source.relPath, {
+    ...source.note,
     lines: next,
   });
   return {
-    source: source.note.absolutePath,
+    source: source.absolutePath,
     target,
     relation,
     action: "added",
