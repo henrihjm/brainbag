@@ -7,6 +7,7 @@ const vscode = vi.hoisted(() => ({
   showInputBox: vi.fn(),
   openExternal: vi.fn(),
   Uri: { file: (fsPath: string) => ({ fsPath, scheme: 'file' }) },
+  workspace: { workspaceFolders: undefined as unknown },
 }));
 
 vi.mock('vscode', () => ({
@@ -19,6 +20,7 @@ vi.mock('vscode', () => ({
   },
   env: { openExternal: vscode.openExternal },
   Uri: vscode.Uri,
+  workspace: vscode.workspace,
 }));
 
 vi.mock('./tree', () => ({
@@ -69,10 +71,13 @@ describe('registerCommands', () => {
     );
   });
 
-  it('wireWorkspace keeps its placeholder handshake for the wiring PR', async () => {
+  it('wireWorkspace is the real body: a workspaceless run degrades to calm guidance', async () => {
     activate();
     await handlerFor('brainbag.wireWorkspace')();
-    expect(vscode.showInformationMessage).toHaveBeenCalledWith(wiredUpMessage('brainbag.wireWorkspace'));
+    expect(vscode.showInformationMessage).toHaveBeenCalledWith(
+      expect.stringContaining('Brainbag wiring — open a folder first'),
+    );
+    expect(vscode.showErrorMessage).not.toHaveBeenCalled();
   });
 
   it('searchStore delegates to the shared search command (the pick collects the query)', async () => {
