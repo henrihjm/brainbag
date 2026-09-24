@@ -27,7 +27,7 @@ can read, edit, and grep.
 | `apps/web/` | Web app scaffold (Next.js app shell with auth redirect; CI in `.github/workflows/app-ci.yml`) |
 | `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
 
-> Naming: these docs standardize on **brainbag** — code manifests may still carry the pre-rename `pt` name during the transition.
+> Naming: these docs standardize on **brainbag** — manifests use the `brainbag` name.
 
 ## 5-minute setup
 
@@ -242,7 +242,7 @@ protection blocks it, and the etiquette in `AGENTS.md` forbids it for agents.
 
 ## Hosted service (`server/`)
 
-The PT hosted knowledge layer — a multi-user web app and MCP endpoint where
+The brainbag hosted knowledge layer — a multi-user web app and MCP endpoint where
 each person gets a private knowledge graph — lives in `server/` as a Next.js
 (App Router, TypeScript) service with Drizzle ORM over SQLite. It is an
 independent toolchain from the desktop kit above; CI (`.github/workflows/service.yml`)
@@ -266,7 +266,7 @@ npm run dev        # http://localhost:3000
 | `npm run format` | Prettier write |
 | `npm run db:generate` | Generate Drizzle migrations from `src/db/schema.ts` |
 
-Storage is a SQLite file (default `./data/pt.db`, override with
+Storage is a SQLite file (default `./data/brainbag.db`, override with
 `DATABASE_URL` — see `server/.env.example`). The database schema and first
 migrations land with the schema PR.
 

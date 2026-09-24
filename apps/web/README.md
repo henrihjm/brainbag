@@ -1,6 +1,6 @@
-# PT web app (`apps/web`)
+# brainbag web app (`apps/web`)
 
-The Next.js 15 (App Router) web app for PT — TypeScript + Tailwind CSS.
+The Next.js 15 (App Router) web app for brainbag — TypeScript + Tailwind CSS.
 It coexists with the Tauri 2 + React desktop app at the repository root;
 this directory is the command root for the web app.
 

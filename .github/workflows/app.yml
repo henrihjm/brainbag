@@ -1,4 +1,4 @@
-# PT Desktop CI — spec verification rows #6 and #7 (art_rI2MexI2).
+# brainbag Desktop CI — spec verification rows #6 and #7 (art_rI2MexI2).
 # PRs: ESLint, vitest, tsc+vite build, cargo fmt/clippy/test, and a
 # compile-only `tauri build --no-bundle` check (the sandbox is Linux, so the
 # macOS shell is only exercised on the macos-artifact job).
@@ -109,13 +109,13 @@ jobs:
         run: npx tauri build
 
       - name: Zip .app for artifact upload
-        run: ditto -c -k --sequesterRsrc --keepParent src-tauri/target/release/bundle/macos/PT.app PT-app-unsigned.zip
+        run: ditto -c -k --sequesterRsrc --keepParent src-tauri/target/release/bundle/macos/brainbag.app brainbag-app-unsigned.zip
 
       - name: Upload unsigned macOS artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PT-macos-unsigned
+          name: brainbag-macos-unsigned
           if-no-files-found: error
           path: |
             src-tauri/target/release/bundle/dmg/*.dmg
-            PT-app-unsigned.zip
+            brainbag-app-unsigned.zip
