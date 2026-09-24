@@ -200,10 +200,19 @@ class CliTree:
 # ------------------------------------------------------------ corpus extraction
 
 BACKTICK_SPAN_RE = re.compile(r"`([^`\n]+)`")
-BINARY_RE = re.compile(r"\b(basic-memory|bm)[ \t]+(.+)$")
+# A command mention, not a path or a word that merely contains the binary name:
+# "~/basic-memory/about.md" and "bin/basic-memory" are locations, not invocations.
+BINARY_RE = re.compile(r"(?<![\w~/.@+])(basic-memory|bm)[ \t]+(.+)$")
 TOKEN_RE = re.compile(r"[a-z][a-z0-9-]*")
 PLACEHOLDER_PREFIXES = ("<", "[", "-", "$", "~", "{", "@")
 SKIPPED_WORDS = {"and", "or", "the", "to", "a", "in", "on", "for", "with"}
+# A tail containing one of these reads as an English clause about the tool
+# ("basic-memory over the official MCP memory server"), not a command line.
+PROSE_MARKERS = {
+    "the", "a", "an", "over", "into", "from", "your", "its", "their",
+    "that", "this", "those", "these", "which", "when", "while", "after",
+    "before", "but", "via", "per",
+}
 ALTERNATION_SEP = "\\|"
 
 # Wiring commands REFERENCE the server command rather than invoke a subcommand
@@ -231,8 +240,14 @@ def command_tokens(text: str) -> list[list[str]]:
         match = BINARY_RE.search(normalized)
         if not match:
             continue
+        raws = match.group(2).split()
+        # A tail with determiners/prepositions is an English clause about the
+        # tool ("basic-memory over the official MCP memory server"), not a
+        # command line — skip the whole invocation.
+        if any(raw.strip(".,;:!?()':;,").lower() in PROSE_MARKERS for raw in raws):
+            continue
         tokens: list[str] = []
-        for raw in match.group(2).split():
+        for raw in raws:
             if raw.startswith(PLACEHOLDER_PREFIXES):
                 continue
             token = raw.rstrip("….)").rstrip(".") if raw.endswith(("…", ".", ")")) else raw
@@ -436,6 +451,17 @@ def main() -> int:
         top_commands = CliTree().subcommands(())
     except HelpError as error:
         print(f"DOC COVERAGE SETUP FAILED: {error}")
+        return 1
+    if not top_commands:
+        # An empty top-level set means the help output changed shape (renderer,
+        # width, version) and the parser matched nothing; checking against it
+        # would fail every token with misleading "no such command" messages.
+        raw = CliTree().help_page(())
+        preview = "\n".join(f"    {line!r}" for line in raw.splitlines()[:20])
+        print(
+            "DOC COVERAGE SETUP FAILED: the installed CLI's --help has no Commands box; "
+            f"update _rich_command_rows. Raw output head:\n{preview}"
+        )
         return 1
 
     check_tools_bidirectional(report, docs_text)
