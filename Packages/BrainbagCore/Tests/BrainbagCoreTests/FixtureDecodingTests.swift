@@ -34,7 +34,7 @@ final class FixtureDecodingTests: XCTestCase {
             note.filePath,
             "notes/API v2 verification.md"
         )
-        XCTAssertTrue(note.content.contains("POST endpoint"))
+        XCTAssertTrue(note.content?.contains("POST endpoint") == true)
 
         // created_at carries fractional seconds; updated_at does not.
         XCTAssertNotNil(note.createdAt)

@@ -122,8 +122,9 @@ final class ErrorMappingTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async {
+        let actual = await errorAfterMap(status: status, fixture: fixture)
         XCTAssertEqual(
-            await errorAfterMap(status: status, fixture: fixture),
+            actual,
             expected,
             file: file,
             line: line
