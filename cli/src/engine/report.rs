@@ -93,7 +93,9 @@ impl LintReport {
         }
         let note_word = if notes_scanned == 1 { "note" } else { "notes" };
         if self.findings.is_empty() {
-            out.push_str(&format!("scanned {notes_scanned} {note_word}: no findings\n"));
+            out.push_str(&format!(
+                "scanned {notes_scanned} {note_word}: no findings\n"
+            ));
         } else {
             out.push_str(&format!(
                 "scanned {notes_scanned} {note_word}: {} errors, {} warnings, {} info\n",

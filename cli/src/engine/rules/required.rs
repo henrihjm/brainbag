@@ -3,7 +3,7 @@
 //! string; v0 notes are grandfathered and skipped.
 
 use crate::engine::report::Finding;
-use crate::engine::rules::{Rule, is_non_empty_string};
+use crate::engine::rules::{is_non_empty_string, Rule};
 use crate::engine::severity::Severity;
 use crate::engine::store::Store;
 

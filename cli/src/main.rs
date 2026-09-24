@@ -108,9 +108,7 @@ fn resolve_store_path(store_path: Option<&Path>) -> Result<std::path::PathBuf, S
 /// The default store: `~/basic-memory` (the canonical store location).
 fn default_store_path() -> Result<std::path::PathBuf, String> {
     match std::env::var("HOME") {
-        Ok(home) if !home.is_empty() => {
-            Ok(std::path::Path::new(&home).join("basic-memory"))
-        }
+        Ok(home) if !home.is_empty() => Ok(std::path::Path::new(&home).join("basic-memory")),
         _ => Err("$HOME is unset; pass a store path explicitly".to_string()),
     }
 }

@@ -106,20 +106,39 @@ fn findings_of(report: &Value) -> Vec<(&str, &str, String)> {
 /// subtask and its rule is not in the registry yet.
 #[test]
 fn invalid_fixtures_produce_exactly_their_declared_findings() {
-    let cases: &[(&str, &str)] = &[
-        ("invalid/frontmatter-parse.md", "frontmatter.parse"),
-        ("invalid/missing-title.md", "title.required"),
-        ("invalid/missing-permalink.md", "permalink.required"),
-        ("invalid/bad-permalink-shape.md", "permalink.shape"),
-        ("invalid/missing-type.md", "type.required"),
-        ("invalid/modified-before-created.md", "timestamps.order"),
-        ("invalid/future-version.md", "version.unknown-future"),
+    let cases: &[(&str, &str, &str)] = &[
+        ("invalid/frontmatter-parse.md", "frontmatter.parse", "error"),
+        ("invalid/missing-title.md", "title.required", "error"),
+        (
+            "invalid/missing-permalink.md",
+            "permalink.required",
+            "error",
+        ),
+        // Warning per the spec catalog and the fixture README index.
+        (
+            "invalid/bad-permalink-shape.md",
+            "permalink.shape",
+            "warning",
+        ),
+        ("invalid/missing-type.md", "type.required", "error"),
+        // Warning per the spec catalog and the fixture README index.
+        (
+            "invalid/modified-before-created.md",
+            "timestamps.order",
+            "warning",
+        ),
+        (
+            "invalid/future-version.md",
+            "version.unknown-future",
+            "error",
+        ),
         (
             "invalid/naming/filename-divergence.md",
             "folder.filename-divergence",
+            "info",
         ),
     ];
-    for (fixture, rule) in cases {
+    for (fixture, rule, severity) in cases {
         let key = fixture.replace(['/', '.'], "-");
         let store = store_with(&format!("single-{key}"), &[fixture]);
         let report = lint(&store);
@@ -130,10 +149,13 @@ fn invalid_fixtures_produce_exactly_their_declared_findings() {
             "{fixture}: expected exactly one finding, got {findings:?}"
         );
         let (found_rule, found_severity, found_file) = &findings[0];
-        assert_eq!(found_rule, rule, "{fixture}: fixture names its own regression");
         assert_eq!(
-            found_severity, "error",
-            "{fixture}: severity is error per the spec catalog"
+            found_rule, rule,
+            "{fixture}: fixture names its own regression"
+        );
+        assert_eq!(
+            found_severity, severity,
+            "{fixture}: severity per the spec catalog and fixture index"
         );
         assert_eq!(
             Path::new(found_file).file_name(),

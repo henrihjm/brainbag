@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use crate::engine::report::Finding;
-use crate::engine::rules::{Rule, is_non_empty_string};
+use crate::engine::rules::Rule;
 use crate::engine::severity::Severity;
 use crate::engine::store::Store;
 

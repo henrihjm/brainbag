@@ -65,23 +65,3 @@ impl std::fmt::Display for Format {
             .fmt(f)
     }
 }
-
-/// Finding severity, ordered so an `--error-on` threshold compares naturally.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
-pub enum Severity {
-    /// Contract violations.
-    Error,
-    /// Suspicious but legal.
-    Warning,
-    /// Hygiene notes.
-    Info,
-}
-
-impl std::fmt::Display for Severity {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.to_possible_value()
-            .expect("no skipped variants")
-            .get_name()
-            .fmt(f)
-    }
-}

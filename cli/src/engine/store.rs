@@ -11,7 +11,7 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::engine::note::{Note, UnparseableNote, parse_note};
+use crate::engine::note::{parse_note, Note, UnparseableNote};
 
 /// A store that cannot be walked — lint's tool-error (exit 2) case.
 #[derive(Debug)]
@@ -135,8 +135,10 @@ mod tests {
     fn scratch() -> PathBuf {
         static SERIAL: AtomicU64 = AtomicU64::new(0);
         let serial = SERIAL.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir()
-            .join(format!("brainbag-store-walk-{}-{serial}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "brainbag-store-walk-{}-{serial}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&path);
         fs::create_dir_all(&path).expect("create scratch");
         path

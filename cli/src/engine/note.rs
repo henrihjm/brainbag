@@ -108,7 +108,7 @@ pub fn parse_note(path: String, bytes: &[u8]) -> Result<Note, UnparseableNote> {
 impl Note {
     /// A top-level front-matter field, when present.
     pub fn field(&self, key: &str) -> Option<&Value> {
-        self.front_matter.get(&Value::String(key.to_string()))
+        self.front_matter.get(Value::String(key.to_string()))
     }
 
     /// A top-level field's raw string value, when it is a YAML string.
@@ -155,13 +155,13 @@ fn top_level_key_is(line: &str, key: &str) -> bool {
 fn version_display(value: &Value) -> String {
     match value {
         Value::String(raw) => raw.clone(),
-        other => format!("{other}"),
+        other => serde_json::to_string(other).unwrap_or_else(|_| format!("{other:?}")),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{FormatVersion, parse_note};
+    use super::{parse_note, FormatVersion};
 
     fn note_of(text: &str) -> super::Note {
         parse_note("test.md".to_string(), text.as_bytes()).expect("test text parses")
@@ -191,13 +191,15 @@ mod tests {
 
     #[test]
     fn unclosed_block_is_a_parse_failure() {
-        let failure = parse_note("x.md".into(), "---\ntitle: X\n".as_bytes()).expect_err("unclosed");
+        let failure =
+            parse_note("x.md".into(), "---\ntitle: X\n".as_bytes()).expect_err("unclosed");
         assert!(failure.reason.contains("unclosed"));
     }
 
     #[test]
     fn non_mapping_front_matter_is_a_parse_failure() {
-        let failure = parse_note("x.md".into(), "---\n- a\n- b\n---\n".as_bytes()).expect_err("list");
+        let failure =
+            parse_note("x.md".into(), "---\n- a\n- b\n---\n".as_bytes()).expect_err("list");
         assert!(failure.reason.contains("not a mapping"));
     }
 
@@ -230,9 +232,18 @@ mod tests {
 
     #[test]
     fn version_reading() {
-        assert_eq!(note_of("---\ntype: note\n---\n").format_version(), FormatVersion::Absent);
-        assert_eq!(note_of("---\nformat_version: 0\n---\n").format_version(), FormatVersion::V0);
-        assert_eq!(note_of("---\nformat_version: 1\n---\n").format_version(), FormatVersion::V1);
+        assert_eq!(
+            note_of("---\ntype: note\n---\n").format_version(),
+            FormatVersion::Absent
+        );
+        assert_eq!(
+            note_of("---\nformat_version: 0\n---\n").format_version(),
+            FormatVersion::V0
+        );
+        assert_eq!(
+            note_of("---\nformat_version: 1\n---\n").format_version(),
+            FormatVersion::V1
+        );
         assert!(matches!(
             note_of("---\nformat_version: 99\n---\n").format_version(),
             FormatVersion::Unsupported(_)

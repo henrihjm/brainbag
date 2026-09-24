@@ -1,8 +1,8 @@
 //! `timestamps.order` — the engine-owned timestamp sanity check.
 
-use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use time::macros::format_description;
+use time::OffsetDateTime;
 
 use crate::engine::report::Finding;
 use crate::engine::rules::Rule;
@@ -17,12 +17,12 @@ fn parse_timestamp(raw: &str) -> Option<OffsetDateTime> {
         return Some(timestamp);
     }
     if let Ok(date) = time::Date::parse(raw, &DATE_ONLY) {
-        return Some(date.midnight_utc());
+        return Some(time::PlainDateTime::new(date, time::Time::MIDNIGHT).assume_utc());
     }
-    if let Ok(naive) = time::PrimitiveDateTime::parse(raw, &NAIVE_T) {
+    if let Ok(naive) = time::PlainDateTime::parse(raw, &NAIVE_T) {
         return Some(naive.assume_utc());
     }
-    time::PrimitiveDateTime::parse(raw, &NAIVE_SPACE)
+    time::PlainDateTime::parse(raw, &NAIVE_SPACE)
         .map(|naive| naive.assume_utc())
         .ok()
 }
@@ -74,7 +74,8 @@ impl Rule for TimestampsOrder {
                         self.id(),
                         self.severity(),
                         note.path.clone(),
-                        note.line_of_key("modified").or_else(|| note.line_of_key("created")),
+                        note.line_of_key("modified")
+                            .or_else(|| note.line_of_key("created")),
                         message,
                     )
                 })

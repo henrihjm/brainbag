@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use crate::engine::note::Note;
 use crate::engine::report::Finding;
-use crate::engine::rules::{Rule, is_non_empty_string};
+use crate::engine::rules::Rule;
 use crate::engine::severity::Severity;
 use crate::engine::store::Store;
 
@@ -25,10 +25,7 @@ impl Rule for PermalinkDuplicate {
     fn check(&self, store: &Store) -> Vec<Finding> {
         let mut by_permalink: HashMap<&str, Vec<&Note>> = HashMap::new();
         for note in store.parsed() {
-            if let Some(permalink) = note
-                .string_field("permalink")
-                .filter(|raw| !raw.is_empty())
-            {
+            if let Some(permalink) = note.string_field("permalink").filter(|raw| !raw.is_empty()) {
                 by_permalink.entry(permalink).or_default().push(note);
             }
         }
