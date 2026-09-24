@@ -343,6 +343,74 @@ button:disabled {
   opacity: 0.55;
 }
 
+button.danger {
+  background: #8c3a3a;
+  border: 1px solid #a34545;
+  border-radius: 8px;
+  color: #ffe3e3;
+  cursor: pointer;
+  font: inherit;
+  padding: 0.5rem 1rem;
+}
+
+button.danger:hover {
+  background: #a34545;
+}
+
+/* ---- Confirm-delete dialog ---------------------------------------------- */
+
+.dialog-overlay {
+  align-items: center;
+  background: rgba(6, 8, 10, 0.66);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  position: fixed;
+  z-index: 40;
+}
+
+.dialog {
+  background: #1b1e24;
+  border: 1px solid #2a2e36;
+  border-radius: 10px;
+  max-width: 26rem;
+  padding: 1.1rem 1.25rem;
+  width: calc(100vw - 3rem);
+}
+
+.dialog-title {
+  font-size: 1.05rem;
+  margin: 0 0 0.6rem;
+}
+
+.dialog-body {
+  color: #c7ccd6;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0 0 0.75rem;
+}
+
+.dialog-body strong {
+  color: #e8eaef;
+  font-weight: 600;
+}
+
+.dialog-error {
+  background: #33262b;
+  border: 1px solid #57333c;
+  border-radius: 8px;
+  color: #e8b4bd;
+  font-size: 0.85rem;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.7rem;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
 .loading-screen {
   color: #8a9099;
   display: grid;

@@ -20,6 +20,8 @@ interface EditorPaneProps {
   onConflictReload(): void
   /** Keep the local draft and write it over the version on disk. */
   onConflictOverwrite(): void
+  /** Ask App to open the delete confirmation for this note. */
+  onRequestDelete(): void
 }
 
 /**
@@ -39,6 +41,7 @@ export function EditorPane({
   onDismissError,
   onConflictReload,
   onConflictOverwrite,
+  onRequestDelete,
 }: EditorPaneProps) {
   const [mode, setMode] = useState<'source' | 'preview'>('source')
 
@@ -93,6 +96,15 @@ export function EditorPane({
             </div>
             <button type="button" className="primary" onClick={onSave} disabled={!dirty || saving}>
               {saving ? 'Saving…' : 'Save'}
+            </button>
+            <button
+              type="button"
+              className="danger"
+              onClick={onRequestDelete}
+              disabled={saving}
+              aria-label={`Delete ${note.title}`}
+            >
+              Delete
             </button>
           </div>
         </div>

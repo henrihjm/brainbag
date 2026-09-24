@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -126,7 +126,11 @@ describe('App — creating notes', () => {
       doc: { tags: [], body: '# Research: vault\n' },
     })
     expect(await screen.findByRole('heading', { level: 2, name: 'Research: vault' })).toBeVisible()
-    expect(screen.getByRole('button', { name: /Research: vault/ })).toBeVisible()
+    expect(
+      within(screen.getByRole('navigation', { name: 'Notes sidebar' })).getByRole('button', {
+        name: /Research: vault/,
+      }),
+    ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 

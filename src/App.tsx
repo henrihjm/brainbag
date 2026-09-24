@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ConfirmDeleteDialog } from './components/ConfirmDeleteDialog'
 import { EditorPane } from './components/EditorPane'
 import { NoVault } from './components/NoVault'
 import { NotesSidebar } from './components/NotesSidebar'
@@ -40,6 +41,10 @@ export default function App({ client = createVaultClient() }: AppProps) {
   const [actionError, setActionError] = useState<string | null>(null)
   /** External change to the selected note that collided with an unsaved draft. */
   const [conflict, setConflict] = useState<VaultChangedEvent | null>(null)
+  /** Note awaiting delete confirmation; null when no dialog is open. */
+  const [deleteTarget, setDeleteTarget] = useState<Note | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const ready = status !== null && status.vaultPath !== null && status.exists
   const vaultKey = ready && status !== null ? status.vaultPath : null
@@ -183,6 +188,34 @@ export default function App({ client = createVaultClient() }: AppProps) {
     await writeDraft(selected, draftBody)
   }
 
+  function handleRequestDelete(): void {
+    setDeleteError(null)
+    setDeleteTarget(selected)
+  }
+
+  /** Delete the confirmed note through the core; permanent, no trash. */
+  async function confirmDelete(): Promise<void> {
+    if (deleteTarget === null) return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await client.deleteNote(deleteTarget.path)
+      const deletedPath = deleteTarget.path
+      setDeleteTarget(null)
+      setNotesRequestId((id) => id + 1)
+      // Drop the selection if the deleted note was open — the editor must not
+      // keep showing a file that no longer exists.
+      setSelected((current) => (current !== null && current.path === deletedPath ? null : current))
+      setDraftBody(null)
+      setConflict(null)
+    } catch (cause: unknown) {
+      // The dialog stays open with the error so nothing silently vanishes.
+      setDeleteError(errorMessage(cause))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   async function handleCreate(path: string, title: string): Promise<void> {
     // New notes start with an H1 so the derived title chain (frontmatter →
     // first H1 → filename) yields the title that was typed. Rejections
@@ -255,7 +288,23 @@ export default function App({ client = createVaultClient() }: AppProps) {
         onConflictOverwrite={() => {
           void handleConflictOverwrite()
         }}
+        onRequestDelete={handleRequestDelete}
       />
+      {deleteTarget !== null && (
+        <ConfirmDeleteDialog
+          note={deleteTarget}
+          busy={deleting}
+          error={deleteError}
+          onCancel={() => {
+            if (!deleting) {
+              setDeleteTarget(null)
+            }
+          }}
+          onConfirm={() => {
+            void confirmDelete()
+          }}
+        />
+      )}
       <RightPanel />
     </div>
   )

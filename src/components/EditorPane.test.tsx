@@ -49,6 +49,7 @@ function renderPane(overrides: {
   onDismissError?: () => void
   onConflictReload?: () => void
   onConflictOverwrite?: () => void
+  onRequestDelete?: () => void
 } = {}): {
   note: Note | null
   rerender: (next: { draftBody: string | null }) => void
@@ -65,6 +66,7 @@ function renderPane(overrides: {
     onDismissError: overrides.onDismissError ?? (() => undefined),
     onConflictReload: overrides.onConflictReload ?? (() => undefined),
     onConflictOverwrite: overrides.onConflictOverwrite ?? (() => undefined),
+    onRequestDelete: overrides.onRequestDelete ?? (() => undefined),
   }
   const view = render(<EditorPane {...props} />)
   return {
@@ -161,6 +163,16 @@ describe('EditorPane', () => {
     await user.click(screen.getByRole('button', { name: 'Overwrite' }))
     expect(onConflictOverwrite).toHaveBeenCalledOnce()
     expect(onConflictReload).not.toHaveBeenCalled()
+  })
+
+  it('opens the delete confirmation through App when Delete is clicked', async () => {
+    const user = userEvent.setup()
+    const onRequestDelete = vi.fn()
+    renderPane({ onRequestDelete })
+
+    await user.click(screen.getByRole('button', { name: 'Delete Standup' }))
+
+    expect(onRequestDelete).toHaveBeenCalledOnce()
   })
 
   it('surfaces and dismisses action errors', async () => {
