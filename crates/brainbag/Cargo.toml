@@ -1,0 +1,37 @@
+[package]
+name = "brainbag"
+version = "0.1.0"
+description = "brainbag serve: localhost token-auth web dashboard for the basic-memory store"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+
+[[bin]]
+name = "brainbag"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+brainbag-core = { path = "../brainbag-core" }
+anyhow = "1"
+axum = "0.8"
+clap = { version = "4", features = ["derive"] }
+getrandom = "0.2"
+percent-encoding = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+# Embedded dashboard export (web/out). Opt-in because the export only exists
+# after `pnpm build` in web/ — plain `cargo build/test` must work without it.
+rust-embed = { version = "8", optional = true }
+
+[features]
+default = []
+embed = ["dep:rust-embed"]
+
+[dev-dependencies]
+tempfile = "3"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
