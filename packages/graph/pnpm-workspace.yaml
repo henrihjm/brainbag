@@ -4,3 +4,6 @@
 # that one build script must be allowed; everything else stays blocked.
 allowBuilds:
   better-sqlite3: true
+  # esbuild ships prebuilt platform binaries (@esbuild/linux-x64); its
+  # postinstall is a fallback the integration tests never need.
+  esbuild: false
