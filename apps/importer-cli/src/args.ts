@@ -22,7 +22,7 @@ Usage:
   brainbag-import --help
   brainbag-import --version
 
-Sources (registered by separate importer PRs): obsidian, notion, keep,
+Sources (registered so far): obsidian. Landing in separate PRs: notion, keep,
 apple-notes, chatgpt, claude, md
 
 Options:

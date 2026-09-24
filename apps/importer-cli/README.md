@@ -10,9 +10,29 @@ already own the `brainbag` name.
 
 This package is the **framework**: the importer contract, the shared
 plan → dry-run → execute → record pipeline, the native direct-write path, the
-manifest/undo machinery, and preflight. The seven importers (obsidian, notion,
-keep, apple-notes, chatgpt, claude, md) are separate PRs; tests prove the
-framework with a synthetic importer.
+manifest/undo machinery, and preflight. Importers register in
+`src/importers/registry.ts`; tests also prove the framework with a synthetic
+importer.
+
+## Importers
+
+| Source  | Input          | Status | Behavior                                                                                                                                |
+| ------- | -------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `obsidian` | Vault directory | Available | Every `.md` file becomes a note; nested folders map to store folders; wikilinks and frontmatter pass through verbatim. `.obsidian/`, `.trash/`, and other hidden entries are skipped; non-Markdown assets are reported skipped with counts. |
+
+```sh
+# Preview exactly what an import will write, before writing anything:
+brainbag-import import obsidian ~/Notes/MyVault --dry-run
+
+# Import into the store (existing notes are skipped and reported):
+brainbag-import import obsidian ~/Notes/MyVault
+
+# Nest the import under a store subfolder:
+brainbag-import import obsidian ~/Notes/MyVault --folder Obsidian
+```
+
+The remaining sources (notion, keep, apple-notes, chatgpt, claude, md) land in
+separate PRs.
 
 ## Commands
 
@@ -38,6 +58,7 @@ brainbag-import undo [<import-id>] [--dry-run]   # defaults to the most recent i
 - `src/pipeline.ts` — the shared phases: preflight → plan → dry-run exit → execute → record.
 - `src/executor.ts` — native write path: store-traversal guard, existence checks,
   sha256 checksums, backups; importers call it from `run()`.
+- `src/importers/` — the built-in importers; `registry.ts` maps source ids to them.
 - `src/undo.ts` — manifest-backed restore.
 - `src/bm.ts` — `bm` discovery + best-effort `bm reindex --search` after imports.
 - `src/bin.ts` — the `brainbag-import` bin; `src/cli.ts` — dispatch with injected deps
