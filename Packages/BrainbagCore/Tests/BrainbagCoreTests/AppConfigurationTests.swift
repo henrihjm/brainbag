@@ -1,26 +1,49 @@
+import Foundation
 import XCTest
 
 @testable import BrainbagCore
 
+/// Configuration behavior: the cloud endpoint is defined exactly once, the
+/// onboarding gate follows the credential, and a self-hosted endpoint is
+/// pure configuration — no code change.
 final class AppConfigurationTests: XCTestCase {
     func testDefaultPointsAtCloudWithoutCredential() {
-        let config = AppConfiguration()
+        let configuration = AppConfiguration()
 
-        XCTAssertEqual(config.baseURL, AppConfiguration.cloudBaseURL)
-        XCTAssertNil(config.credential)
-        XCTAssertFalse(config.isConfigured)
+        XCTAssertEqual(configuration.baseURL, AppConfiguration.cloudBaseURL)
+        XCTAssertNil(configuration.credential)
+        XCTAssertFalse(configuration.isConfigured)
     }
 
     func testIsConfiguredFollowsCredential() {
-        let config = AppConfiguration(credential: "bmc_test_key")
+        var configuration = AppConfiguration()
+        XCTAssertFalse(configuration.isConfigured)
 
-        XCTAssertTrue(config.isConfigured)
+        configuration.credential = "stub-credential"
+        XCTAssertTrue(configuration.isConfigured)
+    }
+
+    func testCloudDefaultUsesDocumentedCloudEndpoint() {
+        // The literal lives only in `cloudBaseURL`; assert against it.
+        XCTAssertEqual(AppConfiguration.cloudBaseURL.absoluteString, "https://cloud.basicmemory.com")
+    }
+
+    func testSelfHostedEndpointNeedsNoCodeChange() {
+        // The same client type accepts a custom base URL plus no credential —
+        // the self-hosted-server configuration, not a code branch.
+        let configuration = AppConfiguration(
+            baseURL: URL(string: "https://memory.local.example:8000")!,
+            credential: nil
+        )
+
+        XCTAssertNil(configuration.credential)
+        XCTAssertNotEqual(configuration.baseURL, AppConfiguration.cloudBaseURL)
     }
 
     func testCodableRoundTripPreservesBaseURLAndCredential() throws {
         let original = AppConfiguration(
-            baseURL: URL(string: "https://memory.selfhosted.dev")!,
-            credential: "bmc_self_hosted"
+            baseURL: URL(string: "https://memory.local.example:8000")!,
+            credential: "stored-credential"
         )
 
         let data = try JSONEncoder().encode(original)
