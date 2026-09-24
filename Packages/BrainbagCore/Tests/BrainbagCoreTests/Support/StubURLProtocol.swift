@@ -64,7 +64,7 @@ final class StubURLProtocol: URLProtocol {
         guard let stub else {
             client?.urlProtocol(
                 self,
-                didFailWithError: URLError(.noResponsesExpected)
+                didFailWithError: MissingStubError()
             )
             return
         }
@@ -81,6 +81,13 @@ final class StubURLProtocol: URLProtocol {
     }
 
     override func stopLoading() {}
+}
+
+/// Fired when a request arrives with no stub queued — a test bug (wrong
+/// call order or an unexpected request), not a transport condition, so it
+/// carries its own type rather than a fake URLError code.
+private struct MissingStubError: Error, CustomStringConvertible {
+    var description: String { "StubURLProtocol received a request with no stub queued" }
 }
 
 /// A session pinned to `StubURLProtocol` — the transport every client test uses.

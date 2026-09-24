@@ -46,7 +46,7 @@ final class KeychainStoreTests: XCTestCase {
     }
 
     func testClearRemovesStoredConfiguration() throws {
-        try store.save(.cloudDefault(credential: "doomed"))
+        try store.save(AppConfiguration(credential: "doomed"))
 
         try store.clear()
 
