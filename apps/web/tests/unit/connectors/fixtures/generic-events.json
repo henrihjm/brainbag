@@ -1,0 +1,23 @@
+{
+  "sourceTool": "Gemini",
+  "events": [
+    {
+      "occurredAt": "2026-09-06T14:00:00Z",
+      "text": "Ask about pruning schedules",
+      "nativeId": "gem-001"
+    },
+    {
+      "sourceTool": "Cursor",
+      "occurredAt": 1788343200,
+      "activityType": "codeSession",
+      "prompt": "refactor worker pool",
+      "response": "done",
+      "activeMs": 300000
+    },
+    {
+      "occurredAt": "2026-09-07T09:00:00Z",
+      "prompt": "list exports",
+      "response": "ok"
+    }
+  ]
+}
