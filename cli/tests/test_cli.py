@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,14 @@ from typer.testing import CliRunner
 from brainbag.cli import app
 
 runner = CliRunner()
+
+# Rich styles --help with ANSI escapes whenever the environment forces color
+# (CI runners do, plain sandboxes do not); assertions run on the plain text.
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[a-zA-Z]")
+
+
+def plain_text(output: str) -> str:
+    return ANSI_RE.sub("", output)
 
 
 @pytest.fixture()
@@ -37,7 +46,7 @@ def test_help_lists_all_commands() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
     for command in ("backup", "restore", "timetravel"):
-        assert command in result.output
+        assert command in plain_text(result.output)
 
 
 def test_backup_help_lists_flags() -> None:
@@ -51,21 +60,21 @@ def test_backup_help_lists_flags() -> None:
         "--keep-monthly",
         "--prune",
     ):
-        assert flag in result.output
+        assert flag in plain_text(result.output)
 
 
 def test_restore_help_lists_flags() -> None:
     result = runner.invoke(app, ["restore", "--help"])
     assert result.exit_code == 0
     for flag in ("--target", "--force"):
-        assert flag in result.output
+        assert flag in plain_text(result.output)
 
 
 def test_timetravel_help_lists_flags() -> None:
     result = runner.invoke(app, ["timetravel", "--help"])
     assert result.exit_code == 0
     for flag in ("--as", "--json", "--limit"):
-        assert flag in result.output
+        assert flag in plain_text(result.output)
 
 
 def test_backup_stub_prints_plan_and_exits_1(seeded_store: Path) -> None:
