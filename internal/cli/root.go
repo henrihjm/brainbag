@@ -15,14 +15,16 @@ func NewRootCommand(version string, opts ...Option) *cobra.Command {
 		apply(o)
 	}
 	root := &cobra.Command{
-		Use:          "brainbag",
-		Short:        "Upgrade and version manager for the brainbag knowledge layer",
-		Version:      version,
-		SilenceUsage: true,
+		Use:               "brainbag",
+		Short:             "The brainbag knowledge layer: setup, wiring, capture, recall, sync, and serving in one binary",
+		Version:           version,
+		SilenceUsage:      true,
+		DisableAutoGenTag: true, // stable man pages (no embedded generation date)
 	}
 	root.AddCommand(newVersionCommand(version))
 	root.AddCommand(newChannelCommand())
 	root.AddCommand(newChangelogCommand(version, o))
+	registerOperationalCommands(root, o)
 	return root
 }
 
