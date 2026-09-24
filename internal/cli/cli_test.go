@@ -11,8 +11,15 @@ import (
 // output, mirroring a fresh process invocation.
 func runCLI(t *testing.T, version string, args ...string) (string, error) {
 	t.Helper()
+	return runCLIWith(t, version, nil, args...)
+}
+
+// runCLIWith executes one command against a root command built with the
+// given options — the seam tests inject fake sources through.
+func runCLIWith(t *testing.T, version string, opts []cli.Option, args ...string) (string, error) {
+	t.Helper()
 	var buf bytes.Buffer
-	root := cli.NewRootCommand(version)
+	root := cli.NewRootCommand(version, opts...)
 	root.SetOut(&buf)
 	root.SetErr(&buf)
 	root.SetArgs(args)
