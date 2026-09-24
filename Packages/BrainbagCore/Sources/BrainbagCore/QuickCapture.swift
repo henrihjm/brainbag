@@ -86,7 +86,7 @@ public enum QuickCapture {
     /// the `"\n"` Character — a `\n`-split would leave CRLF lines glued
     /// together. `isNewline` matches the CRLF grapheme (and bare `\r`).
     static func splitLines(_ text: String) -> [String] {
-        text.split(whereSeparator: \.isNewline, omittingEmptySubsequences: false)
+        text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
             .map(String.init)
     }
 }
