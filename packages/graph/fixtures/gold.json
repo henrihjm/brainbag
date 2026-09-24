@@ -1,0 +1,544 @@
+{
+  "meta": {
+    "description": "Hand-derived gold labels for the fixture corpus. Each key is a note permalink (the store's note identity); each entry lists the entities that note's content brings into the graph with their one true type, the (entity, signal) mention pairs the note must produce, and the (subject, predicate, object) relations the note asserts (subject is always the note's own permalink). Labels describe the correct final index after the full store build: entity type is the most specific claim consistent across the whole corpus (frontmatter `type` and known `[category]` observations are specific; plain wikilinks, relation targets, and unknown categories stay untyped `note`). Mentions compare as (note, entity, signal) sets; line numbers and confidence are provenance, not labels.",
+    "labelingRules": [
+      "entity type: frontmatter type > known observation category > note; a single consistent type per id across all notes",
+      "mentions: (entity, signal) pairs per note; observation-sourced wikilinks carry signal observation; relation lines carry signal relation; frontmatter type self-mentions carry signal frontmatter; created/modified and non-date-category ISO dates carry signal date-pattern; [date] category dates carry signal observation",
+      "dates in plain prose (non-observation lines) are not extracted",
+      "relations only from `- verb [[Target]]` lines; decorated variants (trailing text, capitalized verb) are plain wikilinks",
+      "unresolved targets are still entities (phantom notes present:false) with their observations-derived type"
+    ]
+  },
+  "notes": {
+    "index": {
+      "file": "Index.md",
+      "entities": [
+        { "id": "mira-chen", "type": "person" },
+        { "id": "jonas-weber", "type": "person" },
+        { "id": "priya-natarajan", "type": "person" },
+        { "id": "knowledge-graph-engine", "type": "project" },
+        { "id": "brainbag", "type": "project" },
+        { "id": "basic-memory", "type": "tool" },
+        { "id": "obsidian", "type": "tool" },
+        { "id": "portable-knowledge-layer", "type": "note" }
+      ],
+      "mentions": [
+        { "entity": "mira-chen", "signal": "wikilink" },
+        { "entity": "jonas-weber", "signal": "wikilink" },
+        { "entity": "priya-natarajan", "signal": "wikilink" },
+        { "entity": "knowledge-graph-engine", "signal": "wikilink" },
+        { "entity": "brainbag", "signal": "wikilink" },
+        { "entity": "basic-memory", "signal": "wikilink" },
+        { "entity": "obsidian", "signal": "wikilink" },
+        { "entity": "portable-knowledge-layer", "signal": "wikilink" }
+      ],
+      "relations": []
+    },
+    "mira-chen": {
+      "file": "people/Mira Chen.md",
+      "entities": [
+        { "id": "mira-chen", "type": "person" },
+        { "id": "2026-09-18", "type": "date" },
+        { "id": "2026-09-24", "type": "date" },
+        { "id": "knowledge-graph-engine", "type": "project" },
+        { "id": "obsidian", "type": "tool" },
+        { "id": "brainbag", "type": "project" },
+        { "id": "jonas-weber", "type": "person" }
+      ],
+      "mentions": [
+        { "entity": "mira-chen", "signal": "frontmatter" },
+        { "entity": "2026-09-18", "signal": "date-pattern" },
+        { "entity": "2026-09-24", "signal": "date-pattern" },
+        { "entity": "knowledge-graph-engine", "signal": "observation" },
+        { "entity": "obsidian", "signal": "observation" },
+        { "entity": "brainbag", "signal": "relation" },
+        { "entity": "jonas-weber", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "mira-chen", "predicate": "part_of", "object": "brainbag" },
+        { "subject": "mira-chen", "predicate": "mentors", "object": "jonas-weber" }
+      ]
+    },
+    "jonas-weber": {
+      "file": "people/Jonas Weber.md",
+      "entities": [
+        { "id": "jonas-weber", "type": "person" },
+        { "id": "mira-chen", "type": "person" },
+        { "id": "graph-sync", "type": "tool" }
+      ],
+      "mentions": [
+        { "entity": "mira-chen", "signal": "observation" },
+        { "entity": "graph-sync", "signal": "observation" }
+      ],
+      "relations": []
+    },
+    "priya-natarajan": {
+      "file": "people/Priya Natarajan.md",
+      "entities": [
+        { "id": "priya-natarajan", "type": "person" },
+        { "id": "2026-09-20", "type": "date" },
+        { "id": "knowledge-graph-engine", "type": "project" },
+        { "id": "tomas-ruiz", "type": "person" }
+      ],
+      "mentions": [
+        { "entity": "priya-natarajan", "signal": "frontmatter" },
+        { "entity": "2026-09-20", "signal": "date-pattern" },
+        { "entity": "2026-09-20", "signal": "observation" },
+        { "entity": "knowledge-graph-engine", "signal": "observation" },
+        { "entity": "knowledge-graph-engine", "signal": "relation" },
+        { "entity": "tomas-ruiz", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "priya-natarajan", "predicate": "works_on", "object": "knowledge-graph-engine" },
+        { "subject": "priya-natarajan", "predicate": "relates_to", "object": "tomas-ruiz" }
+      ]
+    },
+    "tomas-ruiz": {
+      "file": "people/Tomas Ruiz.md",
+      "entities": [
+        { "id": "tomas-ruiz", "type": "person" },
+        { "id": "graph-eval-harness", "type": "tool" }
+      ],
+      "mentions": [{ "entity": "graph-eval-harness", "signal": "observation" }],
+      "relations": []
+    },
+    "basic-memory": {
+      "file": "tools/Basic Memory.md",
+      "entities": [
+        { "id": "basic-memory", "type": "tool" },
+        { "id": "2026-09-20", "type": "date" },
+        { "id": "2026-09-24", "type": "date" },
+        { "id": "markdown-notes", "type": "tool" },
+        { "id": "obsidian", "type": "tool" }
+      ],
+      "mentions": [
+        { "entity": "basic-memory", "signal": "frontmatter" },
+        { "entity": "2026-09-20", "signal": "date-pattern" },
+        { "entity": "2026-09-24", "signal": "date-pattern" },
+        { "entity": "markdown-notes", "signal": "observation" },
+        { "entity": "obsidian", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "basic-memory", "predicate": "relates_to", "object": "obsidian" }
+      ]
+    },
+    "obsidian": {
+      "file": "tools/Obsidian.md",
+      "entities": [
+        { "id": "obsidian", "type": "tool" },
+        { "id": "2026-09-20", "type": "date" },
+        { "id": "logseq", "type": "tool" },
+        { "id": "basic-memory", "type": "tool" }
+      ],
+      "mentions": [
+        { "entity": "obsidian", "signal": "frontmatter" },
+        { "entity": "2026-09-20", "signal": "date-pattern" },
+        { "entity": "logseq", "signal": "observation" },
+        { "entity": "basic-memory", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "obsidian", "predicate": "relates_to", "object": "basic-memory" }
+      ]
+    },
+    "sqlite": {
+      "file": "tools/SQLite.md",
+      "entities": [
+        { "id": "sqlite", "type": "tool" },
+        { "id": "choose-sqlite", "type": "decision" }
+      ],
+      "mentions": [
+        { "entity": "sqlite", "signal": "observation" },
+        { "entity": "choose-sqlite", "signal": "observation" }
+      ],
+      "relations": []
+    },
+    "graph-sync": {
+      "file": "tools/Graph_Sync.md",
+      "entities": [
+        { "id": "graph-sync", "type": "tool" },
+        { "id": "git", "type": "tool" },
+        { "id": "dashboard-graph-view", "type": "project" },
+        { "id": "basic-memory", "type": "tool" }
+      ],
+      "mentions": [
+        { "entity": "git", "signal": "observation" },
+        { "entity": "dashboard-graph-view", "signal": "observation" },
+        { "entity": "basic-memory", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "graph-sync", "predicate": "part_of", "object": "basic-memory" }
+      ]
+    },
+    "typescript": {
+      "file": "tools/TypeScript.md",
+      "entities": [
+        { "id": "typescript", "type": "tool" },
+        { "id": "2026-09-22", "type": "date" },
+        { "id": "brainbag", "type": "project" },
+        { "id": "choose-typescript", "type": "decision" },
+        { "id": "knowledge-graph-engine", "type": "project" }
+      ],
+      "mentions": [
+        { "entity": "typescript", "signal": "frontmatter" },
+        { "entity": "2026-09-22", "signal": "date-pattern" },
+        { "entity": "brainbag", "signal": "observation" },
+        { "entity": "choose-typescript", "signal": "observation" },
+        { "entity": "knowledge-graph-engine", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "typescript", "predicate": "used_by", "object": "knowledge-graph-engine" }
+      ]
+    },
+    "duckdb": {
+      "file": "tools/DuckDB.md",
+      "entities": [
+        { "id": "duckdb", "type": "tool" },
+        { "id": "choose-sqlite", "type": "decision" }
+      ],
+      "mentions": [
+        { "entity": "duckdb", "signal": "frontmatter" },
+        { "entity": "choose-sqlite", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "duckdb", "predicate": "rejected_by", "object": "choose-sqlite" }
+      ]
+    },
+    "knowledge-graph-engine": {
+      "file": "projects/Knowledge Graph Engine.md",
+      "entities": [
+        { "id": "knowledge-graph-engine", "type": "project" },
+        { "id": "portable-knowledge-layer", "type": "note" },
+        { "id": "choose-sqlite", "type": "decision" },
+        { "id": "2026-09-24", "type": "date" },
+        { "id": "basic-memory", "type": "tool" },
+        { "id": "mira-chen", "type": "person" }
+      ],
+      "mentions": [
+        { "entity": "knowledge-graph-engine", "signal": "frontmatter" },
+        { "entity": "portable-knowledge-layer", "signal": "wikilink" },
+        { "entity": "choose-sqlite", "signal": "observation" },
+        { "entity": "2026-09-24", "signal": "date-pattern" },
+        { "entity": "2026-09-24", "signal": "observation" },
+        { "entity": "portable-knowledge-layer", "signal": "relation" },
+        { "entity": "basic-memory", "signal": "relation" },
+        { "entity": "mira-chen", "signal": "relation" },
+        { "entity": "choose-sqlite", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "knowledge-graph-engine", "predicate": "relates_to", "object": "portable-knowledge-layer" },
+        { "subject": "knowledge-graph-engine", "predicate": "supports", "object": "basic-memory" },
+        { "subject": "knowledge-graph-engine", "predicate": "owned_by", "object": "mira-chen" },
+        { "subject": "knowledge-graph-engine", "predicate": "documents", "object": "choose-sqlite" }
+      ]
+    },
+    "auto-linker": {
+      "file": "projects/Auto Linker.md",
+      "entities": [
+        { "id": "auto-linker", "type": "project" },
+        { "id": "brainbag", "type": "project" },
+        { "id": "knowledge-graph-engine", "type": "project" },
+        { "id": "basic-memory", "type": "tool" }
+      ],
+      "mentions": [
+        { "entity": "brainbag", "signal": "relation" },
+        { "entity": "knowledge-graph-engine", "signal": "relation" },
+        { "entity": "basic-memory", "signal": "observation" }
+      ],
+      "relations": [
+        { "subject": "auto-linker", "predicate": "part_of", "object": "brainbag" },
+        { "subject": "auto-linker", "predicate": "extends", "object": "knowledge-graph-engine" }
+      ]
+    },
+    "brainbag": {
+      "file": "projects/Brainbag.md",
+      "entities": [
+        { "id": "brainbag", "type": "project" },
+        { "id": "basic-memory", "type": "tool" },
+        { "id": "portable-knowledge-layer", "type": "note" },
+        { "id": "2026-roadmap", "type": "note" },
+        { "id": "typescript", "type": "tool" },
+        { "id": "dashboard-graph-view", "type": "project" }
+      ],
+      "mentions": [
+        { "entity": "brainbag", "signal": "frontmatter" },
+        { "entity": "basic-memory", "signal": "relation" },
+        { "entity": "portable-knowledge-layer", "signal": "relation" },
+        { "entity": "2026-roadmap", "signal": "relation" },
+        { "entity": "typescript", "signal": "observation" },
+        { "entity": "dashboard-graph-view", "signal": "observation" },
+        { "entity": "2026-roadmap", "signal": "wikilink" }
+      ],
+      "relations": [
+        { "subject": "brainbag", "predicate": "relates_to", "object": "basic-memory" },
+        { "subject": "brainbag", "predicate": "extends", "object": "portable-knowledge-layer" },
+        { "subject": "brainbag", "predicate": "relates_to", "object": "2026-roadmap" }
+      ]
+    },
+    "brainbag-cli": {
+      "file": "projects/Brainbag CLI.md",
+      "entities": [
+        { "id": "brainbag-cli", "type": "project" },
+        { "id": "brainbag", "type": "project" },
+        { "id": "2026-09-22", "type": "date" },
+        { "id": "graph-eval-harness", "type": "tool" }
+      ],
+      "mentions": [
+        { "entity": "brainbag-cli", "signal": "frontmatter" },
+        { "entity": "brainbag", "signal": "relation" },
+        { "entity": "2026-09-22", "signal": "date-pattern" },
+        { "entity": "2026-09-22", "signal": "observation" },
+        { "entity": "graph-eval-harness", "signal": "observation" }
+      ],
+      "relations": [
+        { "subject": "brainbag-cli", "predicate": "part_of", "object": "brainbag" }
+      ]
+    },
+    "2026-09-24-kickoff": {
+      "file": "meetings/2026-09-24 Kickoff.md",
+      "entities": [
+        { "id": "2026-09-24-kickoff", "type": "note" },
+        { "id": "mira-chen", "type": "person" },
+        { "id": "choose-sqlite", "type": "decision" },
+        { "id": "2026-09-24", "type": "date" },
+        { "id": "jonas-weber", "type": "person" }
+      ],
+      "mentions": [
+        { "entity": "mira-chen", "signal": "observation" },
+        { "entity": "choose-sqlite", "signal": "observation" },
+        { "entity": "2026-09-24", "signal": "observation" },
+        { "entity": "mira-chen", "signal": "relation" },
+        { "entity": "jonas-weber", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "2026-09-24-kickoff", "predicate": "attended_by", "object": "mira-chen" },
+        { "subject": "2026-09-24-kickoff", "predicate": "attended_by", "object": "jonas-weber" }
+      ]
+    },
+    "sync-2026-10-01": {
+      "file": "meetings/2026-10-01 Sync.md",
+      "entities": [
+        { "id": "sync-2026-10-01", "type": "note" },
+        { "id": "2026-10-01", "type": "date" },
+        { "id": "jonas-weber", "type": "person" },
+        { "id": "sqlite", "type": "tool" },
+        { "id": "2026-10-05", "type": "date" },
+        { "id": "2026-09-24-kickoff", "type": "note" }
+      ],
+      "mentions": [
+        { "entity": "2026-10-01", "signal": "date-pattern" },
+        { "entity": "jonas-weber", "signal": "observation" },
+        { "entity": "sqlite", "signal": "observation" },
+        { "entity": "2026-10-05", "signal": "observation" },
+        { "entity": "2026-09-24-kickoff", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "sync-2026-10-01", "predicate": "followed_up", "object": "2026-09-24-kickoff" }
+      ]
+    },
+    "2026-09-28-review": {
+      "file": "meetings/2026-09-28 Review.md",
+      "entities": [
+        { "id": "2026-09-28-review", "type": "note" },
+        { "id": "auto-linker", "type": "project" },
+        { "id": "2026-09-28", "type": "date" }
+      ],
+      "mentions": [
+        { "entity": "auto-linker", "signal": "observation" },
+        { "entity": "2026-09-28", "signal": "date-pattern" }
+      ],
+      "relations": []
+    },
+    "planning-2026-10-05": {
+      "file": "meetings/2026-10-05 Planning.md",
+      "entities": [
+        { "id": "planning-2026-10-05", "type": "note" },
+        { "id": "auto-linker", "type": "project" },
+        { "id": "priya-natarajan", "type": "person" },
+        { "id": "tomas-ruiz", "type": "person" },
+        { "id": "2026-10-05", "type": "date" },
+        { "id": "2026-09-24-kickoff", "type": "note" }
+      ],
+      "mentions": [
+        { "entity": "2026-10-05", "signal": "date-pattern" },
+        { "entity": "auto-linker", "signal": "observation" },
+        { "entity": "priya-natarajan", "signal": "observation" },
+        { "entity": "tomas-ruiz", "signal": "observation" },
+        { "entity": "2026-09-24-kickoff", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "planning-2026-10-05", "predicate": "relates_to", "object": "2026-09-24-kickoff" }
+      ]
+    },
+    "choose-sqlite": {
+      "file": "decisions/Choose SQLite.md",
+      "entities": [
+        { "id": "choose-sqlite", "type": "decision" },
+        { "id": "duckdb", "type": "tool" },
+        { "id": "2026-09-22", "type": "date" },
+        { "id": "sqlite", "type": "tool" },
+        { "id": "choose-duckdb-later", "type": "note" },
+        { "id": "knowledge-graph-engine", "type": "project" },
+        { "id": "keep-notes-short", "type": "decision" }
+      ],
+      "mentions": [
+        { "entity": "choose-sqlite", "signal": "frontmatter" },
+        { "entity": "duckdb", "signal": "wikilink" },
+        { "entity": "2026-09-22", "signal": "date-pattern" },
+        { "entity": "sqlite", "signal": "observation" },
+        { "entity": "choose-duckdb-later", "signal": "relation" },
+        { "entity": "knowledge-graph-engine", "signal": "relation" },
+        { "entity": "keep-notes-short", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "choose-sqlite", "predicate": "supersedes", "object": "choose-duckdb-later" },
+        { "subject": "choose-sqlite", "predicate": "relates_to", "object": "knowledge-graph-engine" },
+        { "subject": "choose-sqlite", "predicate": "documented_in", "object": "keep-notes-short" }
+      ]
+    },
+    "keep-notes-short": {
+      "file": "decisions/Keep Notes Short.md",
+      "entities": [
+        { "id": "keep-notes-short", "type": "decision" },
+        { "id": "choose-sqlite", "type": "decision" },
+        { "id": "brainbag", "type": "project" }
+      ],
+      "mentions": [
+        { "entity": "keep-notes-short", "signal": "frontmatter" },
+        { "entity": "choose-sqlite", "signal": "wikilink" },
+        { "entity": "brainbag", "signal": "wikilink" }
+      ],
+      "relations": []
+    },
+    "adopt-wikilinks": {
+      "file": "decisions/Adopt Wikilinks.md",
+      "entities": [
+        { "id": "adopt-wikilinks", "type": "decision" },
+        { "id": "2026-09-18", "type": "date" },
+        { "id": "brainbag", "type": "project" },
+        { "id": "keep-notes-short", "type": "decision" }
+      ],
+      "mentions": [
+        { "entity": "adopt-wikilinks", "signal": "frontmatter" },
+        { "entity": "2026-09-18", "signal": "date-pattern" },
+        { "entity": "brainbag", "signal": "relation" },
+        { "entity": "keep-notes-short", "signal": "relation" }
+      ],
+      "relations": [
+        { "subject": "adopt-wikilinks", "predicate": "part_of", "object": "brainbag" },
+        { "subject": "adopt-wikilinks", "predicate": "relates_to", "object": "keep-notes-short" }
+      ]
+    },
+    "deep-work": {
+      "file": "concepts/Deep Work.md",
+      "entities": [{ "id": "deep-work", "type": "note" }],
+      "mentions": [],
+      "relations": []
+    },
+    "junk-links": {
+      "file": "concepts/Junk Links.md",
+      "entities": [
+        { "id": "junk-links", "type": "note" },
+        { "id": "basic-memory", "type": "tool" }
+      ],
+      "mentions": [{ "entity": "basic-memory", "signal": "wikilink" }],
+      "relations": []
+    },
+    "case-links": {
+      "file": "concepts/Case Links.md",
+      "entities": [
+        { "id": "case-links", "type": "note" },
+        { "id": "basic-memory", "type": "tool" },
+        { "id": "obsidian", "type": "tool" }
+      ],
+      "mentions": [
+        { "entity": "basic-memory", "signal": "wikilink" },
+        { "entity": "obsidian", "signal": "wikilink" }
+      ],
+      "relations": []
+    },
+    "duplicate-names": {
+      "file": "concepts/Duplicate Names.md",
+      "entities": [
+        { "id": "duplicate-names", "type": "note" },
+        { "id": "knowledge-graph-engine", "type": "project" },
+        { "id": "graph-engine", "type": "note" },
+        { "id": "mira-chen", "type": "person" },
+        { "id": "mira-chen-jacobs", "type": "note" },
+        { "id": "brainbag-cli", "type": "project" },
+        { "id": "graph-engine-cli", "type": "note" }
+      ],
+      "mentions": [
+        { "entity": "knowledge-graph-engine", "signal": "wikilink" },
+        { "entity": "graph-engine", "signal": "wikilink" },
+        { "entity": "mira-chen", "signal": "wikilink" },
+        { "entity": "mira-chen-jacobs", "signal": "wikilink" },
+        { "entity": "brainbag-cli", "signal": "wikilink" },
+        { "entity": "graph-engine-cli", "signal": "wikilink" }
+      ],
+      "relations": []
+    },
+    "markdown-notes": {
+      "file": "concepts/Markdown Notes.md",
+      "entities": [
+        { "id": "markdown-notes", "type": "tool" },
+        { "id": "basic-memory", "type": "tool" }
+      ],
+      "mentions": [{ "entity": "basic-memory", "signal": "wikilink" }],
+      "relations": []
+    },
+    "alias-heavy": {
+      "file": "concepts/Alias Heavy.md",
+      "entities": [
+        { "id": "alias-heavy", "type": "note" },
+        { "id": "basic-memory", "type": "tool" }
+      ],
+      "mentions": [{ "entity": "basic-memory", "signal": "wikilink" }],
+      "relations": []
+    },
+    "emphasis": {
+      "file": "concepts/Emphasis.md",
+      "entities": [
+        { "id": "emphasis", "type": "note" },
+        { "id": "obsidian", "type": "tool" },
+        { "id": "git", "type": "tool" },
+        { "id": "sqlite", "type": "tool" }
+      ],
+      "mentions": [
+        { "entity": "obsidian", "signal": "wikilink" },
+        { "entity": "git", "signal": "wikilink" },
+        { "entity": "sqlite", "signal": "wikilink" }
+      ],
+      "relations": []
+    },
+    "heading-links": {
+      "file": "concepts/Heading Links.md",
+      "entities": [
+        { "id": "heading-links", "type": "note" },
+        { "id": "basic-memory", "type": "tool" }
+      ],
+      "mentions": [{ "entity": "basic-memory", "signal": "wikilink" }],
+      "relations": []
+    },
+    "scratch-pad": {
+      "file": "concepts/Scratch Pad.md",
+      "entities": [{ "id": "scratch-pad", "type": "note" }],
+      "mentions": [],
+      "relations": []
+    },
+    "provenance": {
+      "file": "concepts/Provenance.md",
+      "entities": [
+        { "id": "provenance", "type": "note" },
+        { "id": "sqlite", "type": "tool" },
+        { "id": "2026-09-26", "type": "date" },
+        { "id": "backlinks", "type": "note" }
+      ],
+      "mentions": [
+        { "entity": "sqlite", "signal": "observation" },
+        { "entity": "2026-09-26", "signal": "observation" },
+        { "entity": "backlinks", "signal": "wikilink" }
+      ],
+      "relations": []
+    }
+  }
+}
