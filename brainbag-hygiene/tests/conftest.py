@@ -1,8 +1,9 @@
-"""Shared test fixtures: fixture-store paths and a note factory."""
+"""Shared test fixtures: fixture-store paths and note factories."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -30,3 +31,26 @@ def note_factory() -> Callable[..., Path]:
         return path
 
     return write
+
+
+@pytest.fixture
+def aged_frontmatter() -> Callable[..., str]:
+    """Frontmatter text for a note last modified ``age_days`` before ``now``
+    (created 30 days earlier). ``now`` defaults to the real clock so CLI tests
+    read stable day counts; scoring tests pass a fixed instant."""
+
+    def make(
+        title: str, permalink: str, age_days: int, *, now: datetime | None = None
+    ) -> str:
+        moment = now or datetime.now()
+        modified = moment - timedelta(days=age_days)
+        created = moment - timedelta(days=age_days + 30)
+        return (
+            f"title: {title}\n"
+            f"type: note\n"
+            f"permalink: {permalink}\n"
+            f"created: {created.isoformat()}\n"
+            f"modified: {modified.isoformat()}\n"
+        )
+
+    return make

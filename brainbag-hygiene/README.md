@@ -17,6 +17,6 @@ uv tool install -e .
 ## Status
 
 v1 core: lenient store reader (frontmatter, wikilinks, observations), shared data
-model, CLI scaffold. Freshness scores, review suggestions, archive, duplicate
-detection, contradiction detection, the weekly health report, and the MCP server land
-in the following PRs.
+model, freshness scoring, and the `brainbag freshness` / `brainbag review` commands.
+Archive, duplicate detection, contradiction detection, the weekly health report, and
+the MCP server land in the following PRs.

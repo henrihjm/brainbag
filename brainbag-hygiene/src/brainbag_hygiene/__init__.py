@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from brainbag_hygiene.freshness import (
+    FreshnessConfig,
+    is_scored,
+    review_reason,
+    score_note,
+    score_store,
+)
 from brainbag_hygiene.model import (
     Bucket,
     ContradictionFinding,
@@ -23,6 +30,7 @@ __all__ = [
     "Bucket",
     "ContradictionFinding",
     "DuplicatePair",
+    "FreshnessConfig",
     "FreshnessScore",
     "NoteRecord",
     "NoteRef",
@@ -30,5 +38,9 @@ __all__ = [
     "StoreScan",
     "UpdatedAliasWarning",
     "__version__",
+    "is_scored",
     "read_store",
+    "review_reason",
+    "score_note",
+    "score_store",
 ]
