@@ -1,26 +1,25 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { RecallSource } from "./tools/recall.js";
+import { registerRecall } from "./tools/recall.js";
 
 /** Server identity reported during the MCP initialize handshake. */
 export const SERVER_NAME = "brainbag-mcp";
 export const SERVER_VERSION = "0.1.0";
 
 /**
- * Assemble the brainbag-mcp server.
+ * Assemble the brainbag-mcp server and its tool registry.
  *
- * The tool registry is intentionally empty in the scaffold — the six workflow
- * tools (remember, recall, forget, link, timeline, brief) land in follow-up
- * tasks. The low-level Server is deliberate: the high-level McpServer only
- * installs its tools/list handler with the first registered tool, so an empty
- * McpServer answers tools/list with -32601 instead of an empty registry. This
- * must answer { tools: [] }. Migrating to McpServer.registerTool belongs to
- * the first tool PR.
+ * The first tool (recall) migrated the scaffold from the low-level Server to
+ * McpServer.registerTool; the remaining workflow tools (remember, forget,
+ * link, timeline, brief) register here the same way as they land. The index
+ * is injected — the server stays a pure protocol shell, which keeps the
+ * handshake testable against any RecallSource.
  */
-export function createServer(): Server {
-  const server = new Server(
+export function createServer(index: RecallSource): McpServer {
+  const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { capabilities: { tools: {} } },
   );
-  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: [] }));
+  registerRecall(server, index);
   return server;
 }

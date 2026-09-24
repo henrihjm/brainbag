@@ -131,32 +131,97 @@ class StdioClient {
   }
 }
 
+interface ToolSummary {
+  name: string;
+  title?: string;
+  annotations?: { readOnlyHint?: boolean };
+  inputSchema?: unknown;
+}
+
+interface ToolCallResult {
+  content: Array<{ type: string; text?: string }>;
+}
+
+/** Handshake once and return the server's reported identity. */
+async function initializeClient(
+  client: StdioClient,
+): Promise<{ name: string; version: string }> {
+  const init = await client.request(1, {
+    method: "initialize",
+    params: {
+      protocolVersion: LATEST_PROTOCOL_VERSION,
+      capabilities: {},
+      clientInfo: { name: "brainbag-mcp-conformance", version: "0.0.0" },
+    },
+  });
+  expect(init.error).toBeUndefined();
+  const { serverInfo } = init.result as {
+    serverInfo: { name: string; version: string };
+  };
+  client.notify({ method: "notifications/initialized", params: {} });
+  return serverInfo;
+}
+
 describe("stdio handshake conformance", () => {
-  it("initializes, reports its identity, and lists an empty tool registry", async () => {
+  it("initializes, reports its identity, and registers the recall tool", async () => {
     const client = new StdioClient(requireDist(), fixtureEnv());
     try {
-      const init = await client.request(1, {
-        method: "initialize",
-        params: {
-          protocolVersion: LATEST_PROTOCOL_VERSION,
-          capabilities: {},
-          clientInfo: { name: "brainbag-mcp-conformance", version: "0.0.0" },
-        },
-      });
-
-      expect(init.error).toBeUndefined();
-      const { serverInfo } = init.result as {
-        serverInfo: { name: string; version: string };
-      };
+      const serverInfo = await initializeClient(client);
       expect(serverInfo.name).toBe("brainbag-mcp");
       expect(serverInfo.version).toBe("0.1.0");
 
-      client.notify({ method: "notifications/initialized", params: {} });
-
       const tools = await client.request(2, { method: "tools/list" });
-
       expect(tools.error).toBeUndefined();
-      expect((tools.result as { tools: unknown[] }).tools).toEqual([]);
+      const listed = (tools.result as { tools: ToolSummary[] }).tools;
+      expect(listed.map((tool) => tool.name)).toEqual(["recall"]);
+      expect(listed[0]?.annotations?.readOnlyHint).toBe(true);
+      expect(listed[0]?.inputSchema).toHaveProperty("properties.query");
+      expect(listed[0]?.inputSchema).toHaveProperty("properties.limit");
+      expect(listed[0]?.inputSchema).toHaveProperty("properties.with_context");
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("calls recall against the committed fixture store and cites file paths", async () => {
+    const env = fixtureEnv();
+    env.BRAINBAG_STORE = fileURLToPath(
+      new URL("../fixtures/store", import.meta.url),
+    );
+    const client = new StdioClient(requireDist(), env);
+    try {
+      await initializeClient(client);
+      const call = await client.request(2, {
+        method: "tools/call",
+        params: {
+          name: "recall",
+          arguments: { query: "recall ranking", limit: 5 },
+        },
+      });
+      expect(call.error).toBeUndefined();
+      const result = call.result as ToolCallResult;
+      expect(result.content[0]?.type).toBe("text");
+      const payload = JSON.parse(result.content[0]?.text ?? "") as {
+        storeEmpty: boolean;
+        hits: Array<{
+          title: string;
+          permalink: string;
+          path: string;
+          locator: string;
+          score: number;
+        }>;
+      };
+      expect(payload.storeEmpty).toBe(false);
+      expect(payload.hits.length).toBeGreaterThan(0);
+      // Exact title-phrase boost puts the matching note first.
+      expect(payload.hits[0]?.permalink).toBe("brainbag-mcp-recall-ranking");
+      for (const hit of payload.hits) {
+        expect(path.isAbsolute(hit.path)).toBe(true);
+        expect(hit.locator).toMatch(/^(#|L)/);
+      }
+      expect(
+        payload.hits[0]?.path.endsWith("brainbag-mcp-recall-ranking.md"),
+      ).toBe(true);
     } finally {
       await client.close();
     }
