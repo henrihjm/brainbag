@@ -27,7 +27,7 @@ can read, edit, and grep.
 | `apps/web/` | Web app scaffold (Next.js app shell with auth redirect; CI in `.github/workflows/app-ci.yml`) |
 | `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
 
-> Naming: these docs standardize on **brainbag** — code manifests may still carry the pre-rename `pt` name during the transition.
+> Naming: these docs standardize on **brainbag** — manifests use the `brainbag` name.
 
 ## 5-minute setup
 
