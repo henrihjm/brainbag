@@ -36,7 +36,7 @@ describe('activation smoke (extension host)', () => {
     const exitCode = await runTests({
       extensionDevelopmentPath: packageRoot,
       extensionTestsPath,
-      launchArgs: ['--disable-extensions'],
+      launchArgs: ['--disable-extensions', '--disable-gpu', '--disable-dev-shm-usage'],
     });
     expect(exitCode).toBe(0);
   }, 300_000);
