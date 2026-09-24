@@ -118,6 +118,9 @@ fn rank_note(note: &Note, tokens: &[String]) -> Option<(u8, SearchHit)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontmatter::{NoteDoc, NoteWrite};
+    use crate::vault::Vault;
+    use tempfile::TempDir;
 
     fn note(path: &str, title: &str, tags: &[&str], body: &str) -> Note {
         Note {
@@ -170,5 +173,118 @@ mod tests {
     fn no_hit_returns_an_empty_list() {
         let notes = [note("a.md", "Alpha", &[], "bravo")];
         assert!(rank_notes(&notes, "zebra").is_empty());
+    }
+
+    #[test]
+    fn ranking_prefers_title_then_tags_then_body() {
+        // Input deliberately scrambled: the output order must come from
+        // ranking, not from the scan order.
+        let notes = [
+            note("c.md", "plain note", &[], "about kubernetes\n"),
+            note("a.md", "kubernetes runbook", &[], "unrelated\n"),
+            note("b.md", "plain note", &["kubernetes"], "unrelated\n"),
+        ];
+        let hits = rank_notes(&notes, "kubernetes");
+        assert_eq!(paths(&hits), ["a.md", "b.md", "c.md"]);
+        assert_eq!(hits[0].matched_in, Some(MatchedField::Title));
+        assert_eq!(hits[1].matched_in, Some(MatchedField::Tags));
+        assert_eq!(hits[2].matched_in, Some(MatchedField::Body));
+    }
+
+    #[test]
+    fn matching_is_case_insensitive() {
+        let notes = [note("a.md", "Rust Migration Plan", &[], "")];
+        let hits = rank_notes(&notes, "RUST migration");
+        assert_eq!(paths(&hits), ["a.md"]);
+        assert_eq!(hits[0].matched_in, Some(MatchedField::Title));
+    }
+
+    #[test]
+    fn multi_token_queries_require_every_token() {
+        let notes = [
+            note("both.md", "plain note", &[], "rust and testing together\n"),
+            note("partial.md", "rust only", &[], "no other words here\n"),
+        ];
+        let hits = rank_notes(&notes, "rust testing");
+        assert_eq!(paths(&hits), ["both.md"]);
+    }
+
+    #[test]
+    fn all_tokens_in_the_title_outrank_scattered_matches() {
+        let notes = [
+            note("scattered.md", "rust notes", &[], "about testing\n"),
+            note("titled.md", "rust testing notes", &[], "unrelated\n"),
+        ];
+        let hits = rank_notes(&notes, "rust testing");
+        assert_eq!(paths(&hits), ["titled.md", "scattered.md"]);
+        assert_eq!(hits[1].matched_in, None);
+    }
+
+    #[test]
+    fn equal_ranks_keep_the_scan_order() {
+        let notes = [
+            note("a.md", "one", &[], "kubernetes inside\n"),
+            note("b.md", "two", &[], "kubernetes elsewhere\n"),
+        ];
+        let hits = rank_notes(&notes, "kubernetes");
+        assert_eq!(paths(&hits), ["a.md", "b.md"]);
+        assert_eq!(hits[0].matched_in, Some(MatchedField::Body));
+        assert_eq!(hits[1].matched_in, Some(MatchedField::Body));
+    }
+
+    #[test]
+    fn tag_matches_look_inside_individual_tags() {
+        let notes = [note("a.md", "plain note", &["rust", "testing"], "")];
+        let hits = rank_notes(&notes, "rust testing");
+        assert_eq!(paths(&hits), ["a.md"]);
+        assert_eq!(hits[0].matched_in, Some(MatchedField::Tags));
+    }
+
+    #[test]
+    fn matching_folds_unicode_case() {
+        let notes = [note("a.md", "Café Notes", &[], "")];
+        let hits = rank_notes(&notes, "café");
+        assert_eq!(paths(&hits), ["a.md"]);
+        assert_eq!(hits[0].matched_in, Some(MatchedField::Title));
+    }
+
+    fn test_vault() -> (Vault, TempDir) {
+        let dir = TempDir::new().expect("tempdir");
+        (Vault::new(dir.path().to_path_buf()), dir)
+    }
+
+    fn doc(tags: &[&str], body: &str) -> NoteWrite {
+        NoteWrite {
+            frontmatter: NoteDoc {
+                tags: tags.iter().map(|t| t.to_string()).collect(),
+                ..NoteDoc::default()
+            },
+            body: body.to_string(),
+        }
+    }
+
+    #[test]
+    fn search_sees_writes_and_deletes_through_the_vault() {
+        let (vault, _dir) = test_vault();
+        assert!(run(&vault, "").expect("run on empty vault").is_empty());
+
+        vault
+            .write_note("rust.md", &doc(&["lang"], "the rust compiler\n"))
+            .expect("write");
+        let hits = run(&vault, "rust").expect("run after write");
+        assert_eq!(paths(&hits), ["rust.md"]);
+
+        vault.delete_note("rust.md").expect("delete");
+        assert!(run(&vault, "rust").expect("run after delete").is_empty());
+    }
+
+    #[test]
+    fn run_on_a_missing_vault_is_an_error() {
+        let dir = TempDir::new().expect("tempdir");
+        let missing = Vault::new(dir.path().join("nope"));
+        assert!(matches!(
+            run(&missing, "rust"),
+            Err(VaultError::VaultMissing(_))
+        ));
     }
 }
