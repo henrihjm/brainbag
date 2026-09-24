@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Note } from '../vault/types'
+import { errorMessage } from '../errors'
+import { isPathTaken, notePathFromTitle } from '../notePath'
 
 interface NotesSidebarProps {
   notes: Note[]
@@ -9,6 +11,11 @@ interface NotesSidebarProps {
   vaultPath: string | null
   onSelect: (note: Note) => void
   onRetry: () => void
+  /**
+   * Create a note at the given vault-relative path. Rejects on failure; the
+   * create form surfaces the rejection inline (the user's focus is there).
+   */
+  onCreate: (path: string, title: string) => Promise<void>
 }
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -42,10 +49,15 @@ export function NotesSidebar({
   vaultPath,
   onSelect,
   onRetry,
+  onCreate,
 }: NotesSidebarProps) {
   const [query, setQuery] = useState('')
   const [folder, setFolder] = useState<string | null>(null)
   const [tag, setTag] = useState<string | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [createTitle, setCreateTitle] = useState('')
+  const [createError, setCreateError] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
 
   const folders = useMemo(() => {
     return [...new Set(notes.map((note) => folderOf(note.path)))].sort()
@@ -76,6 +88,33 @@ export function NotesSidebar({
     setTag((current) => (current === candidate ? null : candidate))
   }
 
+  function closeCreate(): void {
+    setCreateOpen(false)
+    setCreateTitle('')
+    setCreateError(null)
+  }
+
+  async function submitCreate(): Promise<void> {
+    const path = notePathFromTitle(createTitle)
+    if (path === null) {
+      setCreateError('Give the note a title first.')
+      return
+    }
+    if (isPathTaken(path, notes)) {
+      setCreateError(`A note named ${path} already exists.`)
+      return
+    }
+    setCreating(true)
+    try {
+      await onCreate(path, createTitle.trim())
+      closeCreate()
+    } catch (cause: unknown) {
+      setCreateError(errorMessage(cause))
+    } finally {
+      setCreating(false)
+    }
+  }
+
   return (
     <nav className="pane sidebar" aria-label="Notes sidebar">
       <input
@@ -86,6 +125,42 @@ export function NotesSidebar({
         value={query}
         onChange={(event) => setQuery(event.currentTarget.value)}
       />
+
+      {createOpen ? (
+        <form
+          className="create-note-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void submitCreate()
+          }}
+        >
+          <input
+            className="create-input"
+            aria-label="Note title"
+            placeholder="Note title"
+            value={createTitle}
+            autoFocus
+            disabled={creating}
+            onChange={(event) => {
+              setCreateTitle(event.currentTarget.value)
+              setCreateError(null)
+            }}
+          />
+          {createError !== null && <p className="pick-error" role="alert">{createError}</p>}
+          <div className="create-buttons">
+            <button type="submit" className="primary" disabled={creating}>
+              Create
+            </button>
+            <button type="button" onClick={closeCreate} disabled={creating}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button type="button" className="new-note" onClick={() => setCreateOpen(true)}>
+          New note
+        </button>
+      )}
 
       <h2>Folders</h2>
       <div className="folder-list">
