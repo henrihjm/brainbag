@@ -96,7 +96,7 @@ final class URLAndHeaderTests: XCTestCase {
         XCTAssertEqual(components.queryItems?.first(where: { $0.name == "page_size" })?.value, "20")
         XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
 
-        let body = try XCTUnwrap(request.httpBody)
+        let body = try Assert.body(of: request)
         let decoded = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
         XCTAssertEqual(decoded["text"], "coffee")
         XCTAssertEqual(decoded["retrieval_mode"], "fts")
@@ -115,7 +115,7 @@ final class URLAndHeaderTests: XCTestCase {
         )
         XCTAssertEqual(request.httpMethod, "POST")
 
-        let body = try XCTUnwrap(request.httpBody)
+        let body = try Assert.body(of: request)
         let decoded = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
         XCTAssertEqual(decoded["title"], "New note")
         XCTAssertEqual(decoded["content"], "# New note")

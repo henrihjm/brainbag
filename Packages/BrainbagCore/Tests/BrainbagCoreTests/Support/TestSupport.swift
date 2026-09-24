@@ -70,4 +70,36 @@ enum Assert {
             line: line
         )
     }
+
+    /// Extracts a captured request's payload for body assertions.
+    ///
+    /// A URLSession routed through a URLProtocol hands the protocol the
+    /// request with its payload exposed as `httpBodyStream` — `httpBody` is
+    /// nil by then — so tests assert on the drained stream.
+    static func body(of request: URLRequest) throws -> Data {
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else {
+            throw BodyUnavailable()
+        }
+        stream.open()
+        defer { stream.close() }
+        var payload = Data()
+        let bufferSize = 4096
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+        defer { buffer.deallocate() }
+        while stream.hasBytesAvailable {
+            let read = stream.read(buffer, maxLength: bufferSize)
+            guard read > 0 else { break }
+            payload.append(buffer, count: read)
+        }
+        return payload
+    }
+
+    /// Thrown when the captured request carries no payload at all; its
+    /// description is the failure message XCTest reports.
+    private struct BodyUnavailable: Error, CustomStringConvertible {
+        var description: String {
+            "Captured request has no body: httpBody is nil and httpBodyStream is missing"
+        }
+    }
 }
