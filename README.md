@@ -23,6 +23,7 @@ can read, edit, and grep.
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
 | `README.md` | This manual |
+| `docs/migration/` | Migration guides — what ChatGPT/Claude/Notion/Obsidian/mem0 can actually hand over |
 | `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
 
 ## 5-minute setup
@@ -127,10 +128,22 @@ the working path until a newer release ships it.
 ## Bringing old context over
 
 Vendor-native memories don't migrate themselves — there is no live sync from
-Claude's or ChatGPT's built-in memory. What exists:
+Claude's or ChatGPT's built-in memory. Each source has a guide in
+[docs/migration/](docs/migration/) stating exactly what moves, what never
+will, and the tradeoffs:
 
-- `bm import claude` — imports conversations from a Claude JSON export.
-- `bm import chatgpt` — imports conversations from a ChatGPT JSON export.
+- [ChatGPT Memory](docs/migration/chatgpt.md) — `bm import chatgpt` moves
+  conversations; memory entries only by hand (the export's reported
+  `memory.json` is unconfirmed by OpenAI).
+- [Claude memory](docs/migration/claude.md) — `bm import claude conversations`
+  and `bm import claude projects` move conversations and project docs; memory
+  data is in the export but only as copyable text.
+- [Notion AI](docs/migration/notion.md) — no AI memory exists to migrate;
+  workspace content moves by hand.
+- [Obsidian + Copilot](docs/migration/obsidian-copilot.md) — the vault is
+  already Markdown; copy it.
+- [mem0](docs/migration/mem0.md) — facts and categories via a hand-mapped
+  JSONL import; the graph and scores do not survive.
 
 Otherwise, seed the store as you go: new decisions and learnings go into
 notes, and old context gets re-captured when it next matters.
@@ -145,9 +158,12 @@ access, but nothing in this kit requires it.
 
 ## Limitations
 
-- **No vendor-memory migration.** Built-in Claude/ChatGPT memories can't be
-  exported wholesale; only the JSON-conversation imports above exist. You seed
-  the store as you go.
+- **No vendor-memory importer.** Upstream's import commands read conversation
+  and project JSON exports only — nothing ingests vendor memory data. The
+  memory itself is often exportable: Claude officially includes memory in its
+  data exports (as copyable text, not structured files); ChatGPT's export
+  reportedly carries a `memory.json`, unconfirmed by OpenAI. Each source's
+  exact losses: [docs/migration/](docs/migration/).
 - **Python 3.12+ via uv.** The local install needs uv; `--prerelease=allow`
   must appear on **every** `uv`/`uvx` command that touches basic-memory, or
   dependency resolution silently ages out.
