@@ -1,0 +1,79 @@
+// brainbag admin dashboard — v1 data model (source of truth: the approved v1 spec).
+//
+// SQLite notes:
+// - SQLite has no native JSON type, so AuditEvent.metadata is a JSON string.
+// - SQLite has no native enums; Prisma models Role/EntryStatus as enum types in
+//   the client. See the deviation note in the PR if this changes.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  // Prisma 7: connection URLs live in prisma.config.ts, not the schema.
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum EntryStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+model User {
+  id           String           @id @default(cuid())
+  email        String           @unique
+  name         String
+  passwordHash String
+  role         Role             @default(STAFF)
+  createdAt    DateTime         @default(now())
+  entries      KnowledgeEntry[]
+  auditEvents  AuditEvent[]
+}
+
+model KnowledgeEntry {
+  id        String     @id @default(cuid())
+  title     String
+  content   String
+  status    EntryStatus @default(ACTIVE)
+  authorId  String
+  author    User       @relation(fields: [authorId], references: [id])
+  tags      EntryTag[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([createdAt])
+}
+
+model Tag {
+  id      String     @id @default(cuid())
+  name    String     @unique
+  entries EntryTag[]
+}
+
+model EntryTag {
+  entryId String
+  tagId   String
+  entry   KnowledgeEntry @relation(fields: [entryId], references: [id])
+  tag     Tag            @relation(fields: [tagId], references: [id])
+
+  @@id([entryId, tagId])
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String   // entry.create | entry.update | entry.delete | user.create | user.role_change
+  entity    String   // "KnowledgeEntry" | "User"
+  entityId  String
+  metadata  String   // JSON string (SQLite has no JSON type)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
