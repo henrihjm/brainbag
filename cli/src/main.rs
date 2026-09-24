@@ -1,15 +1,17 @@
-//! `brainbag` — store-contract tooling for the brainbag Markdown store.
+//! `brainbag` — backup, time travel, and store-contract tooling for the
+//! basic-memory Markdown store.
 //!
-//! Scaffold: the clap surface and the exit-code contract are wired here; the
-//! conformance engine and the migration registry land in later subtasks (see
-//! the brainbag store format spec v1).
+//! The clap surface and the exit-code contract are wired here. Lint/migrate
+//! are scaffold stubs for the store-contract engine (brainbag store format
+//! spec v1); backup/restore/timetravel are stubs for the restic-backed
+//! backup & time-travel layer.
 
 mod cli;
 mod engine;
 mod exit;
 mod migrate;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use clap::Parser;
 
@@ -46,6 +48,101 @@ fn run(cli: Cli) -> ExitCode {
             store_path.as_deref(),
             format_args!("would migrate to version {to} (dry-run: {dry_run}, backup: {backup})"),
         ),
+        Command::Backup {
+            store,
+            keep_daily,
+            keep_weekly,
+            keep_monthly,
+            no_prune,
+            quiet,
+        } => backup_stub(
+            store.as_deref(),
+            keep_daily,
+            keep_weekly,
+            keep_monthly,
+            !no_prune,
+            quiet,
+        ),
+        Command::Restore {
+            snapshot,
+            target,
+            force,
+        } => restore_stub(snapshot.as_deref(), target.as_deref(), force),
+        Command::Timetravel {
+            query,
+            as_of,
+            json,
+            limit,
+        } => timetravel_stub(&query, as_of.as_deref(), json, limit),
+    }
+}
+
+/// Backup stub: resolve the store like lint/migrate, print the plan, exit 0.
+/// `--quiet` prints errors only.
+fn backup_stub(
+    store_override: Option<&Path>,
+    keep_daily: u32,
+    keep_weekly: u32,
+    keep_monthly: u32,
+    prune: bool,
+    quiet: bool,
+) -> ExitCode {
+    match resolve_store_path(store_override) {
+        Ok(path) => {
+            if !quiet {
+                eprintln!(
+                    "brainbag backup: readable store at {}; not implemented yet (scaffold); \
+                     would snapshot it and apply retention (keep-daily {keep_daily}, \
+                     keep-weekly {keep_weekly}, keep-monthly {keep_monthly}, {})",
+                    path.display(),
+                    if prune { "prune" } else { "no-prune" },
+                );
+            }
+            ExitCode::Success
+        }
+        Err(message) => {
+            eprintln!("brainbag backup: {message}");
+            ExitCode::ToolError
+        }
+    }
+}
+
+/// Restore stub: print the materialization plan, exit 0.
+fn restore_stub(snapshot: Option<&str>, target: Option<&Path>, force: bool) -> ExitCode {
+    let target = target
+        .map(Path::to_path_buf)
+        .unwrap_or_else(default_restore_target);
+    eprintln!(
+        "brainbag restore: not implemented yet (scaffold); would materialize \
+         snapshot {} into {} (force: {force})",
+        snapshot.unwrap_or("latest"),
+        target.display()
+    );
+    ExitCode::Success
+}
+
+/// The default restore target: a fresh temp dir, never the live store.
+fn default_restore_target() -> PathBuf {
+    std::env::temp_dir().join(format!("brainbag-restore-{}", std::process::id()))
+}
+
+/// Timetravel stub: resolve the store like lint/migrate, print the recall
+/// plan, exit 0.
+fn timetravel_stub(query: &str, as_of: Option<&str>, json: bool, limit: u32) -> ExitCode {
+    match resolve_store_path(None) {
+        Ok(path) => {
+            eprintln!(
+                "brainbag timetravel: readable store at {}; not implemented yet (scaffold); \
+                 would recall {query:?} as of {} (json: {json}, limit: {limit})",
+                path.display(),
+                as_of.unwrap_or("the live store"),
+            );
+            ExitCode::Success
+        }
+        Err(message) => {
+            eprintln!("brainbag timetravel: {message}");
+            ExitCode::ToolError
+        }
     }
 }
 
