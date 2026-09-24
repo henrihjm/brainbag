@@ -3,6 +3,7 @@ import { basename, dirname, extname } from 'node:path'
 
 import Database from 'better-sqlite3'
 
+import { extractNote, type NoteExtract } from './extract.js'
 import { parseFrontmatter } from './frontmatter.js'
 import type {
   BuildOptions,
@@ -492,23 +493,55 @@ export class SqliteGraphStore implements GraphStore {
   }
 
   /**
-   * Per-note ingestion seam. The extractor PR hooks the documented signals
-   * (wikilinks, observation and relation lines, frontmatter, dates) in here;
-   * for now every note becomes its `note` node.
+   * Per-note ingestion seam: read the file, run the deterministic
+   * extractors, then push every row through the write API below — the
+   * same path manual callers use.
    */
   private ingestNoteFile(file: StoreFile): void {
     const markdown = readFileSync(file.absPath, 'utf8')
     const frontmatter = parseFrontmatter(markdown)
     const stem = basename(file.relPath, extname(file.relPath))
-    const id = slugify(frontmatter['permalink'] ?? stem)
-    if (id === '') return // separator-only file name — nothing to key a node on
+    const permalink = slugify(frontmatter['permalink'] ?? stem)
+    const name = frontmatter['title'] ?? titleCase(stem)
+    this.ingestExtract(extractNote(markdown, permalink), name)
+  }
+
+  /**
+   * Push one note's extracted rows through the seam. The note's own node
+   * lands first (its file exists — always present), then its entity
+   * claims, so every mention/relation FK target exists by the time it is
+   * recorded. The write API re-merges entities, so claim order stays
+   * harmless.
+   */
+  private ingestExtract(extract: NoteExtract, noteName: string): void {
+    if (extract.permalink === '') return // separator-only name — unkeyable
     this.upsertEntity({
-      id,
+      id: extract.permalink,
       type: 'note',
-      name: frontmatter['title'] ?? titleCase(stem),
+      name: noteName,
       confidence: 1,
       present: true,
     })
+    for (const entity of extract.entities) this.upsertEntity(entity)
+    for (const mention of extract.mentions) {
+      this.recordMention({
+        entity: mention.entity,
+        note: extract.permalink,
+        line: mention.line,
+        signal: mention.signal,
+        confidence: mention.confidence,
+      })
+    }
+    for (const relation of extract.relations) {
+      this.recordRelation({
+        subject: relation.subject,
+        predicate: relation.predicate,
+        object: relation.object,
+        note: extract.permalink,
+        line: relation.line,
+        confidence: relation.confidence,
+      })
+    }
   }
 
   /**
