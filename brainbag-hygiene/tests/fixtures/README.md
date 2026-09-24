@@ -8,3 +8,7 @@ tests run against these only.
   and keep going.
 - `lenient-dates/` — the `updated` deprecated alias (alone and alongside
   `modified`), a note with no dates, and a plain note with no frontmatter.
+- `duplicates/` — one near-identical pair (`api-rate-limits` /
+  `rate-limit-policy`), a deliberately different pair (`deploy-runbook` /
+  `tea-brewing`), and two rate-limit near-copies excluded from the
+  candidate pool (`type: report` and `status: archived`).
