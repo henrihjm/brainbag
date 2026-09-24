@@ -93,7 +93,7 @@ export function CaptureBox({ capture, onOpenNote }: CaptureBoxProps) {
       </div>
       <div>
         <label htmlFor="capture-body" className="block text-sm font-medium">
-          Thought <span className="font-normal text-neutral-400">(one line is enough)</span>
+          Thought <span className="font-normal text-neutral-500">(one line is enough)</span>
         </label>
         <textarea
           id="capture-body"
@@ -105,7 +105,7 @@ export function CaptureBox({ capture, onOpenNote }: CaptureBoxProps) {
       </div>
       <div>
         <label htmlFor="capture-tags" className="block text-sm font-medium">
-          Tags <span className="font-normal text-neutral-400">(comma-separated)</span>
+          Tags <span className="font-normal text-neutral-500">(comma-separated)</span>
         </label>
         <input
           id="capture-tags"
@@ -117,7 +117,7 @@ export function CaptureBox({ capture, onOpenNote }: CaptureBoxProps) {
       </div>
       <div>
         <label htmlFor="capture-category" className="block text-sm font-medium">
-          Category <span className="font-normal text-neutral-400">(e.g. decision)</span>
+          Category <span className="font-normal text-neutral-500">(e.g. decision)</span>
         </label>
         <input
           id="capture-category"

@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./vitest.setup.ts",
+    // Playwright specs under e2e/ run in CI's own job, not vitest.
+    exclude: ["**/node_modules/**", "e2e/**"],
   },
 });

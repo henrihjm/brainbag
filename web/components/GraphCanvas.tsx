@@ -68,7 +68,7 @@ export function GraphCanvas({ graph, onOpenNote }: GraphCanvasProps) {
               {graph.edges.map((edge, index) => (
                 <li key={`${edge.source}->${edge.target}-${index}`} className="font-mono text-xs">
                   {edge.source} → {edge.target}
-                  <span className="text-neutral-400"> ({edge.kind})</span>
+                  <span className="text-neutral-500"> ({edge.kind})</span>
                 </li>
               ))}
             </ul>

@@ -189,6 +189,47 @@ Storage is a SQLite file (default `./data/pt.db`, override with
 `DATABASE_URL` — see `server/.env.example`). The database schema and first
 migrations land with the schema PR.
 
+## Local dashboard (`brainbag serve`)
+
+`brainbag serve` runs a local web dashboard over your knowledge store: browse
+and search notes, edit them with conflict-safe saves, see the knowledge graph
+and a timeline, check memory health, and capture a note — all from one binary
+with the whole UI embedded.
+
+Build it from the repo root (the dashboard UI lives in `web/` as a static
+export the binary embeds):
+
+```bash
+cd web && pnpm install && pnpm build && cd ..   # static export into web/out/
+cargo build -p brainbag --features embed        # binary at target/debug/brainbag
+```
+
+Then serve your store:
+
+```bash
+./target/debug/brainbag serve
+# dashboard: http://127.0.0.1:7788/?token=…
+```
+
+Open the printed URL in a browser: the one-time `?token=` is exchanged for an
+`HttpOnly` session cookie, and the token is never shown again. The token lives
+at `~/.config/brainbag/serve-token` (override with `BRAINBAG_SERVE_TOKEN`);
+`--rotate-token` regenerates it on the next start. The server binds loopback
+only — a non-loopback bind is refused unless `--allow-non-loopback` is given.
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--port` | `7788` | Port the dashboard listens on |
+| `--store` / `BRAINBAG_STORE` | `~/basic-memory` | Store root (Markdown folder) |
+| `--bind` | loopback | Bind address |
+| `--rotate-token` | off | Regenerate the serve token before starting |
+| `--stale-days` | `90` | Health panel staleness threshold |
+| `--static-dir` | embedded | Serve the dashboard export from a directory instead |
+
+The server reads and writes only the Markdown store; concurrent writers (MCP
+clients, Obsidian, git sync) are safe — the editor detects outside changes and
+never overwrites them silently (a conflicting save shows both versions).
+
 ## Verification
 
 CI runs `shellcheck install.sh` and `bash -n install.sh` on every change. The

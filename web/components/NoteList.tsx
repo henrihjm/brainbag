@@ -77,7 +77,7 @@ export function NoteList({ notes, selectedPath = null, onOpen }: NoteListProps) 
               <span className="mt-0.5 block truncate text-sm text-neutral-500">
                 {note.snippet}
               </span>
-              <span className="mt-1 block text-xs text-neutral-400">
+              <span className="mt-1 block text-xs text-neutral-500">
                 {note.path} · modified {formatDateTime(note.mtime)}
                 {note.tags.length > 0 && ` · ${note.tags.join(", ")}`}
               </span>

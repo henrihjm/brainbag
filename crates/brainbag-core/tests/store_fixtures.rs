@@ -172,7 +172,7 @@ fn fixture_index_searches_titles_bodies_and_tags() {
 
     // Tag filter narrows body matches.
     let hits = index.search("markdown", None);
-    assert!(hits.len() >= 1);
+    assert!(!hits.is_empty());
     let hits = index.search("markdown", Some("concept"));
     assert_eq!(hits.len(), 1, "{hits:?}");
     let hits = index.search("markdown", Some("meta"));

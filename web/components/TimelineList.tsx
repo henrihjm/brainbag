@@ -25,7 +25,7 @@ export function TimelineList({ notes, onOpen, now }: TimelineListProps) {
         <section key={bucket.label} aria-label={bucket.label}>
           <h3 className="text-sm font-semibold text-neutral-700">
             {bucket.label}{" "}
-            <span className="font-normal text-neutral-400">({bucket.notes.length})</span>
+            <span className="font-normal text-neutral-500">({bucket.notes.length})</span>
           </h3>
           <ul className="mt-2 divide-y divide-neutral-100 rounded-xl border border-neutral-200">
             {bucket.notes.map((note) => (
@@ -36,7 +36,7 @@ export function TimelineList({ notes, onOpen, now }: TimelineListProps) {
                   className="block w-full px-4 py-2.5 text-left text-sm hover:bg-neutral-50"
                 >
                   {note.title}
-                  <span className="ml-2 font-mono text-xs text-neutral-400">{note.path}</span>
+                  <span className="ml-2 font-mono text-xs text-neutral-500">{note.path}</span>
                 </button>
               </li>
             ))}

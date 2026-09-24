@@ -274,7 +274,7 @@ function NoteSurface({
           onSaved();
         }}
         onDirtyChange={onDirtyChange}
-        onClose={onEdit}
+        onClose={onClose}
       />
     );
   }

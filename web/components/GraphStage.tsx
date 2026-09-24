@@ -73,12 +73,14 @@ export default function GraphStage({ graph, onOpenNote }: GraphStageProps) {
   );
 
   return (
-    <SigmaContainer
-      graph={layout}
-      style={{ height: 420, width: "100%" }}
-      settings={{ allowInvalidContainer: true }}
-    >
-      <GraphEvents onOpenNote={onOpenNote} />
-    </SigmaContainer>
+    <div data-layout={reducedMotion ? "circular" : "force"} className="h-[420px] w-full">
+      <SigmaContainer
+        graph={layout}
+        style={{ height: 420, width: "100%" }}
+        settings={{ allowInvalidContainer: true }}
+      >
+        <GraphEvents onOpenNote={onOpenNote} />
+      </SigmaContainer>
+    </div>
   );
 }
