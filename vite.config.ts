@@ -1,10 +1,15 @@
 import react from '@vitejs/plugin-react'
 import { configDefaults } from 'vitest/config'
 import { defineConfig } from 'vite'
+import { vaultDevServer } from './vault-dev-server'
 
 // Tauri expects a fixed dev port and no screen clearing (it hides terminal output).
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Read-only vault backend for plain-browser mode (same contract as Tauri IPC).
+    vaultDevServer(),
+  ],
   clearScreen: false,
   server: {
     port: 5173,
