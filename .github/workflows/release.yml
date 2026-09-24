@@ -52,7 +52,7 @@ jobs:
       - name: Add this checkout as a Scoop bucket
         shell: pwsh
         run: |
-          scoop bucket add brainbag "$(Get-Location).Path"
+          scoop bucket add brainbag "$((Get-Location).Path)"
           if ($LASTEXITCODE -ne 0) { throw 'scoop bucket add failed' }
           $inBucket = "$env:USERPROFILE\scoop\buckets\brainbag\bucket\setup-kit.json"
           if (-not (Test-Path $inBucket)) { throw "bucket add did not land setup-kit.json at $inBucket" }
