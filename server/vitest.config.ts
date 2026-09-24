@@ -9,5 +9,10 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    env: {
+      // Route-handler tests go through the getDb() singleton; pin it to an
+      // in-memory database so tests never touch ./data/pt.db.
+      DATABASE_URL: ':memory:',
+    },
   },
 });
