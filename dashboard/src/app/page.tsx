@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getStore, getStoreRoot } from "@/lib/store-root";
 import { probeStorePresence } from "@/lib/server/store-presence";
+import { attempt } from "@/lib/server/attempt";
 import { deriveFacets, findOrphanPaths } from "@/lib/ui/facets";
 import { formatTimestamp } from "@/lib/ui/format";
 import { noteHref } from "@/lib/note-path";
@@ -8,7 +9,6 @@ import { TagChip } from "@/components/ui/TagChip";
 import { EmptyStoreScreen, StoreMissingScreen } from "@/components/ui/StoreStates";
 import { ErrorStateScreen } from "@/components/ui/ErrorState";
 import { SyncStatusBadge } from "@/components/ui/SyncStatusBadge";
-import type { Entity, GraphData, HealthReport } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -48,24 +48,20 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 
 export default async function OverviewPage() {
   const storePath = getStoreRoot();
-  let presence: Awaited<ReturnType<typeof probeStorePresence>>;
-  try {
-    presence = await probeStorePresence();
-  } catch (e) {
-    return <ErrorStateScreen what="the store" detail={e instanceof Error ? e.message : undefined} />;
-  }
+  // probeStorePresence never throws — its fs calls are caught internally.
+  const presence = await probeStorePresence();
   if (!presence.exists) return <StoreMissingScreen storePath={storePath} />;
   if (presence.noteCount === 0) return <EmptyStoreScreen />;
 
-  let entities: Entity[];
-  let graph: GraphData;
-  let health: HealthReport;
-  try {
+  const result = await attempt(async () => {
     const store = getStore();
-    [entities, graph, health] = await Promise.all([store.list(), store.graph(), store.health()]);
-  } catch (e) {
-    return <ErrorStateScreen what="the store" detail={e instanceof Error ? e.message : undefined} />;
+    const [entities, graph, health] = await Promise.all([store.list(), store.graph(), store.health()]);
+    return { entities, graph, health };
+  });
+  if (result.error !== null) {
+    return <ErrorStateScreen what="the store" detail={result.error} />;
   }
+  const { entities, graph, health } = result.data;
 
   const facets = deriveFacets(entities);
   const orphanPaths = findOrphanPaths(graph);
