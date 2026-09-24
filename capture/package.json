@@ -1,0 +1,27 @@
+{
+  "name": "brainbag-capture",
+  "version": "0.1.0",
+  "description": "brainbag capture — any thought filed as a well-formed note in under five seconds",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "brainbag": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "@types/node": "^20",
+    "eslint": "^9",
+    "typescript": "^5",
+    "typescript-eslint": "^8",
+    "vitest": "^4.1.11"
+  }
+}
