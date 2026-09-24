@@ -115,7 +115,7 @@ function applyValueFlag(
       if (unknown.length > 0) {
         return `unknown category: ${unknown.join(", ")} (valid: ${CATEGORIES.join(", ")})`;
       }
-      options.categories = [...new Set(parts)];
+      options.categories = [...new Set(parts)] as CheckCategory[];
       return null;
     }
     case "--check": {
