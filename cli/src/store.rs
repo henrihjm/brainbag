@@ -169,3 +169,142 @@ fn existing_dedup(dirs: Vec<ProjectDir>) -> Vec<ProjectDir> {
     }
     kept
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A unique scratch root for one test.
+    fn scratch(name: &str) -> PathBuf {
+        let path =
+            std::env::temp_dir().join(format!("brainbag-store-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&path);
+        std::fs::create_dir_all(&path).expect("create scratch dir");
+        path
+    }
+
+    #[test]
+    fn expand_tilde_joins_home() {
+        let home = Some("/home/u");
+        assert_eq!(
+            expand_tilde("~/notes", home),
+            PathBuf::from("/home/u/notes")
+        );
+        assert_eq!(expand_tilde("~", home), PathBuf::from("/home/u"));
+        // Non-~ paths and ~user forms pass through untouched.
+        assert_eq!(expand_tilde("rel/notes", home), PathBuf::from("rel/notes"));
+        assert_eq!(
+            expand_tilde("~root/notes", home),
+            PathBuf::from("~root/notes")
+        );
+        assert_eq!(expand_tilde("~/notes", None), PathBuf::from("~/notes"));
+    }
+
+    #[test]
+    fn parse_registry_reads_string_and_object_paths() {
+        let text = r#"{
+            "default_project": "main",
+            "projects": {
+                "main": "~/basic-memory",
+                "work": {"path": "/tmp/work", "mode": "rw"},
+                "cloud-only": {"kind": "cloud"}
+            }
+        }"#;
+        let dirs = parse_registry(text, Some("/home/u")).expect("parse registry");
+        // Sorted by project name; the entry without a path is skipped.
+        assert_eq!(
+            dirs,
+            vec![
+                ProjectDir {
+                    name: "main".to_string(),
+                    path: PathBuf::from("/home/u/basic-memory")
+                },
+                ProjectDir {
+                    name: "work".to_string(),
+                    path: PathBuf::from("/tmp/work")
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn parse_registry_without_projects_is_empty() {
+        assert_eq!(
+            parse_registry(r#"{"default_project": "main"}"#, None).expect("parse registry"),
+            Vec::new()
+        );
+    }
+
+    #[test]
+    fn parse_registry_errors_on_malformed_config() {
+        assert!(parse_registry("not json", None).is_err());
+        assert!(parse_registry(r#"{"projects": []}"#, None).is_err());
+    }
+
+    #[test]
+    fn locate_with_falls_back_to_default_store_without_config() {
+        let missing = scratch("missing").join("nope").join("config.json");
+        let locations = locate_with(&missing, Some("/home/u")).expect("missing config falls back");
+        assert_eq!(
+            locations.project_dirs,
+            vec![ProjectDir {
+                name: "default".to_string(),
+                path: PathBuf::from("/home/u/basic-memory")
+            }]
+        );
+    }
+
+    #[test]
+    fn locate_with_empty_registry_falls_back_to_default_store() {
+        let root = scratch("empty-registry");
+        let config = root.join("config.json");
+        std::fs::write(&config, r#"{"projects": {}}"#).expect("write config");
+        let locations = locate_with(&config, Some("/home/u")).expect("empty registry falls back");
+        assert_eq!(
+            locations.project_dirs[0].path,
+            PathBuf::from("/home/u/basic-memory")
+        );
+    }
+
+    #[test]
+    fn locate_with_keeps_existing_dirs_and_dedups() {
+        let root = scratch("dedup");
+        let notes = root.join("notes");
+        std::fs::create_dir_all(&notes).expect("create store dir");
+        let config = root.join("config.json");
+        std::fs::write(
+            &config,
+            format!(
+                r#"{{"projects": {{"x": "{}", "y": {notes:?}, "z": "/nonexistent/notes"}}}}"#,
+                notes.display()
+            ),
+        )
+        .expect("write config");
+        let locations = locate_with(&config, Some("/home/u")).expect("resolve registry");
+        // y dedups to the dir already kept for x; z does not exist on disk.
+        assert_eq!(locations.project_dirs.len(), 1);
+        assert_eq!(locations.project_dirs[0].name, "x");
+        assert_eq!(locations.project_dirs[0].path, notes);
+    }
+
+    #[test]
+    fn locate_with_errors_when_all_registered_dirs_are_missing() {
+        let root = scratch("all-missing");
+        let config = root.join("config.json");
+        std::fs::write(
+            &config,
+            r#"{"projects": {"gone": "/nonexistent/brainbag-notes"}}"#,
+        )
+        .expect("write config");
+        let error = locate_with(&config, Some("/home/u")).expect_err("all dirs missing");
+        assert!(error.contains("no registered Basic Memory project directories"));
+    }
+
+    #[test]
+    fn locate_with_errors_on_unreadable_config() {
+        // A directory at the config path is a read error, not a fallback.
+        let config_dir = scratch("config-is-dir");
+        let error = locate_with(&config_dir, Some("/home/u")).expect_err("dir as config");
+        assert!(error.contains("cannot read Basic Memory config"));
+    }
+}
