@@ -4,6 +4,7 @@ dist/
 coverage/
 
 # Rust / Tauri
+/target/
 src-tauri/target/
 src-tauri/gen/schemas/
 cli/target/
