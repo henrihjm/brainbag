@@ -1,0 +1,30 @@
+# Menubar companion CI — PR 1: the BrainbagCore package test gate.
+#
+# The shared package is pure Foundation with zero dependencies, so a plain
+# `swift test` on a macos-14 runner (Xcode 15.4 toolchain) is the whole gate
+# for this PR — no xcodegen, no app target yet. Later menubar PRs extend this
+# file with the app build/test (xcodegen) and the tag-triggered release jobs.
+name: Menubar CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: BrainbagCore · swift test (macos-14)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test BrainbagCore
+        run: |
+          set -o pipefail
+          cd Packages/BrainbagCore
+          swift test 2>&1 | tee test.log
