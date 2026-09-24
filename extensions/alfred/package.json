@@ -1,0 +1,10 @@
+{
+  "name": "brainbag-alfred-workflow",
+  "private": true,
+  "version": "1.0.0",
+  "description": "brainbag capture and recall for Alfred 5.5+ — zero npm runtime dependencies",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test test/*.tests.js"
+  }
+}
