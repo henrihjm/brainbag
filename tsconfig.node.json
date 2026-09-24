@@ -19,5 +19,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "vault-dev-server.ts", "src/vault/types.ts"]
+  "include": ["vite.config.ts", "vault-dev-server.ts", "src/vault/types.ts", "scripts/doctor"]
 }

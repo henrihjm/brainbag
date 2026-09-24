@@ -181,6 +181,20 @@ describe("NodeEnvironment which", () => {
     const env = new NodeEnvironment({ home, pathEnv: "" });
     await expect(env.which("definitely-not-installed-xyz")).resolves.toBeNull();
   });
+
+  it("resolves a path-form lookup only when the file is executable", async () => {
+    // Pins the await on #executableFile in the path-form branch — a dropped
+    // await makes the Promise itself truthy and every absolute path "found".
+    const home = await makeFixtureHome();
+    const binDir = join(home, "tools");
+    const executable = await writeExecutable(binDir, "real-tool", "#!/bin/sh\nexit 0\n");
+    await fsPromises.mkdir(binDir, { recursive: true });
+    await fsPromises.writeFile(join(binDir, "plain-file"), "data", { mode: 0o644 });
+    const env = new NodeEnvironment({ home, pathEnv: "" });
+    await expect(env.which(executable)).resolves.toBe(executable);
+    await expect(env.which(join(binDir, "plain-file"))).resolves.toBeNull();
+    await expect(env.which(join(binDir, "missing-file"))).resolves.toBeNull();
+  });
 });
 
 describe("NodeEnvironment spawn", () => {

@@ -85,7 +85,7 @@ export class NodeEnvironment implements Environment {
   async which(name: string): Promise<string | null> {
     // A name carrying a path separator is a location, not a lookup — test it directly.
     if (name.includes("/") || name.includes("\\")) {
-      return this.#executableFile(name) ? name : null;
+      return (await this.#executableFile(name)) ? name : null;
     }
     for (const dir of this.#pathDirs) {
       const candidate = join(dir, name);
