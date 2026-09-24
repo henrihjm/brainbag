@@ -1,0 +1,15 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "types": ["chrome", "vitest/globals"]
+  },
+  "include": [
+    ".wxt/types/**/*",
+    "entrypoints/**/*",
+    "lib/**/*",
+    "tests/**/*",
+    "wxt.config.ts",
+    "eslint.config.js"
+  ],
+  "exclude": ["node_modules", ".output"]
+}
