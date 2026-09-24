@@ -104,6 +104,12 @@ export interface Check {
 export interface SpawnOpts {
   /** Kill the child after this many ms. Undefined = wait indefinitely. */
   timeoutMs?: number;
+  /**
+   * Text to write to the child's stdin, closing the pipe after writing —
+   * how the MCP handshake speaks JSON-RPC to a stdio server. Write errors
+   * (e.g. EPIPE when the child dies first) never reject the spawn.
+   */
+  stdin?: string;
 }
 
 export interface SpawnResult {

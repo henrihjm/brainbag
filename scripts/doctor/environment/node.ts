@@ -110,7 +110,9 @@ export class NodeEnvironment implements Environment {
           return;
         }
 
-        const child = nodeSpawn(resolved, cmd.slice(1), { stdio: ["ignore", "pipe", "pipe"] });
+        const child = nodeSpawn(resolved, cmd.slice(1), {
+          stdio: [opts.stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+        });
         const stdout: Buffer[] = [];
         const stderr: Buffer[] = [];
         let timedOut = false;
@@ -150,6 +152,14 @@ export class NodeEnvironment implements Environment {
 
         child.stdout?.on("data", (chunk: Buffer) => stdout.push(chunk));
         child.stderr?.on("data", (chunk: Buffer) => stderr.push(chunk));
+        if (opts.stdin !== undefined) {
+          // The child may exit before the write lands (crash variants) — an
+          // EPIPE then is not a spawn failure, the result already carries the
+          // real outcome. Consume it instead of letting it reject.
+          child.stdin?.on("error", () => {});
+          child.stdin?.write(opts.stdin);
+          child.stdin?.end();
+        }
         child.on("error", (err) => finish(null, null, err.message));
         // Resolve on process exit plus both streams closing — NOT on 'close'
         // alone: a killed child's pipe-holding grandchildren delay 'close'
