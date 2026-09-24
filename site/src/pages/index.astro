@@ -69,7 +69,9 @@ import ComparisonTable from "../components/ComparisonTable.astro";
 
 <style>
   .hero {
-    padding: 4.5rem 0 0;
+    /* padding-block only — padding shorthand here would zero out .wrap's
+       inline padding and push hero content to the viewport edges on mobile. */
+    padding-block: 4.5rem 0;
     max-width: 46rem;
   }
   .hero h1 {

@@ -40,6 +40,9 @@ const INSTALL_CMD =
   }
   pre {
     flex: 1;
+    /* min-width: 0 — a flex item defaults to min-width:auto, which would
+       force the unbreakable install command to widen the whole page. */
+    min-width: 0;
     margin: 0;
     overflow-x: auto;
     background: var(--field-raised);
