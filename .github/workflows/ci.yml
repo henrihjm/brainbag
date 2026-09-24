@@ -1,6 +1,8 @@
 # CI for the brainbag setup kit: shell hygiene on install.sh, the brainbag
-# launcher, and every script under scripts/ and space/, plus the brainbag demo
-# acceptance tests — and the two launcher extensions under extensions/.
+# wizard and launcher, and every script under scripts/ and space/; acceptance
+# tests for the demo command and the two launcher extensions under extensions/;
+# provenance checks on configs/ + README claims; and a fresh-runner e2e run of
+# `brainbag init --yes` that proves the "zero to memory in 60 seconds" claim.
 name: CI
 
 on:
@@ -17,11 +19,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Lint shell scripts (shellcheck)
-        run: shellcheck install.sh bin/brainbag tests/test-demo.sh scripts/*.sh space/*.sh
+        run: shellcheck install.sh brainbag bin/brainbag tests/test-demo.sh scripts/*.sh space/*.sh
 
       - name: Syntax-check shell scripts (bash -n)
         run: |
-          for f in install.sh bin/brainbag tests/test-demo.sh scripts/*.sh space/*.sh; do
+          for f in install.sh brainbag bin/brainbag tests/test-demo.sh scripts/*.sh space/*.sh; do
             bash -n "$f"
           done
 
@@ -90,3 +92,48 @@ jobs:
             --include="*.yml" \
             --exclude-dir=node_modules \
             --exclude-dir=.git
+
+  verify-snippets:
+    name: verify configs/ + README claims
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify snippets and claims against upstream basic-memory
+        run: python3 scripts/verify_snippets.py
+
+  init-e2e:
+    name: brainbag init — zero to memory in 60 seconds
+    runs-on: ubuntu-latest
+    # No caches anywhere in this job: runner freshness IS the claim. Semantic
+    # search stays ON so the measured number matches what a real user gets
+    # (BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED=false is a documented escape hatch,
+    # never the CI default).
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the kit
+        run: ./install.sh
+
+      - name: Put kit binaries on this step's PATH
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: brainbag init (headless; the 60s budget is enforced by the wizard)
+        run: |
+          set -o pipefail
+          brainbag init --yes \
+            --name "CI Runner" \
+            --projects "Demo: proving zero to memory" \
+            --preferences "seeded by CI" | tee /tmp/init-run.log
+          grep -q "== timing summary ==" /tmp/init-run.log
+          grep -q "^zero to memory in" /tmp/init-run.log
+
+      - name: Recall assertion — seeded notes are findable
+        run: |
+          basic-memory tool search-notes "What is CI Runner working on?" \
+            | grep -q "Demo: proving zero to memory"
+
+      - name: Idempotency — second run is safe, no duplicate notes
+        run: |
+          brainbag init --yes --name "CI Runner"
+          [ "$(find "$HOME/basic-memory" -maxdepth 1 -name '*.md' | wc -l)" -eq 3 ]
