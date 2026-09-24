@@ -1,8 +1,7 @@
 //! `brainbag` — store-contract tooling for the brainbag Markdown store.
 //!
-//! Scaffold: the clap surface and the exit-code contract are wired here; the
-//! conformance engine and the migration registry land in later subtasks (see
-//! the brainbag store format spec v1).
+//! The lint engine (the `engine` module) implements the brainbag store format
+//! spec v1; the migration registry lands in a later subtask.
 
 mod cli;
 mod engine;
@@ -13,7 +12,8 @@ use std::path::Path;
 
 use clap::Parser;
 
-use crate::cli::{Cli, Command};
+use crate::cli::{Cli, Command, Format};
+use crate::engine::Severity;
 use crate::exit::ExitCode;
 
 fn main() -> std::process::ExitCode {
@@ -21,21 +21,15 @@ fn main() -> std::process::ExitCode {
     run(cli).into()
 }
 
-/// Dispatches a parsed invocation. Scaffold stubs: resolve the store path,
-/// print a not-implemented notice to stderr, and exit 0.
+/// Dispatches a parsed invocation. Migrate remains a scaffold stub until its
+/// subtask; lint is the full rule catalog.
 fn run(cli: Cli) -> ExitCode {
     match cli.command {
         Command::Lint {
             store_path,
             format,
             error_on,
-        } => stub(
-            "lint",
-            store_path.as_deref(),
-            format_args!(
-                "would report findings as {format} and fail at {error_on} severity and above"
-            ),
-        ),
+        } => lint(store_path.as_deref(), format, error_on),
         Command::Migrate {
             store_path,
             to,
@@ -49,7 +43,39 @@ fn run(cli: Cli) -> ExitCode {
     }
 }
 
-/// Shared scaffold stub for both subcommands.
+/// The lint subcommand: scan the store, run the rule registry, render, and
+/// exit 1 when any finding trips the `--error-on` threshold.
+fn lint(store_path: Option<&Path>, format: Format, error_on: Severity) -> ExitCode {
+    let root = match resolve_store_path(store_path) {
+        Ok(path) => path,
+        Err(message) => {
+            eprintln!("brainbag lint: {message}");
+            return ExitCode::ToolError;
+        }
+    };
+    let outcome = match engine::run(&root) {
+        Ok(outcome) => outcome,
+        Err(error) => {
+            eprintln!("brainbag lint: {error}");
+            return ExitCode::ToolError;
+        }
+    };
+    match format {
+        Format::Human => print!("{}", outcome.report.render_human(outcome.notes_scanned)),
+        Format::Json => println!("{}", outcome.report.to_json_string()),
+    }
+    if outcome
+        .report
+        .findings
+        .iter()
+        .any(|finding| finding.severity.trips(error_on))
+    {
+        return ExitCode::Findings;
+    }
+    ExitCode::Success
+}
+
+/// Shared scaffold stub for migrate.
 fn stub(subcommand: &str, store_path: Option<&Path>, plan: std::fmt::Arguments<'_>) -> ExitCode {
     match resolve_store_path(store_path) {
         Ok(path) => {

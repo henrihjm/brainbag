@@ -1,11 +1,12 @@
 //! Command-line surface of the `brainbag` binary (clap derive).
 //!
-//! Flags are parsed and validated here; their behavior lands in the engine
-//! and migration modules. The contract is specified in the brainbag store
-//! format spec v1.
+//! Flags are parsed and validated here; the lint behavior lives in the
+//! `engine` module and the migration registry lands in `migrate`. The
+//! contract is specified in the brainbag store format spec v1.
 
 use std::path::PathBuf;
 
+use crate::engine::Severity;
 use clap::{Parser, Subcommand, ValueEnum};
 
 /// Store-contract tooling for the brainbag Markdown store: lint and migrate.
@@ -57,26 +58,6 @@ pub enum Format {
 }
 
 impl std::fmt::Display for Format {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.to_possible_value()
-            .expect("no skipped variants")
-            .get_name()
-            .fmt(f)
-    }
-}
-
-/// Finding severity, ordered so an `--error-on` threshold compares naturally.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
-pub enum Severity {
-    /// Contract violations.
-    Error,
-    /// Suspicious but legal.
-    Warning,
-    /// Hygiene notes.
-    Info,
-}
-
-impl std::fmt::Display for Severity {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.to_possible_value()
             .expect("no skipped variants")
