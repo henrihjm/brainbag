@@ -60,6 +60,17 @@ Two environment variables, both shown in `.env.example`:
   `<DATA_DIR>/users/<user id>/blobs/`. Plain files on plain disk —
   inspectable with `ls`, no opaque blob store.
 
+Optional SMTP relay, also shown in `.env.example`:
+
+- `SMTP_HOST` and `SMTP_FROM` — when both are set, sign-in codes are emailed
+  through this relay. `SMTP_PORT` defaults to 587 (465 implies TLS);
+  `SMTP_USER`/`SMTP_PASS` are the relay credentials, and are omitted for
+  relays that need no auth.
+- When `SMTP_HOST` or `SMTP_FROM` is unset, sign-in codes are printed to the
+  server log (`[auth] SMTP not configured — sign-in code for …`). This is the
+  documented single-operator mode: honest for one person's instance, never
+  for a multi-user one.
+
 ### CI
 
 `.github/workflows/service.yml` runs lint, typecheck, and tests on every PR to
