@@ -31,6 +31,7 @@ class NoteRef:
     modified: datetime | None
     inbound_links: int
     tags: list[str] = field(default_factory=list)
+    status: str | None = None  # frontmatter ``status`` when present (archived, merged)
 
 
 @dataclass(frozen=True)

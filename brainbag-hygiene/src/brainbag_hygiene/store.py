@@ -18,6 +18,8 @@ Conventions pinned here:
   stem, case-insensitively — the same three aliases basic-memory resolves.
   A link target matching more than one note counts for nobody. Repeated links
   to the same note from one source count once. Self-links never count.
+- The frontmatter ``status`` field (``archived``, ``merged``) passes through
+  verbatim so capability pools can exclude retired notes.
 """
 
 from __future__ import annotations
@@ -80,6 +82,7 @@ class _ParsedNote:
     tags: list[str] = field(default_factory=list)
     body: str = ""
     categories: list[str] = field(default_factory=list)
+    status: str | None = None
 
 
 def read_store(root: Path) -> StoreScan:
@@ -153,6 +156,7 @@ def _parse_note(path: Path, text: str) -> tuple[_ParsedNote, list[ScanIssue]]:
             created=_parse_date_field(path, "created", meta.get("created"), issues),
             modified=_parse_date_field(path, "modified", modified_raw, issues),
             tags=_parse_tags(meta.get("tags")),
+            status=_stringify(meta.get("status")) or None,
             body=body,
             categories=_observation_categories(body),
         ),
@@ -300,6 +304,7 @@ def _to_record(note: _ParsedNote, inbound_links: int) -> NoteRecord:
         modified=note.modified,
         inbound_links=inbound_links,
         tags=list(note.tags),
+        status=note.status,
     )
     return NoteRecord(ref=ref, body=note.body, categories=list(note.categories))
 
