@@ -1,0 +1,29 @@
+[
+  {
+    "uuid": "claude-ok",
+    "name": "Recoverable row",
+    "created_at": "2026-09-05T09:00:00Z",
+    "chat_messages": []
+  },
+  {
+    "name": "Missing uuid",
+    "created_at": "2026-09-05T09:00:00Z",
+    "chat_messages": []
+  },
+  {
+    "uuid": "claude-notime",
+    "name": "Missing created_at",
+    "chat_messages": []
+  },
+  {
+    "uuid": "claude-badtime",
+    "name": "Garbage created_at",
+    "created_at": "not-a-time",
+    "chat_messages": []
+  },
+  {
+    "uuid": "claude-nomessages",
+    "name": "chat_messages missing entirely",
+    "created_at": "2026-09-05T09:00:00Z"
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "title": "Recoverable row",
+    "create_time": 1788256800,
+    "conversation_id": "conv-ok",
+    "mapping": {}
+  },
+  {
+    "title": "Missing create_time",
+    "conversation_id": "conv-notime",
+    "mapping": {}
+  },
+  {
+    "title": "Missing conversation id",
+    "create_time": 1788256800,
+    "mapping": {}
+  },
+  {
+    "title": "Garbage create_time",
+    "create_time": "not-a-time",
+    "conversation_id": "conv-badtime",
+    "mapping": {}
+  },
+  {
+    "title": "Epoch zero is not a timestamp",
+    "create_time": 0,
+    "conversation_id": "conv-epoch0",
+    "mapping": {}
+  }
+]

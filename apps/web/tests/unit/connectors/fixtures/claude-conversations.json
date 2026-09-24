@@ -1,0 +1,56 @@
+[
+  {
+    "uuid": "claude-uuid-a",
+    "name": "Rust borrow checker, step by step",
+    "summary": null,
+    "created_at": "2026-09-03T08:30:00.000Z",
+    "updated_at": "2026-09-03T09:10:00.000Z",
+    "chat_messages": [
+      {
+        "uuid": "cm-1",
+        "sender": "human",
+        "created_at": "2026-09-03T08:30:00.000Z",
+        "text": "Walk me through the borrow checker",
+        "content": []
+      },
+      {
+        "uuid": "cm-2",
+        "sender": "assistant",
+        "created_at": "2026-09-03T08:31:00.000Z",
+        "text": "The borrow checker enforces lifetimes at compile time.",
+        "content": []
+      },
+      {
+        "uuid": "cm-3",
+        "sender": "assistant",
+        "created_at": "2026-09-03T08:32:00.000Z",
+        "text": "",
+        "content": [
+          { "type": "text", "text": "One rule per reference." },
+          { "type": "tool_use", "id": "toolu-1" }
+        ]
+      }
+    ]
+  },
+  {
+    "uuid": "claude-uuid-b",
+    "name": "Summarize this document",
+    "created_at": "2026-09-04T12:00:00+02:00",
+    "chat_messages": [
+      {
+        "uuid": "cm-4",
+        "sender": "human",
+        "created_at": "2026-09-04T12:00:00+02:00",
+        "text": "Summarize this document",
+        "content": []
+      },
+      {
+        "uuid": "cm-5",
+        "sender": "assistant",
+        "created_at": "2026-09-04T12:01:00+02:00",
+        "text": "Here is the summary.",
+        "content": []
+      }
+    ]
+  }
+]
