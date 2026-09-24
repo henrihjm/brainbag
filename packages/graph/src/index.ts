@@ -1,5 +1,22 @@
-// Public surface of the brainbag graph engine. The GraphStore API,
-// extractors, and eval harness arrive with their own subtasks; the CLI stub
-// is the first consumer-facing seam.
+// Public surface of the brainbag graph engine: the data model + GraphStore
+// are the contract every surface (CLI, MCP, dashboard) builds on; the CLI
+// subcommands land in later PRs of the epic.
 export { USAGE, main, run } from './cli.js'
 export type { CommandResult } from './cli.js'
+export { ENTITY_TYPES, MENTION_SIGNALS } from './model.js'
+export type {
+  BuildOptions,
+  BuildReport,
+  EntityType,
+  GraphEntity,
+  GraphMention,
+  GraphRelation,
+  GraphStore,
+  MentionSignal,
+  Neighborhood,
+  RelatedEntry,
+  RelatedOptions,
+  StoreInfo,
+} from './model.js'
+export { SqliteGraphStore } from './store.js'
+export type { EntityInput, SqliteGraphStoreOptions } from './store.js'

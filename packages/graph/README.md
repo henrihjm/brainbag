@@ -7,9 +7,13 @@ deterministic extractors, a disposable SQLite index, and three surfaces — the
 export for the dashboard. The store is **read-only** to this package; deleting
 the index loses nothing.
 
-**Status: scaffold.** This PR claims the `brainbag` binary and establishes the
-self-contained package. The SQLite store, extractors, eval harness, and MCP
-tools land in later PRs of the knowledge-graph-engine epic.
+**Status: data model + SQLite store.** The typed data model (with a draft-07
+JSON Schema) and the SQLite-backed `GraphStore` are in — `build` does a full
+deterministic rebuild from the Markdown store (read-only: a hash guard test
+pins that nothing in the store ever changes), `related` walks the graph
+breadth-first, `get`/`export` serve lookups and the dashboard shape. The
+deterministic extractors, eval harness, and MCP tools land in later PRs of
+the knowledge-graph-engine epic.
 
 ## Package shape
 
