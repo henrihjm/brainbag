@@ -120,27 +120,32 @@ def live_mcp_tool_names() -> list[str]:
             '{"jsonrpc":"2.0","method":"notifications/initialized"}\n'
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n'
         )
-        proc = subprocess.run(
-            ["basic-memory", "mcp"],
-            input=handshake,
-            capture_output=True,
-            text=True,
-            timeout=HANDSHAKE_TIMEOUT,
-            env=env,
-        )
-        for line in proc.stdout.splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                payload = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(payload, dict) and payload.get("id") == 2 and "result" in payload:
-                return [tool["name"] for tool in payload["result"]["tools"]]
+        # One retry: a cold server start has been observed to drop the first
+        # handshake under load; a second attempt costs seconds, a false red
+        # costs a CI cycle.
+        for _attempt in range(2):
+            proc = subprocess.run(
+                ["basic-memory", "mcp"],
+                input=handshake,
+                capture_output=True,
+                text=True,
+                timeout=HANDSHAKE_TIMEOUT,
+                env=env,
+            )
+            for line in proc.stdout.splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    payload = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(payload, dict) and payload.get("id") == 2 and "result" in payload:
+                    return [tool["name"] for tool in payload["result"]["tools"]]
     raise SystemExit(
-        "DOC COVERAGE SETUP FAILED: tools/list returned no parseable response; "
-        "the handshake output changed upstream — update check_doc_coverage.py"
+        "DOC COVERAGE SETUP FAILED: tools/list returned no parseable response "
+        "(2 attempts); the handshake output changed upstream — update "
+        "check_doc_coverage.py"
     )
 
 
@@ -189,7 +194,9 @@ class CliTree:
         )
         if proc.returncode != 0:
             raise HelpError(f"basic-memory {' '.join(path)}: --help failed ({proc.stderr.strip()})")
-        return proc.stdout
+        # CI runners force ANSI styling (FORCE_COLOR) even into captured pipes;
+        # strip it so the box parser sees plain text on every platform.
+        return re.sub(r"\x1b\[[0-9;:?]*[a-zA-Z]", "", proc.stdout)
 
     def subcommands(self, path: tuple[str, ...]) -> set[str]:
         if path not in self._subs:

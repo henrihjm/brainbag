@@ -90,4 +90,8 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Diff documented surface against the live manifest
+        # NO_COLOR keeps the pinned CLI's rich help plain (runners export
+        # FORCE_COLOR); the checker also strips ANSI as a backstop.
+        env:
+          NO_COLOR: "1"
         run: python scripts/check_doc_coverage.py
