@@ -23,6 +23,7 @@ can read, edit, and grep.
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
 | `README.md` | This manual |
+| `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
 
 ## 5-minute setup
 
@@ -157,6 +158,36 @@ access, but nothing in this kit requires it.
   models on first use; disable both for a strictly offline start.
 - **Silent no-op clients.** A tool with neither MCP nor the ChatGPT connector
   simply has no memory — nothing errors; check the table above.
+
+## Hosted service (`server/`)
+
+The PT hosted knowledge layer — a multi-user web app and MCP endpoint where
+each person gets a private knowledge graph — lives in `server/` as a Next.js
+(App Router, TypeScript) service with Drizzle ORM over SQLite. It is an
+independent toolchain from the desktop kit above; CI (`.github/workflows/service.yml`)
+runs lint, typecheck, and tests for it on every PR.
+
+Requires Node.js 20 (pinned in `server/.nvmrc`):
+
+```bash
+cd server
+npm install
+npm run dev        # http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Next.js dev server |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint (Next defaults + Prettier) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run test` | Vitest suite |
+| `npm run format` | Prettier write |
+| `npm run db:generate` | Generate Drizzle migrations from `src/db/schema.ts` |
+
+Storage is a SQLite file (default `./data/pt.db`, override with
+`DATABASE_URL` — see `server/.env.example`). The database schema and first
+migrations land with the schema PR.
 
 ## Verification
 
