@@ -1,0 +1,47 @@
+[project]
+name = "brainbag"
+description = "Backup and time travel for your Basic Memory knowledge store"
+dynamic = ["version"]
+requires-python = ">=3.11"
+dependencies = [
+    "typer>=0.12",
+]
+
+[project.scripts]
+brainbag = "brainbag.cli:app"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.11",
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/brainbag/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/brainbag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.ruff.lint.flake8-bugbear]
+# typer.Option/typer.Argument in parameter defaults is Typer's documented API,
+# not the mutable-default hazard B008 guards against.
+extend-immutable-calls = ["typer.Option", "typer.Argument"]
