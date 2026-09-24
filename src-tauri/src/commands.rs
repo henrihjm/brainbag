@@ -4,6 +4,7 @@
 use tauri::State;
 
 use crate::frontmatter::NoteWrite;
+use crate::search::SearchHit;
 use crate::vault::{Note, Vault, VaultError};
 
 #[tauri::command]
@@ -24,4 +25,9 @@ pub fn write_note(vault: State<Vault>, path: String, doc: NoteWrite) -> Result<N
 #[tauri::command]
 pub fn delete_note(vault: State<Vault>, path: String) -> Result<(), VaultError> {
     vault.delete_note(&path)
+}
+
+#[tauri::command]
+pub fn search(vault: State<Vault>, query: String) -> Result<Vec<SearchHit>, VaultError> {
+    crate::search::run(vault.inner(), &query)
 }
