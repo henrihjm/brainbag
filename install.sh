@@ -136,3 +136,45 @@ if [ -f bin/brainbag ]; then
 else
   say "bin/brainbag not found in this checkout — skipping launcher install"
 fi
+
+# --- [8/8] brainbag-mcp server (second MCP server) -------------------------------
+# Numbering note: like [7/7] above, this step is appended after the fact and
+# the steps before it stay byte-identical so the diff is purely additive.
+
+step "[8/8] brainbag-mcp server (optional workflow tools)"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BRAINBAG_SERVER="$REPO_DIR/brainbag-mcp/dist/index.js"
+BRAINBAG_MCP_CMD=(node "$BRAINBAG_SERVER")
+if command -v node >/dev/null 2>&1; then
+  # Idempotence check: the build output is the artifact clients point at.
+  if [ -f "$BRAINBAG_SERVER" ]; then
+    say "Already built — skipping (delete brainbag-mcp/dist to rebuild)"
+  else
+    say "Building brainbag-mcp (npm install && npm run build)…"
+    if (cd "$REPO_DIR/brainbag-mcp" && npm install --no-fund --no-audit && npm run build); then
+      say "Built: $BRAINBAG_SERVER"
+    else
+      say "Build FAILED — skipping wiring. See brainbag-mcp/README.md (needs Node 20+)."
+    fi
+  fi
+  if [ -f "$BRAINBAG_SERVER" ]; then
+    if command -v claude >/dev/null 2>&1; then
+      # Idempotence check, same as the basic-memory step above.
+      if claude mcp get brainbag >/dev/null 2>&1; then
+        say "brainbag already registered — skipping"
+      else
+        claude mcp add brainbag -- "${BRAINBAG_MCP_CMD[@]}"
+        say "Registered. Check with: claude mcp list"
+      fi
+    else
+      say "claude CLI not found — after installing Claude Code, paste:"
+      say "  claude mcp add brainbag -- ${BRAINBAG_MCP_CMD[*]}"
+    fi
+  fi
+  say "Other clients: templates in configs/brainbag-*.md (wire both servers)."
+else
+  say "node not found — install Node.js 20+, then run:"
+  say "  cd $REPO_DIR/brainbag-mcp && npm install && npm run build"
+  say "and register the server in your clients (templates: configs/brainbag-*.md):"
+  say "  node $BRAINBAG_SERVER"
+fi
