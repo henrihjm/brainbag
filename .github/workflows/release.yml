@@ -1,0 +1,188 @@
+# Scoop release automation (spec D4): the repo doubles as a Scoop bucket, and
+# this workflow is split by what is provable when.
+#
+#   PRs touching the bucket  -> manifest-proof: bucket mechanics + manifest
+#   (pull_request)             validity. No release exists before the first
+#                              tag, so a full `scoop install` would 404 by
+#                              design — that proof waits for push to main.
+#
+#   push to main             -> release: tag v<version> if absent and attach
+#                               the repo zip + sha256 to a GitHub release; then
+#                               scoop-proof: install the REAL released zip
+#                               through Scoop and run the brainbag-setup shim.
+#
+# Private-repo note: Scoop only authenticates GitHub release-asset downloads
+# when a token is configured (SCOOP_GH_TOKEN / scoop config gh_token —
+# ScoopInstaller/Scoop#5361), so CI exports the job token for those downloads.
+
+name: release
+
+on:
+  pull_request:
+    paths:
+      - 'bucket/**'
+      - 'bin/**'
+      - 'README.md'
+      - '.github/workflows/release.yml'
+  push:
+    branches: [main]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ---- Pre-release proof: bucket mechanics + manifest validity (PRs) ----
+  manifest-proof:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bootstrap Scoop (not preinstalled on windows-latest)
+        shell: pwsh
+        run: |
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          "$env:USERPROFILE\scoop\shims" | Add-Content $env:GITHUB_PATH
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop --version
+
+      - name: Register the checkout as a Scoop bucket
+        shell: pwsh
+        run: |
+          # scoop bucket add rejects plain local paths on current master
+          # (Convert-RepositoryUri only accepts git URLs), so mirror what it
+          # does for a local source: clone the checkout into the buckets dir.
+          # The URL-based bucket add — the real user flow — is the scoop-proof
+          # job's proof, on main, against the published release.
+          git clone "$((Get-Location).Path)" "$env:USERPROFILE\scoop\buckets\brainbag"
+          if ($LASTEXITCODE -ne 0) { throw 'clone into scoop bucketsdir failed' }
+          $inBucket = "$env:USERPROFILE\scoop\buckets\brainbag\bucket\setup-kit.json"
+          if (-not (Test-Path $inBucket)) { throw "bucket registration did not land setup-kit.json at $inBucket" }
+
+      - name: Validate manifest structure (the fields checkver/autoupdate consume)
+        shell: pwsh
+        run: |
+          # checkver parses this JSON to find releases; a parse error here is
+          # what checkver would hit. Its network phase (finding releases) can
+          # only run once v0.1.0 exists — that is the post-promotion
+          # scoop-proof job, so this validates everything checkver reads.
+          $m = Get-Content bucket/setup-kit.json -Raw | ConvertFrom-Json
+          if ($m.version -notmatch '^\d+\.\d+\.\d+$') { throw "version not semver: $($m.version)" }
+          $expectedUrl = "https://github.com/henrihjm/brainbag/releases/download/v$($m.version)/brainbag-$($m.version).zip"
+          if ($m.url -ne $expectedUrl) { throw "url must point at the v$($m.version) release asset; got $($m.url)" }
+          if (-not $m.checkver.github) { throw 'missing checkver.github (the release source of truth)' }
+          if ($m.autoupdate.url -notlike '*v$version/brainbag-$version.zip') { throw "autoupdate.url does not match the release-asset template: $($m.autoupdate.url)" }
+          if ($m.autoupdate.hash.url -notlike '*brainbag-$version.zip.sha256') { throw "autoupdate.hash.url must point at the .sha256 sidecar: $($m.autoupdate.hash.url)" }
+          if ($m.bin -notcontains 'bin\brainbag-setup.ps1') { throw 'bin must map bin\brainbag-setup.ps1 to the brainbag-setup shim' }
+          Write-Host 'Manifest parses and carries the required checkver/autoupdate/bin fields.'
+
+      - name: Validate manifest against the official Scoop schema
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json' -OutFile "$env:RUNNER_TEMP\scoop-schema.json"
+          Test-Json -LiteralPath bucket/setup-kit.json -SchemaFile "$env:RUNNER_TEMP\scoop-schema.json"
+          Write-Host 'Manifest validates against the Scoop schema (required: version, homepage, license).'
+
+      - name: Launcher parses cleanly
+        shell: pwsh
+        run: |
+          $parseErrors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path (Get-Location) 'bin/brainbag-setup.ps1'), [ref]$null, [ref]$parseErrors)
+          if ($parseErrors.Count -gt 0) { throw ($parseErrors | ForEach-Object { $_.Message }) -join "`n" }
+          Write-Host 'bin/brainbag-setup.ps1 parses with zero errors.'
+
+      - name: Launcher proof — brainbag-setup resolves install.ps1 from kit root
+        shell: pwsh
+        run: |
+          # install.ps1 lands via a sibling PR; prove the launcher's
+          # relative-path contract against a CI-only stub in a temp copy
+          # (nothing committed, and the real install.ps1 is never touched).
+          $tmp = Join-Path $env:RUNNER_TEMP 'kit-copy'
+          robocopy "$(Get-Location)" $tmp /E /XD .git /NFL /NDL /NJH /NJS | Out-Null
+          if ($LASTEXITCODE -ge 8) { throw "robocopy failed: $LASTEXITCODE" }
+          Set-Content -Path (Join-Path $tmp 'install.ps1') -Value "Set-Content -Path '$env:RUNNER_TEMP\stub-ran.txt' -Value 'ok'; exit 0"
+          & (Join-Path $tmp 'bin\brainbag-setup.ps1')
+          if ($LASTEXITCODE -ne 0) { throw "brainbag-setup exited $LASTEXITCODE" }
+          if (-not (Test-Path "$env:RUNNER_TEMP\stub-ran.txt")) { throw 'launcher did not execute install.ps1 (stub marker missing)' }
+          Write-Host 'Launcher resolved install.ps1 from the kit root and executed it.'
+
+  # ---- Release: tag + versioned zip + sha256 (push to main) ----
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag v<version> and attach the repo zip + checksum to a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(jq -r .version bucket/setup-kit.json)"
+          TAG="v${VERSION}"
+          ZIP="brainbag-${VERSION}.zip"
+
+          if git ls-remote --tags origin "refs/tags/${TAG}" | grep -q "refs/tags/${TAG}"; then
+            echo "Tag ${TAG} already exists — release automation is idempotent, skipping."
+            exit 0
+          fi
+
+          git tag "${TAG}"
+          git push origin "refs/tags/${TAG}"
+
+          # Repo archive of the tag; git archive extracts flat, so the kit root
+          # IS the extraction dir and bin/brainbag-setup.ps1 resolves install.ps1.
+          git archive --format=zip -o "${ZIP}" "${TAG}"
+          HASH="$(sha256sum "${ZIP}" | awk '{print $1}')"
+          printf '%s  %s\n' "${HASH}" "${ZIP}" > "${ZIP}.sha256"
+
+          gh release create "${TAG}" "${ZIP}" "${ZIP}.sha256" \
+            --title "brainbag setup kit ${TAG}" \
+            --notes "Repo archive of ${TAG} — the artifact bucket/setup-kit.json installs. checkver/autoupdate track releases, so versions and hashes self-compute."
+
+  # ---- Post-release proof: the REAL install path (push to main, after tag) ----
+  scoop-proof:
+    needs: release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bootstrap Scoop (not preinstalled on windows-latest)
+        shell: pwsh
+        run: |
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          "$env:USERPROFILE\scoop\shims" | Add-Content $env:GITHUB_PATH
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop --version
+
+      - name: Add this repo as a bucket (from the checkout)
+        shell: pwsh
+        run: |
+          scoop bucket add brainbag "$(Get-Location).Path"
+          if ($LASTEXITCODE -ne 0) { throw 'scoop bucket add failed' }
+
+      - name: Install the released zip through Scoop
+        env:
+          SCOOP_GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          scoop install brainbag/setup-kit
+          if ($LASTEXITCODE -ne 0) { throw "scoop install exited $LASTEXITCODE" }
+          $shim = "$env:USERPROFILE\scoop\shims\brainbag-setup.ps1"
+          if (-not ((Test-Path $shim) -or (Test-Path "$env:USERPROFILE\scoop\shims\brainbag-setup.exe"))) { throw 'brainbag-setup shim missing after install' }
+          Write-Host 'setup-kit installed through Scoop; shim present.'
+
+      - name: Run the brainbag-setup shim (end-to-end proof)
+        shell: pwsh
+        run: |
+          brainbag-setup
+          if ($LASTEXITCODE -ne 0) { throw "brainbag-setup exited $LASTEXITCODE" }

@@ -55,6 +55,23 @@ Then paste the remaining client configs from `configs/` — each file states
 where it lives on disk. Two minutes total; the store needs no server process,
 each client spawns the MCP server on demand.
 
+### Install via Scoop (Windows)
+
+Clone-and-run (above) stays the primary path. If you use
+[Scoop](https://scoop.sh), this repo doubles as a bucket:
+
+```powershell
+scoop bucket add brainbag https://github.com/henrihjm/brainbag
+scoop install brainbag/setup-kit
+```
+
+That installs the kit and puts `brainbag-setup` on your PATH — running it is
+the same as running `install.ps1` from the kit root. Versions and hashes
+self-compute from GitHub releases (checkver/autoupdate), so `scoop update
+setup-kit` picks up new tags. There is no winget manifest: winget-pkgs
+prohibits script-based installers. While the repo is private, Scoop needs a
+GitHub token for the release download: `scoop config gh_token <your-token>`.
+
 ## Per-tool integration
 
 | Tool | Wiring | Capture | Recall | Day one? |

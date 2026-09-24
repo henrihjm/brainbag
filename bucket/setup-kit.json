@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
+  "version": "0.1.0",
+  "description": "brainbag setup kit: a portable AI memory layer. One command installs the basic-memory MCP server (via uv) and wires Claude Code; configs/ covers the other clients.",
+  "homepage": "https://github.com/henrihjm/brainbag",
+  "license": "Unknown",
+  "notes": [
+    "Run 'brainbag-setup' to install the memory layer and wire Claude Code (same as install.ps1 in the kit root).",
+    "Restart your terminal (or sign out and back in) so GUI clients can find uvx on PATH.",
+    "While the brainbag repo is private, Scoop needs a GitHub token for the release download: scoop config gh_token <your-token>"
+  ],
+  "url": "https://github.com/henrihjm/brainbag/releases/download/v0.1.0/brainbag-0.1.0.zip",
+  "bin": [
+    "bin\\brainbag-setup.ps1"
+  ],
+  "checkver": {
+    "github": "https://github.com/henrihjm/brainbag"
+  },
+  "autoupdate": {
+    "url": "https://github.com/henrihjm/brainbag/releases/download/v$version/brainbag-$version.zip",
+    "hash": {
+      "url": "https://github.com/henrihjm/brainbag/releases/download/v$version/brainbag-$version.zip.sha256"
+    }
+  }
+}
