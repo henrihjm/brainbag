@@ -67,8 +67,9 @@ final class URLAndHeaderTests: XCTestCase {
         _ = try await ClientFactory.cloudClient().notes(in: projectID, page: 1)
 
         let request = try XCTUnwrap(StubURLProtocol.lastRequest)
+        let url = try XCTUnwrap(request.url)
         let components = try XCTUnwrap(
-            request.url.map { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+            URLComponents(url: url, resolvingAgainstBaseURL: false)
         )
         XCTAssertEqual(components.path, "/api/v2/projects/\(projectID)/directory/list")
         XCTAssertEqual(components.queryItems?.count, 5)
@@ -85,8 +86,9 @@ final class URLAndHeaderTests: XCTestCase {
         _ = try await ClientFactory.cloudClient().search("coffee", in: projectID, page: 2)
 
         let request = try XCTUnwrap(StubURLProtocol.lastRequest)
+        let url = try XCTUnwrap(request.url)
         let components = try XCTUnwrap(
-            request.url.map { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+            URLComponents(url: url, resolvingAgainstBaseURL: false)
         )
         XCTAssertEqual(components.path, "/api/v2/projects/\(projectID)/search/")
         XCTAssertEqual(request.httpMethod, "POST")
