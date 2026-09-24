@@ -6,9 +6,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// NewRootCommand builds the root command. Only `version` and `channel` are
-// registered in this PR; later PRs add upgrade/rollback/changelog/smoke.
-func NewRootCommand(version string) *cobra.Command {
+// NewRootCommand builds the root command. Only `version`, `channel`, and
+// `changelog` are registered in this PR; later PRs add upgrade/rollback/smoke.
+// Options inject test seams — production builds pass none.
+func NewRootCommand(version string, opts ...Option) *cobra.Command {
+	o := &options{}
+	for _, apply := range opts {
+		apply(o)
+	}
 	root := &cobra.Command{
 		Use:          "brainbag",
 		Short:        "Upgrade and version manager for the brainbag knowledge layer",
@@ -17,6 +22,7 @@ func NewRootCommand(version string) *cobra.Command {
 	}
 	root.AddCommand(newVersionCommand(version))
 	root.AddCommand(newChannelCommand())
+	root.AddCommand(newChangelogCommand(version, o))
 	return root
 }
 
