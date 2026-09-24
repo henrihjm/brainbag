@@ -1,4 +1,13 @@
+import type { ActivityType } from "../events/learning-event";
 import type { Metric } from "./aggregations";
+
+/** Human names for the activity types, for chart legends and tables. */
+export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = {
+  conversation: "Conversations",
+  prompt: "Prompts",
+  codeSession: "Code sessions",
+  agentRun: "Agent runs",
+};
 
 /** Names for the metric switch, keyed by metric. */
 export const METRIC_LABELS: Record<Metric, string> = {
