@@ -82,12 +82,12 @@ export function parseFrontMatter(lines: string[]): FrontMatter | null {
   return null;
 }
 
-/** Parse block interior lines (line numbers are 1-based, `startAt` = closing-dash line). */
-function parseFields(interior: string[], startAt: number): FrontMatter {
+/** Parse block interior lines (1-based file lines: interior offset 0 is file line 2). */
+function parseFields(interior: string[], closingLine: number): FrontMatter {
   const fields = new Map<string, string>();
   const fieldLines = new Map<string, number>();
   interior.forEach((raw, offset) => {
-    const lineNo = startAt + offset;
+    const lineNo = offset + 2;
     // Continuation lines (nested maps, list items) belong to the field above
     // them — none of the fields the checks read span lines, so they are folded.
     if (/^[ \t]/.test(raw)) return;
@@ -96,7 +96,7 @@ function parseFields(interior: string[], startAt: number): FrontMatter {
     fields.set(match[1] as string, cleanValue(match[2] ?? ""));
     fieldLines.set(match[1] as string, lineNo);
   });
-  return { startLine: 1, endLine: startAt, fields, fieldLines };
+  return { startLine: 1, endLine: closingLine, fields, fieldLines };
 }
 
 /** Trim, then strip one layer of symmetric surrounding quotes. */

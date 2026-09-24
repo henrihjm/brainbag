@@ -20,7 +20,7 @@ export function doctorOptions(overrides: Partial<DoctorOptions> = {}): DoctorOpt
 export function fingerprint(finding: Finding): string {
   const evidence = finding.evidence;
   const parts = [finding.checkId, finding.severity, String(evidence.path ?? ""), String(evidence.line ?? "")];
-  for (const key of ["target", "permalink", "fields", "problem", "files"]) {
+  for (const key of ["target", "permalink", "fields", "problem", "files", "alsoIn", "source"]) {
     const value = evidence[key];
     if (typeof value === "string") parts.push(`${key}=${value}`);
   }

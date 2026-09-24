@@ -8,6 +8,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { withHome } from "./testing/withHome.ts";
 import type { Check, Finding } from "./types.ts";
 
 const execFileAsync = promisify(execFile);
@@ -253,5 +254,40 @@ describe("bin shim — real process spawn", () => {
     expect(report.generatedAt).toBeTruthy();
     expect(typeof report.summary.error).toBe("number");
     expect(Array.isArray(report.findings)).toBe(true);
+  }, 30_000);
+
+  it("runs under plain node and exits 0 on a healthy fixture home", async () => {
+    // The spawned process loads the REAL registry, so it must audit a
+    // machine we control (D4): a fixture home with a healthy store. The
+    // stubbed checks skip with reasons; the store checks run clean and the
+    // run exits 0.
+    const fixture = await withHome({
+      store: [
+        { path: "alpha.md", content: "---\ntitle: Alpha\npermalink: alpha\n---\n\nSee [[Beta]].\n" },
+        { path: "beta.md", content: "---\ntitle: Beta\npermalink: beta\n---\n\nBack to [[alpha]].\n" },
+      ],
+    });
+    try {
+      const binDir = dirname(fileURLToPath(import.meta.url));
+      const result = await execFileAsync(process.execPath, ["bin.mjs", `--home=${fixture.home}`], {
+        cwd: binDir,
+      });
+      expect(result.stdout).toContain("no findings");
+      expect(result.stderr).toBe("");
+    } finally {
+      await fixture.dispose();
+    }
+  }, 30_000);
+
+  it("spawns to exit 1 when the fixture home has no store — a real error finding", async () => {
+    const fixture = await withHome({}); // no store directory
+    try {
+      const binDir = dirname(fileURLToPath(import.meta.url));
+      await expect(
+        execFileAsync(process.execPath, ["bin.mjs", `--home=${fixture.home}`], { cwd: binDir }),
+      ).rejects.toMatchObject({ code: 1 });
+    } finally {
+      await fixture.dispose();
+    }
   }, 30_000);
 });
