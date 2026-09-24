@@ -1,0 +1,25 @@
+[
+  {
+    "text": "no source tool",
+    "occurredAt": "2026-09-06T14:00:00Z"
+  },
+  {
+    "sourceTool": "Gemini",
+    "text": "no timestamp"
+  },
+  {
+    "sourceTool": "Gemini",
+    "occurredAt": "garbage",
+    "text": "unusable timestamp"
+  },
+  {
+    "sourceTool": "Gemini",
+    "occurredAt": "2026-09-06T14:00:00Z",
+    "text": "negative active time",
+    "activeMs": -5
+  },
+  {
+    "sourceTool": "Gemini",
+    "occurredAt": "2026-09-06T15:00:00Z"
+  }
+]

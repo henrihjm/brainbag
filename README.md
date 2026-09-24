@@ -27,6 +27,7 @@ can read, edit, and grep.
 | `src-tauri/` + `src/` | Desktop app scaffold (Tauri 2: React/TypeScript UI in `src/`, Rust shell in `src-tauri/`) |
 | `apps/web/` | Web app scaffold (Next.js app shell with auth redirect; CI in `.github/workflows/app-ci.yml`) |
 | `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
+| `extensions/raycast/` + `extensions/alfred/` | Launcher extensions — capture and recall in a keystroke from Raycast and Alfred (see [Releases](#releases)) |
 
 > Naming: these docs standardize on **brainbag** — manifests use the `brainbag` name.
 
@@ -141,6 +142,8 @@ launcher and its corpus, so `brainbag demo` works right after `./install.sh`.
 | VS Code | `mcp.json` (`"servers"` key) | Agent writes notes during tasks | Same MCP tools | Yes |
 | ChatGPT | Connector to Basic Memory Cloud (see below) | Ask it to remember a note | Same store via `search`/`fetch` | Yes, via cloud |
 | You (no AI) | Editor, Obsidian, git | Edit the Markdown directly | Grep it, graph it, read it | Yes |
+| Raycast | `extensions/raycast/` — run from source (`npm ci && npm run dev`) or take `brainbag.rayext` from [Releases](#releases) | `Capture Note` hotkey: type the thought, ⌘↩ files it via `bm tool write-note` | `Search Notes` hotkey: live `bm tool search-notes` list, ↩ opens the note | From source, yes; Store pending a license call |
+| Alfred | `extensions/alfred/` — download `brainbag.alfredworkflow` from [Releases](#releases) and import (running workflows needs the [Powerpack](https://www.alfredapp.com/powerpack/)) | `bb` keyword: the query is the note text; ↩ writes it and confirms with the permalink | `bbs` keyword: live search list; ↩ opens the note | Yes |
 
 A client with no MCP support and no connector gets nothing, silently — the
 table is the checklist. Without the plugin, Claude Code still reads and writes
@@ -314,10 +317,49 @@ Storage is a SQLite file (default `./data/brainbag.db`, override with
 `DATABASE_URL` — see `server/.env.example`). The database schema and first
 migrations land with the schema PR.
 
+## Releases
+
+Cutting any `v*` tag (e.g. `v0.1.0-rc1`) runs `.github/workflows/release.yml`:
+both launcher bundles are linted, built, and attached to a GitHub Release with
+generated notes.
+
+- **Alfred** — download `brainbag.alfredworkflow` from the release and import it
+  (double-click). Running workflows needs the
+  [Powerpack](https://www.alfredapp.com/powerpack/); Alfred 5.5+ recommended.
+- **Raycast** — Raycast has no first-party sideload channel, so the release
+  attaches `brainbag.rayext` as a verified source bundle. Install from source:
+  `npm ci && npm run dev` inside `extensions/raycast/`. Publishing to the
+  Raycast Store (the one-click channel) is a manual PR into `raycast/extensions`,
+  pending the repo-license decision.
+
+Both extensions shell out to the `bm` binary the installer ships — no server to
+manage, and the 0.23.x JSON contract the CI unit tests pin.
+
+### When `bm` reports a wedged main project
+
+A fresh basic-memory install can leave the `main` project wedged — `bm tool`
+commands fail even though the store folder exists (upstream basic-memory
+#1334/#1003). Both launchers surface `bm`'s own error text and keep the capture:
+Raycast keeps the form open, Alfred copies the text to the clipboard. Recovery,
+per the [basic-memory troubleshooting guide](https://docs.basicmemory.com/reference/troubleshooting):
+
+```bash
+bm --version          # confirm the CLI resolves
+bm status             # inspect index health for the project
+bm reindex -p main    # reindex the main project
+bm reset --reindex    # last resort when the index is stuck — never delete WAL files by hand
+```
+
+If the CLI was just installed, restart the terminal and any MCP clients first —
+PATH and config changes don't apply until restart.
+
 ## Verification
 
 CI runs `shellcheck` and `bash -n` over `install.sh` and every script under
-`scripts/` and `space/` on each change. The
+`scripts/` and `space/` on each change. The launcher extensions get their own
+jobs: Raycast (ESLint + Prettier, typecheck, vitest, build) and Alfred (bundle
+build with plistlib validation + the `node --test` contract suite), plus a
+hygiene job that keeps legacy `pt` naming out of manifests and workflows. The
 snippets in `configs/` are kept diffed against the official basic-memory
 README (fetched 2026-09-24); an MCP handshake spot-check (`basic-memory mcp`
 answers an `initialize` request) was run against the same release, 0.23.2.
