@@ -175,7 +175,12 @@ export function textFromToolResult(result: unknown): string {
  * as JSON (FastMCP emits both for dict-returning tools).
  */
 export function structuredFromToolResult(result: unknown): unknown {
-  if (isRecord(result) && isRecord(result.structuredContent)) return result.structuredContent;
+  if (isRecord(result) && isRecord(result.structuredContent)) {
+    // FastMCP's `wrap_result` envelope (`_meta.fastmcp.wrap_result`) nests the
+    // tool's own payload one level down under `result` — unwrap it when present.
+    const wrapped = result.structuredContent.result;
+    return wrapped !== undefined ? wrapped : result.structuredContent;
+  }
   const text = textFromToolResult(result);
   if (!text) return undefined;
   try {
@@ -221,7 +226,7 @@ export function mapRecentRow(raw: unknown): RecentActivityItem {
   return {
     permalink: firstString('permalink', 'entity'),
     title: firstString('title', 'name'),
-    at: firstString('updated_at', 'timestamp', 'at'),
+    at: firstString('updated_at', 'created_at', 'timestamp', 'at'),
   };
 }
 
@@ -244,6 +249,13 @@ function rowsFromArray(value: unknown): Record<string, unknown>[] {
 function firstMarkdownPath(text: string): string | null {
   const match = /[^\s"'`]+\.md\b/.exec(text);
   return match ? match[0] : null;
+}
+
+/** `file_path: <path>` lines survive filenames with spaces; the bare .md regex would truncate at whitespace. */
+export function filePathFromLabelLine(text: string): string | null {
+  const match = /^file_path:\s*(.+)$/m.exec(text);
+  const value = match?.[1].trim();
+  return value ? value : null;
 }
 
 function head(text: string, max = 200): string {
@@ -300,14 +312,18 @@ export class BasicMemoryMcpClient implements McpClient {
   }
 
   async searchNotes(query: string, limit?: number): Promise<SearchHit[]> {
-    const args: Record<string, unknown> = { query };
+    // Without output_format:"json" the server returns a Markdown digest whose
+    // rows cannot be mapped — the JSON shape (results[] with permalink/content/
+    // file_path) is required for SearchHit.
+    const args: Record<string, unknown> = { query, output_format: 'json' };
     if (limit !== undefined) args.page_size = limit;
     const result = await this.callTool('search_notes', args);
     return rowsFromArray(structuredFromToolResult(result)).map(mapSearchHit);
   }
 
   async recentActivity(limit?: number): Promise<RecentActivityItem[]> {
-    const args: Record<string, unknown> = {};
+    // JSON rows carry created_at/updated_at; the default Markdown digest does not.
+    const args: Record<string, unknown> = { output_format: 'json' };
     if (limit !== undefined) args.page_size = limit;
     const result = await this.callTool('recent_activity', args);
     return rowsFromArray(structuredFromToolResult(result)).map(mapRecentRow);
@@ -327,10 +343,6 @@ export class BasicMemoryMcpClient implements McpClient {
     if (!isRecord(structured)) {
       throw new ToolFailed(`write_note returned an unreadable response: ${head(textFromToolResult(result))}`);
     }
-    const serverError = structured.error;
-    if (typeof serverError === 'string' && serverError) {
-      throw new ToolFailed(`write_note failed: ${serverError}`);
-    }
     const permalink = typeof structured.permalink === 'string' ? structured.permalink : '';
     const path =
       typeof structured.file_path === 'string'
@@ -338,15 +350,22 @@ export class BasicMemoryMcpClient implements McpClient {
         : typeof structured.path === 'string'
           ? structured.path
           : '';
+    const action = typeof structured.action === 'string' ? structured.action : undefined;
+    const checksum = typeof structured.checksum === 'string' ? structured.checksum : undefined;
+    const serverError = structured.error;
+    if (typeof serverError === 'string' && serverError) {
+      // A duplicate title comes back as a conflict that still names the existing
+      // note's permalink — return it so callers can offer the prefer-edit append
+      // (AGENTS.md) instead of erroring. Any other server error keeps failing.
+      if (action === 'conflict' && permalink) {
+        return { permalink, path, action, checksum };
+      }
+      throw new ToolFailed(`write_note failed: ${serverError}`);
+    }
     if (!permalink && !path) {
       throw new ToolFailed(`write_note response carried no permalink or path: ${head(textFromToolResult(result))}`);
     }
-    return {
-      permalink,
-      path,
-      action: typeof structured.action === 'string' ? structured.action : undefined,
-      checksum: typeof structured.checksum === 'string' ? structured.checksum : undefined,
-    };
+    return { permalink, path, action, checksum };
   }
 
   async editNote(permalink: string, content: string): Promise<EditNoteResult> {
@@ -359,7 +378,10 @@ export class BasicMemoryMcpClient implements McpClient {
     });
     const text = textFromToolResult(result);
     const structured = structuredFromToolResult(result);
-    const path = firstStringField(structured, 'file_path', 'path', 'note_path') ?? firstMarkdownPath(text);
+    const path =
+      firstStringField(structured, 'file_path', 'path', 'note_path') ??
+      filePathFromLabelLine(text) ??
+      firstMarkdownPath(text);
     if (!path) {
       throw new ToolFailed(`edit_note response missing a file path: ${head(text)}`);
     }

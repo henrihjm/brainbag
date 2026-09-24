@@ -88,25 +88,36 @@ async function captureFrom(editor: vscode.TextEditor, selectionText: string): Pr
   const client = getSharedMcpClient();
   const existing = await findExistingCapture(client, source);
   if (existing) {
-    const append = await vscode.window.showWarningMessage(
+    const append = await confirmAppend(
       `"${existing.title}" already captured ${source.filePath} ` +
         `${formatLineRangeProse(source.lineStart, source.lineEnd)}. ` +
         'Append to that note instead of creating a new one?',
-      { modal: true },
-      'Append',
     );
-    if (append !== 'Append') return;
+    if (!append) return;
     const edited = await client.editNote(existing.permalink, buildCaptureBody(source));
     await offerOpenNote(`Brainbag: appended to "${existing.title}".`, edited.path);
     return;
   }
 
+  const title = titleInput.trim() || derived || 'Captured selection';
   const written = await client.writeNote({
-    title: titleInput.trim() || derived || 'Captured selection',
+    title,
     folder: category.trim() || undefined,
     content: buildCaptureBody(source),
     relatesTo: relatesTo.trim() ? [relatesTo.trim()] : undefined,
   });
+  if (written.action === 'conflict') {
+    // Detection can miss (the store's search index lags a fresh write), but the
+    // store itself now reports the note exists — offer the same prefer-edit
+    // append so the capture is never lost to a duplicate.
+    const append = await confirmAppend(
+      `A note titled "${title}" already exists in the store. Append to it instead of creating a new one?`,
+    );
+    if (!append) return;
+    const edited = await client.editNote(written.permalink, buildCaptureBody(source));
+    await offerOpenNote(`Brainbag: appended to "${title}".`, edited.path);
+    return;
+  }
   await offerOpenNote(`Brainbag: captured "${source.filePath}" as \`${written.permalink}\`.`, written.path);
 }
 
@@ -171,6 +182,13 @@ async function findExistingCapture(client: McpClient, source: CaptureSource): Pr
 
 function normalize(observation: string): string {
   return observation.trim().replace(/\s+/g, ' ');
+}
+
+// -- prefer-edit confirmation -------------------------------------------------
+
+/** The prefer-edit confirmation modal: true when the user chose Append. */
+async function confirmAppend(message: string): Promise<boolean> {
+  return (await vscode.window.showWarningMessage(message, { modal: true }, 'Append')) === 'Append';
 }
 
 // -- success toast + note opening ---------------------------------------------

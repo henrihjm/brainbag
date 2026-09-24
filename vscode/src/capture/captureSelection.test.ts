@@ -314,6 +314,50 @@ describe('runCapture — re-capture of the same source lines', () => {
   });
 });
 
+describe('runCapture — server-reported duplicates (conflict after detection misses)', () => {
+  function conflictClient(): MockClient {
+    return fakeClient({
+      writeNote: vi.fn().mockResolvedValue({ permalink: 'insights/auth-rate-limiting', path: '', action: 'conflict' }),
+    });
+  }
+
+  it('offers the append modal and appends via editNote on the conflict permalink', async () => {
+    const client = conflictClient();
+    getSharedMcpClient.mockReturnValue(client);
+    vscode.activeTextEditor = fakeEditor();
+    promptAnswers('Auth rate limiting');
+    vscode.showWarningMessage.mockResolvedValue('Append');
+    vscode.showInformationMessage.mockResolvedValue('Open note');
+
+    await runCapture();
+
+    expect(client.writeNote).toHaveBeenCalledTimes(1);
+    expect(vscode.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('already exists in the store'),
+      { modal: true },
+      'Append',
+    );
+    expect(client.editNote).toHaveBeenCalledTimes(1);
+    expect(client.editNote.mock.calls[0][0]).toBe('insights/auth-rate-limiting');
+    const appended = client.editNote.mock.calls[0][1] as string;
+    expect(appended).toContain('- [reference] captured from server/auth.ts L42–58');
+    expect(vscode.showInformationMessage).toHaveBeenCalledWith(expect.stringContaining('appended'), 'Open note');
+  });
+
+  it('leaves the store untouched when the append is declined', async () => {
+    const client = conflictClient();
+    getSharedMcpClient.mockReturnValue(client);
+    vscode.activeTextEditor = fakeEditor();
+    promptAnswers('Auth rate limiting');
+    vscode.showWarningMessage.mockResolvedValue(undefined);
+
+    await runCapture();
+
+    expect(client.editNote).not.toHaveBeenCalled();
+    expect(vscode.openTextDocument).not.toHaveBeenCalled();
+  });
+});
+
 describe('runCapture — degraded states', () => {
   it('renders UvxMissing with the installer hint', async () => {
     const client = fakeClient({ writeNote: vi.fn().mockRejectedValue(new UvxMissing()) });

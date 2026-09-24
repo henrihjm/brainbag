@@ -8,6 +8,11 @@
 //   happy (default)        - answers every request normally
 //   tool-error             - every tools/call gets a JSON-RPC error response
 //   tool-is-error          - every tools/call returns result.isError=true
+//   write-conflict         - write_note returns the FastMCP-wrapped duplicate-title
+//                            conflict (action:"conflict", error, existing permalink)
+//   write-error            - write_note returns a server error with no usable permalink
+//   edit-digest            - edit_note returns the real server's Markdown digest
+//                            (spaced filename, structuredContent.result is a string)
 //   exit-immediately       - exits nonzero on initialize, before responding
 //   exit-midrequest        - exits nonzero on tools/call, before responding
 //   exit-after-first-tool  - answers the first tools/call, then exits
@@ -45,15 +50,60 @@ function respond(message) {
   }
 }
 
+// The real server (FastMCP, `_meta.fastmcp.wrap_result`) nests the tool's own
+// payload under structuredContent.result — mirror that shape for every result.
 function textResult(structured) {
   return {
+    _meta: { fastmcp: { wrap_result: true } },
     content: [{ type: 'text', text: JSON.stringify(structured) }],
-    structuredContent: structured,
+    structuredContent: { result: structured },
     isError: false,
   };
 }
 
 function toolResult(tool, args) {
+  const stem = String(args.title ?? 'note')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (tool === 'write_note' && mode === 'write-conflict') {
+    // What the real server returns for a duplicate title: the existing note's
+    // permalink (unprefixed) with a conflict marker, inside the wrap envelope.
+    return textResult({
+      title: args.title ?? '',
+      permalink: `insights/${stem}`,
+      file_path: null,
+      checksum: null,
+      action: 'conflict',
+      error: 'NOTE_ALREADY_EXISTS',
+    });
+  }
+  if (tool === 'write_note' && mode === 'write-error') {
+    return textResult({
+      title: args.title ?? '',
+      permalink: '',
+      file_path: null,
+      checksum: null,
+      action: 'error',
+      error: 'WRITE_REJECTED',
+    });
+  }
+  if (tool === 'edit_note' && mode === 'edit-digest') {
+    const digest = [
+      '# Edited note (append)',
+      'project: main',
+      'file_path: insights/Auth backoff policy.md',
+      'permalink: main/insights/auth-rate-limiting',
+      'checksum: unknown',
+      'operation: Added 3 lines to end of note',
+    ].join('\n');
+    return {
+      _meta: { fastmcp: { wrap_result: true } },
+      content: [{ type: 'text', text: digest }],
+      structuredContent: { result: digest },
+      isError: false,
+    };
+  }
   if (tool === 'search_notes') {
     return textResult({
       results: [
@@ -76,10 +126,6 @@ function toolResult(tool, args) {
   }
   if (tool === 'write_note') {
     const directory = typeof args.directory === 'string' ? args.directory : '';
-    const stem = String(args.title ?? 'note')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
     return textResult({
       title: args.title ?? '',
       permalink: stem,
