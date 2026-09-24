@@ -5,7 +5,7 @@
   "type": "module",
   "description": "brainbag import CLI — bring Obsidian, Notion, Keep, Apple Notes, ChatGPT, Claude, and Markdown archives into a Basic Memory store",
   "bin": {
-    "brainbag": "dist/bin.js"
+    "brainbag-import": "dist/bin.js"
   },
   "files": [
     "dist"

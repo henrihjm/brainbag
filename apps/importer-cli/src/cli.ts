@@ -83,7 +83,7 @@ async function importCommand(
   const importer = deps.importers[command.source as SourceId]
   if (importer === undefined) {
     throw new ImportCliError(`no importer registered for source '${command.source}'`, 2, {
-      hint: 'planned sources: obsidian, notion, keep, apple-notes, chatgpt, claude, md — each lands in its own PR',
+      hint: 'available now: keep, md — obsidian, notion, apple-notes, chatgpt, claude land in separate PRs',
     })
   }
   const importDeps: ImportDeps = {
@@ -97,7 +97,12 @@ async function importCommand(
   const outcome = await runImport(
     importer,
     { path: command.path },
-    { folder: command.folder, overwrite: command.overwrite, dryRun: command.dryRun },
+    {
+      folder: command.folder,
+      overwrite: command.overwrite,
+      includeTrashed: command.includeTrashed,
+      dryRun: command.dryRun,
+    },
     importDeps,
   )
   if (outcome.kind === 'dry-run') {

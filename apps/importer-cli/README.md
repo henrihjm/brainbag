@@ -8,16 +8,15 @@ The package lives at `apps/importer-cli/` — beside, not inside, the Rust
 store-tooling crate at `cli/` and the Go CLI at `cmd/brainbag`, whose binaries
 already own the `brainbag` name.
 
-This package is the **framework**: the importer contract, the shared
+This package started as the **framework**: the importer contract, the shared
 plan → dry-run → execute → record pipeline, the native direct-write path, the
-manifest/undo machinery, and preflight. The seven importers (obsidian, notion,
-keep, apple-notes, chatgpt, claude, md) are separate PRs; tests prove the
-framework with a synthetic importer.
+manifest/undo machinery, and preflight. `keep` and `md` are implemented here
+now; obsidian, notion, apple-notes, chatgpt, and claude land in separate PRs.
 
 ## Commands
 
 ```text
-brainbag-import import <source> <path> [--folder <name>] [--dry-run] [--overwrite]
+brainbag-import import <source> <path> [--folder <name>] [--dry-run] [--overwrite] [--include-trashed]
 brainbag-import undo [<import-id>] [--dry-run]   # defaults to the most recent import
 ```
 
@@ -31,6 +30,16 @@ brainbag-import undo [<import-id>] [--dry-run]   # defaults to the most recent i
   byte-for-byte, and marks the manifest consumed; a second undo is an honest
   no-op (non-zero). Empty parent dirs left by deleted notes are pruned
   best-effort (`rmdir` cannot touch non-empty dirs).
+
+## Sources
+
+| Source | Input | Behavior |
+| --- | --- | --- |
+| `md` | plain Markdown `.zip` | `*.md` entries at any depth become notes; nested directories become store folders; frontmatter optional (title from the first H1, else the filename); files with frontmatter pass through untouched. Skips and reports dotdirs, `__MACOSX/`, and non-Markdown assets. Non-UTF-8 entries abort before any write; 1 GiB uncompressed-size and 100,000-entry caps are checked before extraction. |
+| `keep` | Google Keep Takeout `.zip` | `Takeout/Keep/*.json` become notes (default folder `keep/`); labels become tags; checklists become `- [ ]`/`- [x]` tasks; µs timestamps become ISO `created`/`modified`; attachments become `- [attachment]` observation lines (binaries are not copied). Trashed notes are skipped unless `--include-trashed`. HTML mirrors, `LABELS.txt`, and attachment files are skipped and reported with counts. |
+
+Coming in separate PRs: `obsidian`, `notion`, `apple-notes`, `chatgpt` (wrapped
+around `bm import chatgpt`), and `claude` (wrapped around `bm import claude`).
 
 ## Layout
 

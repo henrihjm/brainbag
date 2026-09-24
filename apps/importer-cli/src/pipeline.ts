@@ -26,6 +26,8 @@ export interface ImportDeps extends HomeEnv {
 export interface ImportRequest {
   folder?: string
   overwrite: boolean
+  /** keep: import notes trashed in Google Keep. */
+  includeTrashed?: boolean
   dryRun: boolean
 }
 
@@ -78,6 +80,7 @@ export async function runImport(
   const opts: ImportOptions = {
     folder: request.folder,
     overwrite: request.overwrite,
+    includeTrashed: request.includeTrashed,
     storePath,
     sourcePath: path.resolve(input.path),
     manifestId,

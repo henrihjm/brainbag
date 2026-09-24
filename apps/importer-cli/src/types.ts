@@ -26,6 +26,8 @@ export interface ImportOptions {
   folder?: string
   /** --overwrite: update existing notes in place, backing up their prior bytes. */
   overwrite: boolean
+  /** --include-trashed (keep): import notes Google Keep has in the trash. */
+  includeTrashed?: boolean
   /** Absolute path of the Basic Memory store (resolved + validated by preflight). */
   storePath: string
   /** Absolute path of the source being imported. */

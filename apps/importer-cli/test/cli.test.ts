@@ -25,7 +25,7 @@ describe('runCli', () => {
     h = testDeps(env)
     expect(await runCli(['import', 'obsidian', 'vault'], h.deps)).toBe(2)
     expect(h.stderr()).toContain("no importer registered for source 'obsidian'")
-    expect(h.stderr()).toContain('each lands in its own PR')
+    expect(h.stderr()).toContain('land in separate PRs')
   })
 
   it('runs a dry-run end to end with zero store writes', async () => {

@@ -12,6 +12,7 @@ describe('parseCliArgs', () => {
       path: '/tmp/vault',
       folder: 'notes',
       overwrite: true,
+      includeTrashed: false,
       dryRun: true,
     })
   })
@@ -23,6 +24,7 @@ describe('parseCliArgs', () => {
       path: 'vault',
       folder: undefined,
       overwrite: false,
+      includeTrashed: false,
       dryRun: false,
     })
   })
@@ -74,5 +76,17 @@ describe('parseCliArgs', () => {
     expect(USAGE).toContain('brainbag-import import <source> <path>')
     expect(USAGE).toContain('brainbag-import undo')
     expect(USAGE).toContain('--dry-run')
+    expect(USAGE).toContain('--include-trashed')
+  })
+
+  it('parses --include-trashed for keep imports and defaults it off', () => {
+    expect(parseCliArgs(['import', 'keep', 'takeout.zip'])).toMatchObject({
+      kind: 'import',
+      source: 'keep',
+      includeTrashed: false,
+    })
+    expect(
+      parseCliArgs(['import', 'keep', 'takeout.zip', '--include-trashed', '--dry-run']),
+    ).toMatchObject({ kind: 'import', includeTrashed: true, dryRun: true })
   })
 })
