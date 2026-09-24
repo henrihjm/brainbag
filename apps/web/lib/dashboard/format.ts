@@ -42,6 +42,21 @@ export function formatShare(share: number): string {
   return `${Math.round(share * 100)}%`;
 }
 
+/**
+ * Compact axis ticks — full precision stays in tooltips and bar labels.
+ * Hours with one decimal above an hour, rounded minutes below.
+ */
+export function formatAxisTick(value: number, metric: Metric): string {
+  if (metric === "activeTime") {
+    const minutes = value / 60_000;
+    if (minutes >= 60) {
+      return `${Math.round((minutes / 60) * 10) / 10}h`;
+    }
+    return `${Math.round(minutes)}m`;
+  }
+  return numberFormat.format(value);
+}
+
 const UTC_SHORT_MONTHS = [
   "Jan",
   "Feb",

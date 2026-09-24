@@ -19,6 +19,7 @@ import {
 } from "@/lib/dashboard/aggregations";
 import {
   ACTIVITY_TYPE_LABELS,
+  formatAxisTick,
   formatMetricTotal,
 } from "@/lib/dashboard/format";
 import {
@@ -82,6 +83,7 @@ export function ActivityBreakdownChart({
             axisLine={false}
             fontSize={12}
             allowDecimals={false}
+            tickFormatter={(value) => formatAxisTick(Number(value), metric)}
           />
           <YAxis
             type="category"

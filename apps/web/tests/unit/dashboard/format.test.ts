@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatAxisTick,
   formatDuration,
   formatMetricTotal,
   formatShare,
@@ -50,5 +51,23 @@ describe("formatWeekLabel", () => {
   it("formats a week start as a short UTC date", () => {
     expect(formatWeekLabel("2026-09-21")).toBe("Sep 21");
     expect(formatWeekLabel("2026-01-05")).toBe("Jan 5");
+  });
+});
+
+describe("formatAxisTick", () => {
+  it("formats event-count ticks as plain numbers", () => {
+    expect(formatAxisTick(1000, "events")).toBe("1,000");
+    expect(formatAxisTick(0, "events")).toBe("0");
+  });
+
+  it("formats active-time ticks as rounded minutes below an hour", () => {
+    expect(formatAxisTick(45 * 60_000, "activeTime")).toBe("45m");
+    expect(formatAxisTick(0, "activeTime")).toBe("0m");
+  });
+
+  it("formats active-time ticks as compact hours above an hour", () => {
+    expect(formatAxisTick(90 * 60_000, "activeTime")).toBe("1.5h");
+    expect(formatAxisTick(12.5 * 3_600_000, "activeTime")).toBe("12.5h");
+    expect(formatAxisTick(2 * 3_600_000, "activeTime")).toBe("2h");
   });
 });

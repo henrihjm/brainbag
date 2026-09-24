@@ -18,7 +18,7 @@ import {
   compareByName,
   type Metric,
 } from "@/lib/dashboard/aggregations";
-import { formatMetricTotal, formatWeekLabel } from "@/lib/dashboard/format";
+import { formatAxisTick, formatMetricTotal, formatWeekLabel } from "@/lib/dashboard/format";
 import type { LearningEvent } from "@/lib/events/learning-event";
 
 /** Palette cycles per source; steady order keeps colors stable across renders. */
@@ -75,11 +75,13 @@ export function WeeklyTrendChart({ events, metric }: WeeklyTrendChartProps) {
             fontSize={12}
           />
           <YAxis
+            type="number"
             tickLine={false}
             axisLine={false}
             fontSize={12}
             width={40}
             allowDecimals={false}
+            tickFormatter={(value) => formatAxisTick(Number(value), metric)}
           />
           <Tooltip
             formatter={(value) => formatMetricTotal(Number(value), metric)}
