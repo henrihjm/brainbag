@@ -28,7 +28,7 @@ can read, edit, and grep.
 | `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
 | `extensions/raycast/` + `extensions/alfred/` | Launcher extensions — capture and recall in a keystroke from Raycast and Alfred (see [Releases](#releases)) |
 
-> Naming: these docs standardize on **brainbag** — manifests use the `brainbag` name.
+> Naming: these docs and the code manifests all standardize on **brainbag** — npm (`brainbag`, `brainbag-web`), Cargo (`brainbag`, `brainbag_lib`), and the Tauri bundle identity.
 
 ## 5-minute setup
 

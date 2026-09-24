@@ -32,7 +32,7 @@ interface DevNote {
 
 export function vaultDevServer(): Plugin {
   return {
-    name: 'pt-vault-dev-server',
+    name: 'brainbag-vault-dev-server',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {

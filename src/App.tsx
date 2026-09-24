@@ -126,7 +126,7 @@ function StateScreen({ message, onRetry }: { message: string; onRetry: () => voi
   return (
     <main className="no-vault" aria-label="Vault error">
       <div className="no-vault-card">
-        <h1>PT</h1>
+        <h1>brainbag</h1>
         <p className="vault-missing" role="alert">
           Couldn’t reach the vault: {message}
         </p>

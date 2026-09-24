@@ -10,7 +10,7 @@ import { HttpVaultClient } from './HttpVaultClient'
 import { TauriVaultClient } from './TauriVaultClient'
 
 /**
- * The one seam between the UI and the vault core (PT spec, art_rI2MexI2).
+ * The one seam between the UI and the vault core (brainbag spec, art_rI2MexI2).
  *
  * Three implementations share this interface:
  * - TauriVaultClient — Tauri IPC in the packaged app.
