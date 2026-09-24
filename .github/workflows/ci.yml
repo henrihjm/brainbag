@@ -1,11 +1,14 @@
 # CI for the PT setup kit: shell hygiene on every change to install.sh.
+# The dashboard job is additive (memory-dashboard spec): lint, typecheck,
+# tests, and a production build for dashboard/ on Node 20. PRs targeting the
+# dashboard release branch run this workflow too.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, "release/**"]
 
 jobs:
   shellcheck:
@@ -14,8 +17,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Lint install.sh (shellcheck)
-        run: shellcheck install.sh
+      - name: Lint shell scripts (shellcheck)
+        run: shellcheck install.sh scripts/*.sh space/*.sh
 
-      - name: Syntax-check install.sh (bash -n)
-        run: bash -n install.sh
+      - name: Syntax-check shell scripts (bash -n)
+        run: |
+          for f in install.sh scripts/*.sh space/*.sh; do
+            bash -n "$f"
+          done
+
+  dashboard:
+    name: Dashboard · lint · typecheck · test · build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript
+        run: npm run typecheck
+
+      - name: Vitest
+        run: npm test
+
+      - name: Next.js build
+        run: npm run build

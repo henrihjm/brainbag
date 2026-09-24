@@ -23,6 +23,7 @@ can read, edit, and grep.
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
 | `README.md` | This manual |
+| `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
 
 ## 5-minute setup
 
@@ -142,6 +143,44 @@ state; each machine's clients read the same files. The optional paid
 [basic-memory cloud](https://basicmemory.com) adds hosted sync and mobile
 access, but nothing in this kit requires it.
 
+## Team spaces
+
+Shared team knowledge lives in a **team space**: a separate git repo, seeded
+from the kit's `space/` scaffold, registered alongside your personal store as
+its own basic-memory project. Notes are the same plain Markdown, but changes
+to the shared branch land only as reviewed pull requests — and write access
+is scoped per topic by GitHub branch protection plus CODEOWNERS. Nothing is
+encrypted, and reads are not gated: what the space adds is governance for the
+shared branch, not secrecy. The full, honest inventory of what this protects
+and what it cannot is in [TRUST-MODEL.md](TRUST-MODEL.md).
+
+**Owner — one-time:**
+
+1. Seed a new GitHub repo from the `space/` folder (its contents become the
+   repo root) and edit `space/.github/CODEOWNERS` to name real topic owners.
+2. Run `space/setup-protection.sh --dry-run`, review the exact changes, then
+   run it for real — it protects `main` (code-owner reviews required, no
+   quiet admin bypass) and sends collaborator invites. Needs `gh` and admin
+   rights.
+3. Teammates accept their invites; the ACL is live from the first merge.
+
+**Teammate — minutes:**
+
+```bash
+scripts/join-space.sh <space-name> <owner/repo>
+```
+
+Idempotent, like the installer: it verifies git/gh/bm/jq, clones the space to
+`~/spaces/<name>` (outside your personal store — a folder inside
+`~/basic-memory` is not a separate project), registers it with
+`bm project add`, and prints per-client wiring. Your personal store stays the
+default project; address the space with the MCP tools' `project` parameter or
+search everywhere with `all_projects`.
+
+**Write path:** change a note in the space clone → commit → push a branch →
+open a PR → the topic owner approves → merge. Never push directly to main —
+protection blocks it, and the etiquette in `AGENTS.md` forbids it for agents.
+
 ## Limitations
 
 - **No vendor-memory migration.** Built-in Claude/ChatGPT memories can't be
@@ -158,9 +197,40 @@ access, but nothing in this kit requires it.
 - **Silent no-op clients.** A tool with neither MCP nor the ChatGPT connector
   simply has no memory — nothing errors; check the table above.
 
+## Hosted service (`server/`)
+
+The PT hosted knowledge layer — a multi-user web app and MCP endpoint where
+each person gets a private knowledge graph — lives in `server/` as a Next.js
+(App Router, TypeScript) service with Drizzle ORM over SQLite. It is an
+independent toolchain from the desktop kit above; CI (`.github/workflows/service.yml`)
+runs lint, typecheck, and tests for it on every PR.
+
+Requires Node.js 20 (pinned in `server/.nvmrc`):
+
+```bash
+cd server
+npm install
+npm run dev        # http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Next.js dev server |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint (Next defaults + Prettier) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run test` | Vitest suite |
+| `npm run format` | Prettier write |
+| `npm run db:generate` | Generate Drizzle migrations from `src/db/schema.ts` |
+
+Storage is a SQLite file (default `./data/pt.db`, override with
+`DATABASE_URL` — see `server/.env.example`). The database schema and first
+migrations land with the schema PR.
+
 ## Verification
 
-CI runs `shellcheck install.sh` and `bash -n install.sh` on every change. The
+CI runs `shellcheck` and `bash -n` over `install.sh` and every script under
+`scripts/` and `space/` on each change. The
 snippets in `configs/` are kept diffed against the official basic-memory
 README (fetched 2026-09-24); an MCP handshake spot-check (`basic-memory mcp`
 answers an `initialize` request) was run against the same release, 0.23.2.

@@ -6,7 +6,11 @@ import tseslint from 'typescript-eslint'
 import { globalIgnores } from 'eslint/config'
 
 export default tseslint.config([
-  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage']),
+  // apps/web/ (web app) and server/ (service) are standalone apps with their
+  // own ESLint setups (their CI workflows run them); linting them here crashes
+  // — root ESLint 10 resolves their react plugins, whose context API is
+  // incompatible.
+  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'server', 'apps/web']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -18,6 +22,14 @@ export default tseslint.config([
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
+    },
+    rules: {
+      // `_`-prefixed parameters are intentionally unused (e.g. adapter methods
+      // whose backend ignores a handler until a later PR wires it).
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
     },
   },
 ])
