@@ -1,14 +1,16 @@
 //! Command-line surface of the `brainbag` binary (clap derive).
 //!
 //! Flags are parsed and validated here; their behavior lands in the engine
-//! and migration modules. The contract is specified in the brainbag store
-//! format spec v1.
+//! and migration modules. The store-contract commands are specified in the
+//! brainbag store format spec v1; `sync` is specified in the git-native
+//! sync engine spec.
 
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand, ValueEnum};
 
-/// Store-contract tooling for the brainbag Markdown store: lint and migrate.
+/// Tooling for the brainbag Markdown store: store-contract lint and
+/// migrate, plus the git-native sync engine.
 #[derive(Debug, Parser)]
 #[command(name = "brainbag", version)]
 pub struct Cli {
@@ -45,6 +47,30 @@ pub enum Command {
         #[arg(long)]
         backup: bool,
     },
+    /// Synchronize the store across machines (git-native sync engine).
+    Sync {
+        #[command(subcommand)]
+        action: SyncAction,
+    },
+}
+
+/// The `brainbag sync <action>` surface.
+#[derive(Debug, Subcommand)]
+pub enum SyncAction {
+    /// First machine: git-init the store in place, wire a private remote, first push, schedule the daemon.
+    Init,
+    /// Second machine: fetch the remote, merge colliding local notes, check out the result.
+    Join,
+    /// Run one sync cycle: commit local work, rebase, per-note merge, push.
+    Run,
+    /// Report store and sync state (human, or --json for machines).
+    Status,
+    /// Deep diagnostics: git identity, remote health, schedule state, cycle log.
+    Doctor,
+    /// Load the launchd agent or enable the systemd user timer.
+    Enable,
+    /// Unload the launchd agent or disable the systemd user timer.
+    Disable,
 }
 
 /// Output format for findings.
