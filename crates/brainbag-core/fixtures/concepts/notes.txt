@@ -1,0 +1,1 @@
+Not a note — the loader ignores non-Markdown files.

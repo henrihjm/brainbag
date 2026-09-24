@@ -1,0 +1,5 @@
+[workspace]
+resolver = "2"
+members = ["crates/brainbag-core"]
+# src-tauri keeps its own standalone workspace; it must not adopt this one.
+exclude = ["src-tauri"]
