@@ -2,7 +2,11 @@
 // keeps working. The vault engine lands module by module: the frontmatter
 // engine + CRUD in this PR, search, watcher, and MCP detection in later PRs.
 
+mod commands;
 pub mod frontmatter;
+mod vault;
+
+use vault::Vault;
 
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -12,7 +16,14 @@ fn greet(name: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![greet])
+        .manage(Vault::new(Vault::default_root()))
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            commands::list_notes,
+            commands::read_note,
+            commands::write_note,
+            commands::delete_note,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
