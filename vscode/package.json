@@ -42,7 +42,21 @@
         "name": "brainbag",
         "fullName": "Brainbag Recall",
         "description": "Search your knowledge store — try: @brainbag + a query",
-        "isSticky": true
+        "isSticky": true,
+        "commands": [
+          {
+            "name": "search",
+            "description": "Search the store — /search <query>"
+          },
+          {
+            "name": "recent",
+            "description": "List recently updated notes"
+          },
+          {
+            "name": "capture",
+            "description": "Capture the current editor selection as a note"
+          }
+        ]
       }
     ],
     "commands": [
