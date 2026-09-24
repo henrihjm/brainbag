@@ -34,6 +34,7 @@ Open http://localhost:3000.
 | `npm run test`        | Vitest suite                                |
 | `npm run format`      | Prettier write                              |
 | `npm run db:generate` | Generate Drizzle migrations from the schema |
+| `npm run db:migrate`  | Apply pending migrations to `DATABASE_URL`  |
 
 ### Database
 
@@ -43,8 +44,12 @@ migrations land in `drizzle/`. Point `DATABASE_URL` at a file path (default
 `./data/pt.db`) or `:memory:` — see `.env.example`.
 
 Every table carries `user_id`: data isolation is a column filter enforced by
-the identity layer, not a file path. Tables and migrations arrive with the
-schema PR.
+the identity layer, not a file path. Six tables — `users`, `sessions`,
+`api_tokens`, `entities`, `observations`, `relations` — are defined in
+`src/db/schema.ts`; migrations are checked in under `drizzle/` and applied
+with `npm run db:migrate`. Integration tests bootstrap an isolated in-memory
+database from the checked-in migrations via `createTestDb()` in
+`src/db/test-db.ts`.
 
 ### CI
 
