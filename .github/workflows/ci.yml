@@ -1,11 +1,27 @@
-# CI for the PT setup kit: shell hygiene on every change to install.sh.
+# CI for the brainbag setup kit.
+#
+# Two layers:
+#   1. shellcheck + bash -n  -- cheap shell hygiene on every change.
+#   2. installer matrix      -- the REAL installers execute on fresh runners
+#      (ubuntu + windows), each followed by a seed -> recall smoke over the
+#      MCP stdio interface (ci/smoke.py) and an idempotent second-run check.
+#      This is the proof that the kit works end to end, not just that it
+#      lints: CI historically only linted the installer and never ran it.
+#
+# Smoke details (tool names, markers, index-wait): see ci/smoke.py -- the
+# recall invocation there was verified against a live basic-memory 0.23.2
+# stdio server, not copied from docs.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, 'release/**']
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   shellcheck:
@@ -19,3 +35,89 @@ jobs:
 
       - name: Syntax-check install.sh (bash -n)
         run: bash -n install.sh
+
+  installer:
+    name: installer smoke (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: python3
+          - os: windows-latest
+            python: python
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # Windows leg, step 1: static analysis with the settings file merged
+      # in #25 (the two excluded rules are documented there). Explicit
+      # diagnostic count instead of -EnableExit so the failure message is
+      # the findings table, not a bare exit code.
+      - name: Lint install.ps1 (PSScriptAnalyzer)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force
+          $diagnostics = Invoke-ScriptAnalyzer -Path ./install.ps1 -Settings ./PSScriptAnalyzerSettings.psd1
+          if ($diagnostics) {
+            $diagnostics | Format-Table -AutoSize | Out-String | Write-Host
+            Write-Host "::error::PSScriptAnalyzer found $($diagnostics.Count) diagnostic(s) in install.ps1"
+            exit 1
+          }
+          Write-Host 'PSScriptAnalyzer: 0 diagnostics'
+
+      # Step 2: the real installer, first pass, on a fresh runner. The
+      # Windows invocation deliberately goes through powershell.exe (5.1) --
+      # the strictest runtime install.ps1 targets; pwsh 7 differences would
+      # otherwise hide 5.1-only breakage.
+      - name: Run installer (first pass)
+        if: runner.os == 'Linux'
+        run: ./install.sh
+
+      - name: Run installer (first pass)
+        if: runner.os == 'Windows'
+        run: |
+          powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./install.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Step 3: expose the freshly installed binaries to later steps (the
+      # installers only update profile/registry PATH, which a running
+      # workflow does not re-read -- the same stale-PATH trap the kit
+      # documents for GUI clients).
+      - name: Add uv bin dir to PATH for later steps
+        if: runner.os == 'Linux'
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Add uv bin dir to PATH for later steps
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.local\bin"
+
+      # Step 4: version assert + MCP stdio initialize handshake + seed ->
+      # recall smoke. The server is spawned exactly the way every client
+      # config spawns it (uvx --prerelease=allow basic-memory mcp).
+      - name: Smoke -- version, stdio handshake, seed to recall
+        run: ${{ matrix.python }} ci/smoke.py recall
+
+      # Step 5: second install pass must be a no-op. Output is captured to a
+      # log the next step asserts on (cmd-level redirection avoids pwsh's
+      # native-stderr-as-error-records behavior under a Stop preference).
+      - name: Run installer (second pass)
+        if: runner.os == 'Linux'
+        run: |
+          set -o pipefail
+          ./install.sh 2>&1 | tee install-run2.log
+
+      - name: Run installer (second pass)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 > install-run2.log 2>&1
+          if %errorlevel% neq 0 exit /b %errorlevel%
+          type install-run2.log
+
+      - name: Assert second install pass was a no-op
+        run: ${{ matrix.python }} ci/smoke.py idempotency --log install-run2.log
