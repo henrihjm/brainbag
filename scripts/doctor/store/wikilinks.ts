@@ -77,7 +77,7 @@ export function extractWikilinks(lines: string[]): WikiLinkOccurrence[] {
   const out: WikiLinkOccurrence[] = [];
   const seen = new Set<string>();
   lines.forEach((text, offset) => {
-    for (const match of text.matchAll(/\[\[([^\[\]]+)\]\]/g)) {
+    for (const match of text.matchAll(/\[\[([^\]]+)\]\]/g)) {
       const target = cleanTarget(match[1] ?? "");
       if (target === "") continue; // `[[]]` or a bare heading ref has no target
       const key = `${offset + 1}\u0000${target}`;
