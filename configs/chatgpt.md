@@ -1,7 +1,8 @@
 # ChatGPT
 
 **Where this lives:** nothing on disk — ChatGPT connects over HTTPS to a hosted
-endpoint, not to a local stdio server.
+endpoint, not to a local stdio server. This wiring is platform-agnostic:
+identical on Windows, macOS, and Linux — nothing lands on disk on any of them.
 
 **Primary path (zero config): Basic Memory Cloud.** The upstream ChatGPT
 integration guide (https://docs.basicmemory.com/integrations/chatgpt/)

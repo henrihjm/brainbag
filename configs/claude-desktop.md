@@ -1,8 +1,17 @@
 # Claude Desktop
 
-**Where this file lives:** `~/Library/Application Support/Claude/claude_desktop_config.json`
-(macOS). Create it if it does not exist, paste the block below, then restart
-Claude Desktop. Notes land in `~/basic-memory` by default.
+**Where this file lives:**
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+Create it if it does not exist, paste the block below, then restart
+Claude Desktop. Notes land in `~/basic-memory` by default (on Windows:
+`%USERPROFILE%\basic-memory`).
+
+*Source (Windows row):* modelcontextprotocol.io MCP quickstart, "Connect to
+local MCP servers" — "Windows: `%APPDATA%\Claude\claude_desktop_config.json`"
+(fetched 2026-09-24).
 
 ```json
 {

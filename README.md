@@ -3,7 +3,8 @@
 A portable knowledge layer: one local-first Markdown store that **every AI tool
 you use can read and write**, so what you learn in one place follows you to the
 next. The store is [basic-memory](https://github.com/basicmachines-co/basic-memory)
-(AGPL-3.0, free, local) — plain Markdown notes in `~/basic-memory`, exposed over
+(AGPL-3.0, free, local) — plain Markdown notes in `~/basic-memory`
+(`%USERPROFILE%\basic-memory` on Windows), exposed over
 [MCP](https://modelcontextprotocol.io) and through OpenAI-compatible
 `search`/`fetch` tools. This repo is the setup kit that makes installing and
 wiring it reproducible on a new machine with one command.
@@ -32,12 +33,22 @@ can read, edit, and grep.
 
 ## 5-minute setup
 
-On macOS or Linux (Windows untested — see Limitations):
+Supported on macOS, Linux, and Windows 10 1809+.
+
+macOS / Linux:
 
 ```bash
 git clone https://github.com/henrihjm/brainbag.git
 cd brainbag
 ./install.sh
+```
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/henrihjm/brainbag.git
+cd brainbag
+.\install.ps1
 ```
 
 The installer runs five idempotent steps — every one checks before acting, so
@@ -46,19 +57,40 @@ re-running is safe:
 1. **uv** — found on PATH, or installed via the official
    [astral.sh/uv](https://docs.astral.sh/uv/) script.
 2. **basic-memory** — `uv tool install basic-memory --prerelease=allow`
-   (skipped if already installed). Binaries land in `~/.local/bin` — make sure
-   that directory is on your PATH (re-open your shell if unsure).
+   (skipped if already installed). Binaries land in `~/.local/bin`
+   (`%USERPROFILE%\.local\bin` on Windows) — make sure that directory is on
+   your PATH (re-open your shell if unsure; on Windows, GUI clients see the
+   updated PATH only after sign-out/sign-in).
 3. **Claude Code** — wires the MCP server automatically via
    `claude mcp add basic-memory -- uvx --prerelease=allow basic-memory mcp`
    when the `claude` CLI is present; otherwise prints that exact command for
-   you to paste later.
+   you to paste later. On native Windows the command is identical, and
+   PowerShell is Claude Code's shell tool.
 4. **Remaining clients** — prints pointers to `configs/`.
-5. **Seed note** — suggests creating `~/basic-memory/about-me.md` so your
+5. **Seed note** — suggests creating `~/basic-memory/about-me.md`
+   (`%USERPROFILE%\basic-memory\about-me.md` on Windows) so your
    tools have something to recall.
 
 Then paste the remaining client configs from `configs/` — each file states
 where it lives on disk. Two minutes total; the store needs no server process,
 each client spawns the MCP server on demand.
+
+### Install via Scoop (Windows)
+
+Clone-and-run (above) stays the primary path. If you use
+[Scoop](https://scoop.sh), this repo doubles as a bucket:
+
+```powershell
+scoop bucket add brainbag https://github.com/henrihjm/brainbag
+scoop install brainbag/setup-kit
+```
+
+That installs the kit and puts `brainbag-setup` on your PATH — running it is
+the same as running `install.ps1` from the kit root. Versions and hashes
+self-compute from GitHub releases (checkver/autoupdate), so `scoop update
+setup-kit` picks up new tags. There is no winget manifest: winget-pkgs
+prohibits script-based installers. While the repo is private, Scoop needs a
+GitHub token for the release download: `scoop config gh_token <your-token>`.
 
 ## Demo mode
 
@@ -127,12 +159,21 @@ the standard install. Force it either way with:
 export BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED=true   # or false to disable
 ```
 
+```powershell
+$env:BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED = "true"   # or "false" to disable
+```
+
 The embedding model downloads on first use. **Cross-encoder reranking is off
 by default** (it adds latency and a first-run model download):
 
 ```bash
 export BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED=true
 export BASIC_MEMORY_RERANKER_ENABLED=true
+```
+
+```powershell
+$env:BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED = "true"
+$env:BASIC_MEMORY_RERANKER_ENABLED = "true"
 ```
 
 Default reranker is `jinaai/jina-reranker-v1-tiny-en`; a LiteLLM-hosted
@@ -183,11 +224,14 @@ notes, and old context gets re-captured when it next matters.
 
 ## Syncing the store across machines
 
-The store is a folder of Markdown: put `~/basic-memory` under git (or
-Syncthing, or any file sync) and push it like a notes repo. No server holds
-state; each machine's clients read the same files. The optional paid
-[basic-memory cloud](https://basicmemory.com) adds hosted sync and mobile
-access, but nothing in this kit requires it.
+The store is a folder of Markdown: put `~/basic-memory`
+(`%USERPROFILE%\basic-memory` on Windows) under git (or Syncthing, or any
+file sync) and push it like a notes repo. No server holds state; each
+machine's clients read the same files. Syncing between macOS/Linux and
+Windows machines: CRLF churn makes noisy note diffs — see the
+`.gitattributes` note in [docs/windows-wsl2.md](docs/windows-wsl2.md). The
+optional paid [basic-memory cloud](https://basicmemory.com) adds hosted sync
+and mobile access, but nothing in this kit requires it.
 
 ## Team spaces
 
@@ -235,9 +279,9 @@ protection blocks it, and the etiquette in `AGENTS.md` forbids it for agents.
 - **Python 3.12+ via uv.** The local install needs uv; `--prerelease=allow`
   must appear on **every** `uv`/`uvx` command that touches basic-memory, or
   dependency resolution silently ages out.
-- **Windows untested.** The installer targets macOS/Linux. uv itself supports
-  Windows, but paths in `configs/` are shown in macOS/Linux form — flag it if
-  you need Windows wiring.
+- **MCP sandboxing on native Windows.** Unavailable there in Claude Code and
+  VS Code — a platform parity gap, irrelevant to basic-memory's stdio server,
+  not a kit defect.
 - **First-use model downloads.** Semantic search and reranking download their
   models on first use; disable both for a strictly offline start.
 - **Silent no-op clients.** A tool with neither MCP nor the ChatGPT connector
@@ -320,6 +364,8 @@ snippets in `configs/` are kept diffed against the official basic-memory
 README (fetched 2026-09-24); an MCP handshake spot-check (`basic-memory mcp`
 answers an `initialize` request) was run against the same release, 0.23.2.
 
-The real acceptance test is yours: run `./install.sh` locally, seed a note in
-`~/basic-memory`, open Claude Code, and ask *"what do you know about me?"* —
-your context should come back at you.
+The real acceptance test is yours. On macOS/Linux: run `./install.sh`
+locally, seed a note in `~/basic-memory`, open Claude Code, and ask *"what do
+you know about me?"* — your context should come back at you. On Windows: run
+`.\install.ps1`, seed `%USERPROFILE%\basic-memory\about-me.md`, and ask
+Claude Code the same question.
