@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import type { NoteSummary } from "./types.js";
 import type { VaultNote } from "./vault.js";
 

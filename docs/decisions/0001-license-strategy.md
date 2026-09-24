@@ -141,10 +141,13 @@ or package (row 4), each item is mandatory before the release:
   server package (`extensions/`, `brainbag-mcp/`, including `*.js` config
   sources), root config sources (`*.ts`, `*.mjs`, `*.js` at the repo root),
   both Rust crates (`src-tauri/`, `cli/`, including `build.rs` and
-  integration tests), the Go module (`cmd/`, `internal/`), Python
+  integration tests) and every workspace crate (`crates/`), the Go module
+  (`cmd/`, `internal/`), Python
   (`scripts/`, `tests/`, `store-format/`, `bench/`, `brainbag-hygiene/`),
-  the Swift package sources (`Packages/` — `Package.swift` itself is a
-  toolchain manifest and stays unheadered, like icons and lockfiles), and
+  the site and local API packages (`site/`, `local-api/` — TypeScript and
+  config sources; Astro `.astro` page templates stay unheadered, like
+  prose), the Swift package sources (`Packages/` — `Package.swift` itself
+  is a toolchain manifest and stays unheadered, like icons and lockfiles), and
   shell (`install.sh`, `bin/brainbag`, `scripts/*.sh`, `space/*.sh`,
   `tests/*.sh`) — so a surface that does not exist yet is covered the
   moment it lands. `LICENSE` must exist, and every manifest that supports

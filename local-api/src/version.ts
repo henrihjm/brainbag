@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // Server version reported by GET /v1/health. Kept as a literal so the built
 // bundle carries it without reading package.json at runtime.
 export const SERVER_VERSION = "0.1.0";

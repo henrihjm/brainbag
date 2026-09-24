@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { execSync } from "node:child_process";
 import { rmSync } from "node:fs";
 

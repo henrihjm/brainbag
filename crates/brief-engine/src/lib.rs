@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! brainbag brief — session briefing engine.
 //!
 //! Compiles a basic-memory store into a relevance-ranked, token-budgeted

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { ConfigError, parseConfig, usage } from "./config.js";
 import type { LocalApiConfig } from "./config.js";
 import { ensureToken } from "./token.js";

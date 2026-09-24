@@ -17,9 +17,10 @@ cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 1
 # TS family: ts/tsx/mjs under source trees, plus root-level config sources.
 ts_files="$(find src apps server -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.mjs' \) -not -path '*/node_modules/*' 2>/dev/null
 find extensions brainbag-mcp -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.mjs' -o -name '*.js' \) -not -path '*/node_modules/*' 2>/dev/null
+find local-api site -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.mjs' -o -name '*.js' \) -not -path '*/node_modules/*' 2>/dev/null
 find . -maxdepth 1 -type f \( -name '*.ts' -o -name '*.mjs' -o -name '*.js' \) 2>/dev/null)"
 # Rust: both crates, including build.rs and integration tests.
-rs_files="$(find src-tauri cli -type f -name '*.rs' 2>/dev/null)"
+rs_files="$(find src-tauri cli crates -type f -name '*.rs' 2>/dev/null)"
 # Go.
 go_files="$(find cmd internal -type f -name '*.go' 2>/dev/null)"
 # Python.
@@ -61,7 +62,8 @@ fi
 # JSON manifests that exist must declare Apache-2.0.
 for m in package.json apps/web/package.json apps/admin/package.json server/package.json \
   brainbag-mcp/package.json extensions/raycast/package.json \
-  extensions/alfred/package.json apps/importer-cli/package.json; do
+  extensions/alfred/package.json apps/importer-cli/package.json \
+  site/package.json local-api/package.json; do
   [ -f "$m" ] || continue
   got="$(jq -r '.license // ""' "$m" 2>/dev/null)"
   [ "$got" = "Apache-2.0" ] || {
@@ -71,7 +73,7 @@ for m in package.json apps/web/package.json apps/admin/package.json server/packa
 done
 # Cargo manifests that exist must declare Apache-2.0. (go.mod carries no
 # license field; the repo LICENSE is the conveyance for the Go module.)
-for c in src-tauri/Cargo.toml cli/Cargo.toml; do
+for c in src-tauri/Cargo.toml cli/Cargo.toml crates/brief-engine/Cargo.toml; do
   [ -f "$c" ] || continue
   grep -q '^license = "Apache-2.0"' "$c" || {
     echo "license gate: FAIL — $c missing 'license = \"Apache-2.0\"'" >&2
