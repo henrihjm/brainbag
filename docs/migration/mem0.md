@@ -47,7 +47,9 @@ Manual conversion:
    memory you want to keep.
 2. Map to entities: each `user_id`/`agent_id` makes a sensible entity
    subject; each memory's `memory` text becomes an observation, prefixed
-   with a `[category]` drawn from mem0's `categories` where one fits.
+   with a `[category]` drawn from mem0's `categories` where one fits —
+   preferring update-over-duplicate when a note already exists (see
+   AGENTS.md).
 3. Write the JSONL file — one line per entity. Importer dates don't exist:
    `created_at`/`updated_at` ride only inside observation strings if they
    matter. Link entities with relation lines (`relates_to`-style
