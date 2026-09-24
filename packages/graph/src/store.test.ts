@@ -341,3 +341,68 @@ describe('SqliteGraphStore seam validations', () => {
     store.close()
   })
 })
+
+describe('SqliteGraphStore.build with the deterministic extractors', () => {
+  it('derives typed entities, mentions, and relations from note content', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'graph-extract-'))
+    tempDirs.push(dir)
+    writeFileSync(
+      join(dir, 'Graph Engine.md'),
+      [
+        '---', // 1
+        'title: Graph Engine', // 2
+        'type: project', // 3
+        'permalink: graph-engine', // 4
+        'created: 2026-09-24', // 5
+        '---', // 6
+        '', // 7
+        '- [tool] Chose [[basic-memory]] over alternatives', // 8
+        '- relates_to [[Portable Knowledge Layer]]', // 9
+      ].join('\n'),
+    )
+    const store = openStore()
+    await store.build(dir)
+
+    // The note's own file upgrades it from frontmatter; the observed tool
+    // and the relation target stay phantoms until their files exist.
+    expect(await store.get('graph-engine')).toMatchObject({
+      type: 'project',
+      name: 'Graph Engine',
+      present: true,
+    })
+    expect(await store.get('basic-memory')).toMatchObject({
+      type: 'tool',
+      present: false, // observed, but no note file exists yet
+    })
+    expect(await store.get('portable-knowledge-layer')).toMatchObject({
+      type: 'note',
+      present: false,
+    })
+    expect(await store.get('2026-09-24')).toMatchObject({
+      type: 'date',
+      present: true,
+      confidence: 0.9,
+    })
+
+    const { nodes, edges } = await store.export()
+    expect(nodes.map((node) => node.id).sort()).toEqual([
+      '2026-09-24',
+      'basic-memory',
+      'graph-engine',
+      'portable-knowledge-layer',
+    ])
+    // The relation flows through build with subject, predicate, provenance.
+    expect(edges).toEqual([
+      {
+        subject: 'graph-engine',
+        predicate: 'relates_to',
+        object: 'portable-knowledge-layer',
+        note: 'graph-engine',
+        line: 9,
+        confidence: 1,
+      },
+    ])
+    store.close()
+  })
+})
+

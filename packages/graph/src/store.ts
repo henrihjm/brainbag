@@ -3,6 +3,7 @@ import { basename, dirname, extname } from 'node:path'
 
 import Database from 'better-sqlite3'
 
+import { extractNote, type NoteExtract } from './extract.js'
 import { parseFrontmatter } from './frontmatter.js'
 import type {
   BuildOptions,
@@ -282,6 +283,13 @@ function assertValidRelation(relation: GraphRelation): void {
   }
 }
 
+/** Identity of one note file, resolved once and reused by both passes. */
+interface NoteSource {
+  permalink: string
+  name: string
+  markdown: string
+}
+
 /**
  * SQLite-backed GraphStore (better-sqlite3: synchronous, prebuilt binaries;
  * the driver stays swappable behind the GraphStore interface). The Markdown
@@ -509,7 +517,24 @@ export class SqliteGraphStore implements GraphStore {
       this.db.prepare('DELETE FROM mentions').run()
       this.db.prepare('DELETE FROM relations').run()
       this.db.prepare('DELETE FROM entities').run()
-      for (const file of files) this.ingestNoteFile(file)
+      const notes = files
+        .map((file) => this.readNoteFile(file))
+        .filter((note): note is NoteSource => note !== null)
+      // Identity before signals: every file becomes its note node first, so
+      // a note's own title outranks the phantom name an earlier-walked
+      // file's link may have claimed for the same id.
+      for (const note of notes) {
+        this.upsertEntity({
+          id: note.permalink,
+          type: 'note',
+          name: note.name,
+          confidence: 1,
+          present: true,
+        })
+      }
+      for (const note of notes) {
+        this.ingestExtract(extractNote(note.markdown, note.permalink))
+      }
       this.setMeta('built_at', builtAt)
       this.setMeta('store_dir', storeDir)
       return {
@@ -520,24 +545,47 @@ export class SqliteGraphStore implements GraphStore {
     })()
   }
 
-  /**
-   * Per-note ingestion seam. The extractor PR hooks the documented signals
-   * (wikilinks, observation and relation lines, frontmatter, dates) in here;
-   * for now every note becomes its `note` node.
-   */
-  private ingestNoteFile(file: StoreFile): void {
+  /** Read one file and resolve its note identity (permalink + name). */
+  private readNoteFile(file: StoreFile): NoteSource | null {
     const markdown = readFileSync(file.absPath, 'utf8')
     const frontmatter = parseFrontmatter(markdown)
     const stem = basename(file.relPath, extname(file.relPath))
-    const id = slugify(frontmatter['permalink'] ?? stem)
-    if (id === '') return // separator-only file name — nothing to key a node on
-    this.upsertEntity({
-      id,
-      type: 'note',
+    const permalink = slugify(frontmatter['permalink'] ?? stem)
+    if (permalink === '') return null // separator-only file name — unkeyable
+    return {
+      permalink,
       name: frontmatter['title'] ?? titleCase(stem),
-      confidence: 1,
-      present: true,
-    })
+      markdown,
+    }
+  }
+
+  /**
+   * Push one note's extracted rows through the seam. The write API
+   * re-merges entities, so claim order stays harmless; every
+   * mention/relation endpoint is emitted as an entity in the same extract,
+   * keeping the FKs satisfied.
+   */
+  private ingestExtract(extract: NoteExtract): void {
+    for (const entity of extract.entities) this.upsertEntity(entity)
+    for (const mention of extract.mentions) {
+      this.recordMention({
+        entity: mention.entity,
+        note: extract.permalink,
+        line: mention.line,
+        signal: mention.signal,
+        confidence: mention.confidence,
+      })
+    }
+    for (const relation of extract.relations) {
+      this.recordRelation({
+        subject: relation.subject,
+        predicate: relation.predicate,
+        object: relation.object,
+        note: extract.permalink,
+        line: relation.line,
+        confidence: relation.confidence,
+      })
+    }
   }
 
   /**
