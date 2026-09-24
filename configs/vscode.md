@@ -11,12 +11,15 @@ than replacing the file.
     "servers": {
       "basic-memory": {
         "command": "uvx",
-        "args": ["--prerelease=allow", "basic-memory", "mcp"]
+        "args": ["--from", "basic-memory==0.23.2", "--prerelease=allow", "basic-memory", "mcp"]
       }
     }
   }
 }
 ```
 
-Snippet matches the official basic-memory README, "VS Code" section
-(github.com/basicmachines-co/basic-memory).
+Adapted from the official basic-memory README, "VS Code" section
+(github.com/basicmachines-co/basic-memory): brainbag inserts the version pin
+(`--from basic-memory==<pinned>`, the argv internal/wiring.ServerCommand
+builds); the rest is the upstream snippet. `brainbag upgrade` keeps the pin
+current — if you edit this file by hand, match its printed snippet.
