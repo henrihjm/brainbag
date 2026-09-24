@@ -18,6 +18,9 @@ Conventions pinned here:
   stem, case-insensitively — the same three aliases basic-memory resolves.
   A link target matching more than one note counts for nobody. Repeated links
   to the same note from one source count once. Self-links never count.
+- ``status`` is the note's lifecycle flag (``archived``, ``merged``); hygiene
+  scoring pools exclude those notes. It is surfaced raw — no vocabulary is
+  enforced here.
 """
 
 from __future__ import annotations
@@ -77,6 +80,7 @@ class _ParsedNote:
     note_type: str
     created: datetime | None
     modified: datetime | None
+    status: str | None = None
     tags: list[str] = field(default_factory=list)
     body: str = ""
     categories: list[str] = field(default_factory=list)
@@ -152,6 +156,7 @@ def _parse_note(path: Path, text: str) -> tuple[_ParsedNote, list[ScanIssue]]:
             note_type=_stringify(meta.get("type")) or "note",
             created=_parse_date_field(path, "created", meta.get("created"), issues),
             modified=_parse_date_field(path, "modified", modified_raw, issues),
+            status=_stringify(meta.get("status")) or None,
             tags=_parse_tags(meta.get("tags")),
             body=body,
             categories=_observation_categories(body),
@@ -300,6 +305,7 @@ def _to_record(note: _ParsedNote, inbound_links: int) -> NoteRecord:
         modified=note.modified,
         inbound_links=inbound_links,
         tags=list(note.tags),
+        status=note.status,
     )
     return NoteRecord(ref=ref, body=note.body, categories=list(note.categories))
 
