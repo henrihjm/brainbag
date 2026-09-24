@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { registerCommands } from './commands';
 import { registerParticipant } from './participant';
+import { registerSharedMcpClient } from './store/shared';
 import { registerStoreTree } from './tree';
 
 /**
@@ -9,6 +10,9 @@ import { registerStoreTree } from './tree';
  * capture, wiring) inside those modules without touching this file.
  */
 export function activate(context: vscode.ExtensionContext): void {
+  // The shared MCP client's dispose hook — the spawn itself stays lazy until
+  // the first surface actually talks to the store.
+  registerSharedMcpClient(context);
   registerStoreTree(context);
   registerCommands(context);
   registerParticipant(context);
