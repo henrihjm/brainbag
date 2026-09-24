@@ -8,3 +8,5 @@ tests run against these only.
   and keep going.
 - `lenient-dates/` — the `updated` deprecated alias (alone and alongside
   `modified`), a note with no dates, and a plain note with no frontmatter.
+- `pools/` — one active note alongside archived, merged, and `type: report`
+  notes; scoring pools must keep only the active one.
