@@ -6,7 +6,11 @@
 // for wrong types with wrong link suggestions.
 
 import type { EntityType, MentionSignal } from './model.js'
-import { slugify } from './slug.js'
+import {
+  parseFrontmatterFields,
+  type FrontmatterField,
+} from './frontmatter.js'
+import { slugify, titleCase } from './slug.js'
 
 // AGENTS.md: "- relates_to [[Portable Knowledge Layer]]" — one lowercase
 // verb, one wikilink target, nothing else on the line. The predicate
@@ -16,6 +20,30 @@ export const RELATION = /^- ([a-z_]+) \[\[([^\]]+)\]\]\s*$/
 // AGENTS.md: "Link to notes with [[wikilinks]]" — target plus an optional
 // display alias ([[Target|Alias]]).
 export const WIKILINK = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g
+
+// AGENTS.md: "Observations are one-liners with a `[category]` prefix:
+// `- [decision] Chose basic-memory over the official MCP memory server`."
+export const OBSERVATION = /^- \[([a-z-]+)\]\s+(.+)$/
+
+// Subject types a convention can assert, by observation category and by
+// frontmatter `type` value (both lowercase). Anything else stays untyped —
+// a mention with no type claim.
+export const SUBJECT_TYPES: Readonly<Record<string, EntityType>> = {
+  decision: 'decision',
+  person: 'person',
+  project: 'project',
+  tool: 'tool',
+  date: 'date',
+}
+
+// ISO dates (YYYY-MM-DD) in observations and frontmatter. Guards keep
+// slug fragments and runs out: no letter/digit/hyphen before, no digit or
+// hyphen after (so `2026-09-245`, `2026-09-24-standup`, and `id-2026-09-24`
+// do not match, while `2026-09-24T10:00` still yields its date part).
+export const ISO_DATE = /(?<![\dA-Za-z-])(\d{4})-(\d{2})-(\d{2})(?![\d-])/g
+
+/** Confidence of a date found by pattern alone (no `[date]` category). */
+export const DATE_PATTERN_CONFIDENCE = 0.9
 
 /** One extraction claim about an entity, in EntityInput shape. */
 export interface RawEntity {
@@ -86,11 +114,20 @@ export function extractNote(markdown: string, permalink: string): NoteExtract {
     relations.push(...found.relations)
   }
 
+  // The note's own self-declaration comes first: a frontmatter type wins
+  // type ties against later claims about the same id.
+  absorb(frontmatterExtract(permalink, parseFrontmatterFields(markdown)))
+
   for (const [index, rawLine] of markdown.split('\n').entries()) {
     const line = stripLineEnding(rawLine).trim()
     const relation = RELATION.exec(line)
     if (relation !== null) {
       absorb(relationLine(relation, permalink, index + 1))
+      continue
+    }
+    const observation = OBSERVATION.exec(line)
+    if (observation !== null) {
+      absorb(observationLine(observation, index + 1))
       continue
     }
     absorb(wikilinkLine(line, index + 1))
@@ -160,6 +197,156 @@ function wikilinkLine(line: string, lineNumber: number): LineExtract {
     })
   }
   return { entities, mentions, relations: [] }
+}
+
+/**
+ * Observation line: the category types the nameable tokens on the line —
+ * wikilink targets and ISO dates. A known category asserts its subject
+ * type at full confidence; an unknown category yields mentions with no
+ * type claim (phantom-note claims, like plain wikilinks).
+ */
+function observationLine(
+  observation: RegExpExecArray,
+  lineNumber: number,
+): LineExtract {
+  const category = observation[1] ?? ''
+  const text = (observation[2] ?? '').trim()
+  const type = SUBJECT_TYPES[category]
+  const entities: RawEntity[] = []
+  const mentions: RawMention[] = []
+  const seen = new Set<string>()
+
+  for (const match of text.matchAll(WIKILINK)) {
+    const raw = (match[1] ?? '').trim()
+    const target = slugify(raw)
+    if (target === '' || seen.has(target)) continue
+    seen.add(target)
+    const alias = (match[2] ?? '').trim()
+    if (type === undefined) {
+      entities.push({
+        id: target,
+        type: 'note',
+        name: raw,
+        ...(alias === '' ? {} : { aliases: [alias] }),
+        present: false,
+        confidence: 1,
+      })
+    } else {
+      entities.push({
+        id: target,
+        type,
+        name: raw,
+        ...(alias === '' ? {} : { aliases: [alias] }),
+        present: true,
+        confidence: 1,
+      })
+    }
+    mentions.push({
+      entity: target,
+      line: lineNumber,
+      signal: 'observation',
+      confidence: 1,
+    })
+  }
+
+  // Dates scan the line with wikilink spans removed, so a date inside a
+  // link is never double-extracted.
+  for (const match of text.replace(WIKILINK, ' ').matchAll(ISO_DATE)) {
+    const date = match[0]
+    if (!isPlausibleDate(date) || seen.has(date)) continue
+    seen.add(date)
+    const backed = type === 'date'
+    entities.push({
+      id: date,
+      type: 'date',
+      name: date,
+      present: true,
+      confidence: backed ? 1 : DATE_PATTERN_CONFIDENCE,
+    })
+    mentions.push({
+      entity: date,
+      line: lineNumber,
+      signal: backed ? 'observation' : 'date-pattern',
+      confidence: backed ? 1 : DATE_PATTERN_CONFIDENCE,
+    })
+  }
+  return { entities, mentions, relations: [] }
+}
+
+/**
+ * Frontmatter signal (parsed when present, never required): `type` upgrades
+ * the note to a subject type — the self-mention carries the field's line as
+ * the claim's provenance; `tags` union into the note's aliases; and
+ * `created`/`modified` anchor date entities at date-pattern confidence.
+ */
+function frontmatterExtract(
+  permalink: string,
+  fields: Record<string, FrontmatterField>,
+): LineExtract {
+  const entities: RawEntity[] = []
+  const mentions: RawMention[] = []
+
+  const typeField = fields['type']
+  const tagsField = fields['tags']
+  const aliases = tagsField === undefined ? [] : parseTagsValue(tagsField.value)
+  const title = fields['title']?.value
+  const name = title ?? titleCase(permalink)
+  // The type lookup and the field's provenance line are consumed in the
+  // same branch, so the claim is always backed by the field it cites.
+  const type = typeField === undefined ? undefined : SUBJECT_TYPES[typeField.value.trim().toLowerCase()]
+
+  if (typeField !== undefined && type !== undefined) {
+    entities.push({ id: permalink, type, name, present: true, confidence: 1 })
+    mentions.push({
+      entity: permalink,
+      line: typeField.line,
+      signal: 'frontmatter',
+      confidence: 1,
+    })
+  } else if (aliases.length > 0) {
+    entities.push({
+      id: permalink,
+      type: 'note',
+      name,
+      aliases,
+      present: true,
+      confidence: 1,
+    })
+  }
+
+  for (const key of ['created', 'modified'] as const) {
+    const field = fields[key]
+    if (field === undefined) continue
+    for (const match of field.value.matchAll(ISO_DATE)) {
+      const date = match[0]
+      if (!isPlausibleDate(date)) continue
+      entities.push({
+        id: date,
+        type: 'date',
+        name: date,
+        present: true,
+        confidence: DATE_PATTERN_CONFIDENCE,
+      })
+      mentions.push({
+        entity: date,
+        line: field.line,
+        signal: 'date-pattern',
+        confidence: DATE_PATTERN_CONFIDENCE,
+      })
+    }
+  }
+  return { entities, mentions, relations: [] }
+}
+
+function parseTagsValue(joined: string): string[] {
+  return joined.split(',').filter((tag) => tag !== '')
+}
+
+/** Calendar-plausibility: month 01–12, day 01–31. Nothing fancier in v1. */
+function isPlausibleDate(date: string): boolean {
+  const month = Number(date.slice(5, 7))
+  const day = Number(date.slice(8, 10))
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31
 }
 
 /**
