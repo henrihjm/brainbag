@@ -1,0 +1,128 @@
+---
+import Base from "../layouts/Base.astro";
+import Wordmark from "../components/Wordmark.astro";
+import DemoPlaceholder from "../components/DemoPlaceholder.astro";
+import InstallBlock from "../components/InstallBlock.astro";
+import ComparisonTable from "../components/ComparisonTable.astro";
+---
+<Base>
+  <section class="hero wrap">
+    <Wordmark size="lg" />
+    <h1>One local-first Markdown store that every AI tool you use can read and write.</h1>
+    <p class="sub">
+      Vendor memory silos don't export — Claude's memory, ChatGPT Memory, Cursor's rules.
+      brainbag is the setup kit that replaces them with files you own: any MCP-speaking
+      client shares the one brain, and with no AI client at all the store is still just a
+      folder of Markdown you can read, edit, and grep.
+    </p>
+    <div class="ctas">
+      <a class="btn primary" href="#install">Install</a>
+      <a class="btn" href="/docs">Read the docs</a>
+    </div>
+  </section>
+
+  <section class="wrap" aria-label="Capture, store, recall">
+    <DemoPlaceholder />
+  </section>
+
+  <section class="wrap" id="install" aria-label="Install">
+    <h2>Install</h2>
+    <InstallBlock />
+  </section>
+
+  <section class="wrap" id="comparison" aria-label="Per-tool integration">
+    <h2>Honest comparison</h2>
+    <ComparisonTable />
+  </section>
+
+  <section class="wrap" id="limitations" aria-label="Limitations">
+    <h2>Limitations</h2>
+    <ul class="limits">
+      <li>
+        <a href="/docs/limitations">No vendor-memory migration</a> — built-in Claude/ChatGPT
+        memories can't be exported wholesale; only the JSON-conversation imports
+        (<code>bm import claude</code>, <code>bm import chatgpt</code>) exist. You seed the
+        store as you go.
+      </li>
+      <li>
+        <a href="/docs/limitations">Python 3.12+ via uv</a> — <code>--prerelease=allow</code>
+        must appear on <em>every</em> <code>uv</code>/<code>uvx</code> command that touches
+        basic-memory, or dependency resolution silently ages out.
+      </li>
+      <li>
+        <a href="/docs/limitations">Windows untested</a> — the installer targets macOS/Linux,
+        and paths in the configs are shown in macOS/Linux form.
+      </li>
+      <li>
+        <a href="/docs/limitations">First-use model downloads</a> — semantic search and
+        reranking download their models on first use; disable both for a strictly offline
+        start.
+      </li>
+      <li>
+        <a href="/docs/limitations">Silent no-op clients</a> — a tool with neither MCP nor
+        the ChatGPT connector simply has no memory; nothing errors. The table above is the
+        checklist.
+      </li>
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding: 4.5rem 0 0;
+    max-width: 46rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+    margin: 1.2rem 0 0;
+  }
+  .sub {
+    color: var(--ink-dim);
+    font-size: 1.05rem;
+    max-width: 42rem;
+    margin-bottom: 0;
+  }
+  .ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 1.6rem;
+  }
+  .btn {
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    padding: 0.6rem 1.3rem;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn:hover {
+    text-decoration: none;
+    filter: brightness(1.1);
+  }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  section {
+    margin-top: 3.25rem;
+  }
+  .limits {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .limits li {
+    color: var(--ink-dim);
+    font-size: 0.95rem;
+  }
+  .limits li a {
+    font-weight: 600;
+  }
+  .limits code {
+    font-size: 0.8rem;
+    color: var(--ink);
+  }
+</style>
