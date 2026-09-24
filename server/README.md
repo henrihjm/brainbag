@@ -51,6 +51,28 @@ with `npm run db:migrate`. Integration tests bootstrap an isolated in-memory
 database from the checked-in migrations via `createTestDb()` in
 `src/db/test-db.ts`.
 
+### Auth (web)
+
+Email + password accounts with server-side sessions (spec §2). Modules in
+`src/auth/`:
+
+| Module          | Responsibility                                                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `password.ts`   | argon2id hash/verify; min length 10 (registration-time policy)                                                                                     |
+| `email.ts`      | trim + lowercase normalization (the identity key) and a syntax check                                                                               |
+| `register.ts`   | `registerUser(db, input)` — error union: `invalid_email`, `weak_password`, `duplicate_email`                                                       |
+| `login.ts`      | `loginUser(db, input)` — error union: `invalid_credentials`; timing-equalized                                                                      |
+| `sessions.ts`   | `createSession` / `resolveSession` / `deleteSession` — 32-byte secrets, SHA-256-hashed ids at rest, 30-day expiry, expired rows reaped fail-closed |
+| `cookies.ts`    | `bb_session` cookie — `HttpOnly`, `Secure`, `SameSite=Lax` (`buildSessionCookie` is the only place that mints one)                                 |
+| `protection.ts` | protected-path gate (`/graph`, `/tokens`, `/connect`) → redirect to `/login?next=…`                                                                |
+
+Thin POST handlers at `/api/auth/register|login|logout` wire the flows to
+HTTP (register 201 / duplicate 409 / bad credentials 401 / malformed 400);
+`src/middleware.ts` redirects unauthenticated requests for protected pages.
+Downstream integration points: the identity task's `resolveIdentity` =
+`resolveSession` (this module) + the API-token lookup; the web UI PR's pages
+land under the protected prefixes and are gated automatically.
+
 ### CI
 
 `.github/workflows/service.yml` runs lint, typecheck, and tests on every PR to
