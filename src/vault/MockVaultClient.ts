@@ -1,6 +1,19 @@
 import { VaultError, type Note, type NoteDoc, type SearchHit, type VaultChangedEvent, type VaultStatus } from './types'
 import type { VaultClient } from './VaultClient'
 
+/** First ATX H1 heading in a Markdown body, or null. */
+function firstH1(body: string): string | null {
+  const match = /^#\s+(.+)$/m.exec(body)
+  const title = match?.[1]?.trim()
+  return title === undefined || title === '' ? null : title
+}
+
+/** File name without its directory or .md extension, e.g. "ideas/new.md" → "new". */
+function basename(path: string): string {
+  const name = path.slice(path.lastIndexOf('/') + 1)
+  return name.toLowerCase().endsWith('.md') ? name.slice(0, -3) : name
+}
+
 /**
  * In-memory VaultClient for tests and component development. Holds seeded
  * notes and emits change events through `emit` so watchers can be exercised
@@ -55,10 +68,13 @@ export class MockVaultClient implements VaultClient {
     const existing = this.notes.find((candidate) => candidate.path === path)
     const updated: Note = {
       path,
-      title: existing?.title ?? path,
+      // Mirror the core's title chain: frontmatter (none here) → first H1 →
+      // filename. A saved H1 rename must show up in the list, like the real
+      // core's re-read of the file.
+      title: firstH1(doc.body) ?? existing?.title ?? basename(path),
       tags: [...doc.tags],
       body: doc.body,
-      updatedAt: existing?.updatedAt ?? Math.floor(Date.now() / 1000),
+      updatedAt: Math.floor(Date.now() / 1000),
     }
     this.notes = existing
       ? this.notes.map((candidate) => (candidate.path === path ? updated : candidate))

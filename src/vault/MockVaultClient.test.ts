@@ -64,12 +64,23 @@ describe('MockVaultClient', () => {
       body: '# Standup\n\nUpdated.',
     })
     expect(updated.title).toBe('Standup')
-    expect(updated.updatedAt).toBe(1758700000)
+    // Like the real core (a fresh file mtime after write), not the seeded one.
+    expect(updated.updatedAt).toBeGreaterThan(1758700000)
     expect((await client.listNotes()).length).toBe(1)
 
     const created = await client.writeNote('ideas/new.md', { tags: [], body: 'Fresh' })
-    expect(created.title).toBe('ideas/new.md')
+    // No frontmatter, no H1 — title falls back to the file name (the core's chain).
+    expect(created.title).toBe('new')
     expect((await client.listNotes()).length).toBe(2)
+  })
+
+  it('writeNote re-derives the title from a changed H1', async () => {
+    const client = new MockVaultClient([makeNote()])
+    const updated = await client.writeNote('meetings/standup.md', {
+      tags: ['work'],
+      body: '# Daily check-in\n\nRenamed.',
+    })
+    expect(updated.title).toBe('Daily check-in')
   })
 
   it('deleteNote removes the note (unknown paths resolve silently — mock simplification)', async () => {
