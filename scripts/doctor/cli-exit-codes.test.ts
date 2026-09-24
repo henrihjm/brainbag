@@ -258,9 +258,9 @@ describe("bin shim — real process spawn", () => {
 
   it("runs under plain node and exits 0 on a healthy fixture home", async () => {
     // The spawned process loads the REAL registry, so it must audit a
-    // machine we control (D4): a fixture home with a healthy store. The
-    // stubbed checks skip with reasons; the store checks run clean and the
-    // run exits 0.
+    // machine we control (D4): a fixture home with a healthy store, scoped
+    // to this wave's category so sibling waves' checks (e.g. ChatGPT's
+    // absent-config info finding) cannot leak into the exit code.
     const fixture = await withHome({
       store: [
         { path: "alpha.md", content: "---\ntitle: Alpha\npermalink: alpha\n---\n\nSee [[Beta]].\n" },
@@ -269,9 +269,13 @@ describe("bin shim — real process spawn", () => {
     });
     try {
       const binDir = dirname(fileURLToPath(import.meta.url));
-      const result = await execFileAsync(process.execPath, ["bin.mjs", `--home=${fixture.home}`], {
-        cwd: binDir,
-      });
+      const result = await execFileAsync(
+        process.execPath,
+        ["bin.mjs", "--category=store", `--home=${fixture.home}`],
+        {
+          cwd: binDir,
+        },
+      );
       expect(result.stdout).toContain("no findings");
       expect(result.stderr).toBe("");
     } finally {
