@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "brainbag serve — capture, browse, and search API over the local basic-memory vault",
+  "bin": {
+    "brainbag-serve": "dist/main.js"
+  },
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "build": "tsc -p tsconfig.build.json",
