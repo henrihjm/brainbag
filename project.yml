@@ -39,6 +39,20 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         TARGETED_DEVICE_FAMILY: "1"
 
+  BrainbagTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: BrainbagTests
+    dependencies:
+      - target: Brainbag
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        # App-hosted unit tests: the view models live in the app module.
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Brainbag.app/Brainbag"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
 schemes:
   Brainbag:
     build:
@@ -46,3 +60,7 @@ schemes:
         Brainbag: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - BrainbagTests

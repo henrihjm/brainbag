@@ -2,7 +2,7 @@ import Foundation
 
 /// A full note — the API's `EntityResponseV2`, the currency of the Reader and
 /// Editor screens. The external UUID is the primary identifier in API v2.
-public struct Note: Identifiable, Equatable, Sendable, Decodable {
+public struct Note: Identifiable, Equatable, Hashable, Sendable, Decodable {
     public let externalID: String
     public let title: String
     public let noteType: String
@@ -15,6 +15,32 @@ public struct Note: Identifiable, Equatable, Sendable, Decodable {
     public let updatedAt: Date
 
     public var id: String { externalID }
+
+    /// Memberwise initializer for tests and previews; decoding is the
+    /// production path.
+    public init(
+        externalID: String,
+        title: String,
+        noteType: String = "note",
+        permalink: String? = nil,
+        filePath: String = "",
+        content: String? = nil,
+        observations: [NoteObservation] = [],
+        relations: [NoteRelation] = [],
+        createdAt: Date,
+        updatedAt: Date
+    ) {
+        self.externalID = externalID
+        self.title = title
+        self.noteType = noteType
+        self.permalink = permalink
+        self.filePath = filePath
+        self.content = content
+        self.observations = observations
+        self.relations = relations
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
 
     private enum CodingKeys: String, CodingKey {
         case externalID = "external_id"
@@ -47,7 +73,7 @@ public struct Note: Identifiable, Equatable, Sendable, Decodable {
 }
 
 /// One `[category] content` line recorded on a note.
-public struct NoteObservation: Equatable, Sendable, Decodable {
+public struct NoteObservation: Equatable, Hashable, Sendable, Decodable {
     public let category: String?
     public let content: String
     public let context: String?
@@ -55,13 +81,29 @@ public struct NoteObservation: Equatable, Sendable, Decodable {
 }
 
 /// One directed `- relation_type [[Target]]` link from a note.
-public struct NoteRelation: Equatable, Sendable, Decodable {
+public struct NoteRelation: Equatable, Hashable, Sendable, Decodable {
     public let permalink: String?
     public let fromID: String?
     public let toID: String?
     public let toName: String?
     public let relationType: String?
     public let context: String?
+
+    public init(
+        permalink: String? = nil,
+        fromID: String? = nil,
+        toID: String? = nil,
+        toName: String? = nil,
+        relationType: String? = nil,
+        context: String? = nil
+    ) {
+        self.permalink = permalink
+        self.fromID = fromID
+        self.toID = toID
+        self.toName = toName
+        self.relationType = relationType
+        self.context = context
+    }
 
     private enum CodingKeys: String, CodingKey {
         case permalink

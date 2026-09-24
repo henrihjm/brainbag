@@ -37,6 +37,24 @@ public struct SearchPage: Equatable, Sendable {
     public let total: Int
     public let totalIsExact: Bool
     public let hasMore: Bool
+
+    /// Memberwise initializer for tests and previews; the search-response
+    /// mapping is the production path.
+    public init(
+        hits: [SearchHit],
+        currentPage: Int,
+        pageSize: Int,
+        total: Int,
+        totalIsExact: Bool,
+        hasMore: Bool
+    ) {
+        self.hits = hits
+        self.currentPage = currentPage
+        self.pageSize = pageSize
+        self.total = total
+        self.totalIsExact = totalIsExact
+        self.hasMore = hasMore
+    }
 }
 
 extension SearchPage {

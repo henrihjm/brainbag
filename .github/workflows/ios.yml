@@ -1,9 +1,11 @@
 # iOS CI gate for the Brainbag app.
 #
 # The Xcode project is generated fresh from project.yml on every run, then the
-# app is built and the BrainbagCore package tests run against the iPhone 15 /
-# iOS 17.5 simulator (Xcode 15.4, the default on macos-14).
-# Every PR must be green before merge — this is the release's CI gate.
+# app is built, the BrainbagCore package tests and the app-layer view-model
+# tests run against the iPhone 15 / iOS 17.5 simulator (Xcode 15.4, the
+# default on macos-14), and the app is launched on the simulator with a
+# screenshot artifact. Every PR must be green before merge — this is the
+# release's CI gate.
 name: iOS CI
 
 on:
@@ -51,3 +53,43 @@ jobs:
             -scheme BrainbagCore \
             -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.5' \
             2>&1 | tee test.log
+
+      - name: Test app view models (iPhone 15 / iOS 17.5 simulator)
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Brainbag.xcodeproj \
+            -scheme Brainbag \
+            -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.5' \
+            2>&1 | tee app-test.log
+
+      - name: Launch app on simulator and screenshot
+        run: |
+          set -euo pipefail
+          # xcodebuild leaves its destination booted; fall back to booting one.
+          UDID=$(xcrun simctl list devices | awk '/iPhone 15 / && /Booted/ {print; exit}' | grep -Eo '[A-F0-9-]{36}')
+          if [ -z "$UDID" ]; then
+            UDID=$(xcrun simctl list devices available | awk '/iPhone 15 / {print; exit}' | grep -Eo '[A-F0-9-]{36}')
+            xcrun simctl boot "$UDID"
+          fi
+          xcrun simctl bootstatus "$UDID" -b
+          APP_PATH=$(find "$HOME/Library/Developer/Xcode/DerivedData" -path '*Build/Products/Debug-iphonesimulator/Brainbag.app' | head -1)
+          echo "Installing $APP_PATH on $UDID"
+          xcrun simctl install "$UDID" "$APP_PATH"
+          LAUNCH_OUT=$(xcrun simctl launch "$UDID" ai.brainbag.app)
+          echo "launch: $LAUNCH_OUT"
+          sleep 5
+          # A crash at the entry point unregisters the process — fail loudly.
+          if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "ai.brainbag.app"; then
+            echo "::error::App process died within 5s of launch"
+            exit 1
+          fi
+          mkdir -p ci-artifacts
+          xcrun simctl io "$UDID" screenshot "ci-artifacts/launch-iphone15-ios17.png"
+          xcrun simctl terminate "$UDID" ai.brainbag.app || true
+
+      - name: Upload launch screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-launch-screenshot
+          path: ci-artifacts/launch-iphone15-ios17.png

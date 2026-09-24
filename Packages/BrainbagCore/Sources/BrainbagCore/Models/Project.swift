@@ -5,7 +5,7 @@ import Foundation
 /// `externalID` is the stable UUID that every project-scoped API v2 route is
 /// addressed by; the numeric `id` on the wire is internal to the server and
 /// deliberately not modeled here.
-public struct Project: Identifiable, Equatable, Sendable, Decodable {
+public struct Project: Identifiable, Equatable, Hashable, Sendable, Decodable {
     public let externalID: String
     public let name: String
     public let path: String
@@ -14,6 +14,24 @@ public struct Project: Identifiable, Equatable, Sendable, Decodable {
     public let isDefault: Bool
 
     public var id: String { externalID }
+
+    /// Memberwise initializer for tests and previews; decoding is the
+    /// production path.
+    public init(
+        externalID: String,
+        name: String,
+        path: String,
+        displayName: String? = nil,
+        isPrivate: Bool = false,
+        isDefault: Bool = false
+    ) {
+        self.externalID = externalID
+        self.name = name
+        self.path = path
+        self.displayName = displayName
+        self.isPrivate = isPrivate
+        self.isDefault = isDefault
+    }
 
     private enum CodingKeys: String, CodingKey {
         case externalID = "external_id"
