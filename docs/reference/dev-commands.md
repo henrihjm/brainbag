@@ -47,7 +47,7 @@ A block with no `expect` block defaults to asserting exit 0. Untagged fenced blo
 | Go CLI (upgrade/version manager foundation) | `cmd/brainbag/`, `internal/` | `go vet ./...` · `go test ./...` · `go build ./...` · `goreleaser check` · `goreleaser build --snapshot --clean` |
 | Team spaces | `space/`, `scripts/` | `scripts/join-space.sh <space-name> <owner/repo>` · `scripts/test-join-space.sh` · `space/setup-protection.sh` — see `TRUST-MODEL.md` |
 
-Naming note: manifests still carry the pre-rename `pt` name (`package.json`, Cargo, `pt-web`); docs standardize on **brainbag**. The transition is tracked in its own branch — pages here do not propagate manifest names.
+Naming note: docs standardize on **brainbag**; manifests use the `brainbag` name (`package.json`, Cargo, `brainbag-web`). The rename landed on `main` — pages here match manifest names.
 
 ## CI workflows
 

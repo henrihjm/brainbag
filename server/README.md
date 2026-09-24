@@ -1,6 +1,6 @@
-# PT service
+# brainbag service
 
-The hosted, multi-user knowledge layer for PT: each person gets a private
+The hosted, multi-user knowledge layer for brainbag: each person gets a private
 knowledge graph (entities, relations, observations) exposed over MCP to every
 AI tool they use. See the root README and the project spec for the full
 architecture.
@@ -41,7 +41,7 @@ Open http://localhost:3000.
 Drizzle ORM over SQLite (`better-sqlite3`). The schema lives in
 `src/db/schema.ts`; drizzle-kit config in `drizzle.config.ts`; generated
 migrations land in `drizzle/`. Point `DATABASE_URL` at a file path (default
-`./data/pt.db`) or `:memory:` — see `.env.example`.
+`./data/brainbag.db`) or `:memory:` — see `.env.example`.
 
 Every table carries `user_id`: data isolation is a column filter enforced by
 the identity layer, not a file path. Six tables — `users`, `sessions`,
