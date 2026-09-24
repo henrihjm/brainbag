@@ -1,0 +1,5 @@
+//! Reserved for the store-contract engine: the front-matter model, the
+//! four-step wikilink resolution ladder, and the lint rule catalog.
+//!
+//! Placeholder in this scaffold PR. The normative contract is the brainbag
+//! store format spec v1; later subtasks implement the model and rules here.
