@@ -9,9 +9,9 @@
  * stale.
  */
 
-const PROTOCOL_VERSION = '2025-03-26';
-const CLIENT_NAME = 'brainbag-serve';
-const CLIENT_VERSION = '0.1.0';
+const PROTOCOL_VERSION = "2025-03-26";
+const CLIENT_NAME = "brainbag-serve";
+const CLIENT_VERSION = "0.1.0";
 
 export interface SearchResult {
   readonly path: string;
@@ -22,7 +22,7 @@ export interface SearchResult {
 export class McpChildDownError extends Error {
   constructor(detail: string) {
     super(`basic-memory MCP child unavailable: ${detail}`);
-    this.name = 'McpChildDownError';
+    this.name = "McpChildDownError";
   }
 }
 
@@ -50,16 +50,16 @@ async function rpc(
   body: Record<string, unknown>,
 ): Promise<RpcExchange> {
   const headers: Record<string, string> = {
-    'content-type': 'application/json',
-    accept: 'application/json, text/event-stream',
-    'mcp-protocol-version': PROTOCOL_VERSION,
+    "content-type": "application/json",
+    accept: "application/json, text/event-stream",
+    "mcp-protocol-version": PROTOCOL_VERSION,
   };
-  if (sessionId !== null) headers['mcp-session-id'] = sessionId;
+  if (sessionId !== null) headers["mcp-session-id"] = sessionId;
 
   let response: Response;
   try {
     response = await (opts.fetchImpl ?? fetch)(`${opts.baseUrl}/mcp`, {
-      method: 'POST',
+      method: "POST",
       headers,
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(opts.timeoutMs),
@@ -67,42 +67,50 @@ async function rpc(
   } catch (err) {
     throw new McpChildDownError(describeError(err));
   }
-  const responseSessionId = response.headers.get('mcp-session-id');
-  if (!response.ok) throw new McpChildDownError(`HTTP ${response.status} from /mcp`);
+  const responseSessionId = response.headers.get("mcp-session-id");
+  if (!response.ok)
+    throw new McpChildDownError(`HTTP ${response.status} from /mcp`);
   return { body: await parseRpcBody(response), sessionId: responseSessionId };
 }
 
 async function parseRpcBody(response: Response): Promise<JsonRpcBody> {
   const text = await response.text();
   if (text.trim().length === 0) return {};
-  const contentType = response.headers.get('content-type') ?? '';
-  const payloads = contentType.includes('text/event-stream') ? sseDataPayloads(text) : [text];
+  const contentType = response.headers.get("content-type") ?? "";
+  const payloads = contentType.includes("text/event-stream")
+    ? sseDataPayloads(text)
+    : [text];
   for (const payload of payloads) {
     let parsed: unknown;
     try {
       parsed = JSON.parse(payload);
     } catch {
-      throw new McpChildDownError('unparseable JSON-RPC response');
+      throw new McpChildDownError("unparseable JSON-RPC response");
     }
     if (isRecord(parsed) && parsed.error !== undefined) {
-      throw new McpChildDownError(`JSON-RPC error: ${JSON.stringify(parsed.error)}`);
+      throw new McpChildDownError(
+        `JSON-RPC error: ${JSON.stringify(parsed.error)}`,
+      );
     }
-    if (isRecord(parsed) && ('result' in parsed || parsed.method !== undefined)) {
+    if (
+      isRecord(parsed) &&
+      ("result" in parsed || parsed.method !== undefined)
+    ) {
       return parsed;
     }
   }
-  throw new McpChildDownError('JSON-RPC response carried no result');
+  throw new McpChildDownError("JSON-RPC response carried no result");
 }
 
 function sseDataPayloads(text: string): string[] {
   return text
-    .split('\n')
-    .filter((line) => line.startsWith('data:'))
+    .split("\n")
+    .filter((line) => line.startsWith("data:"))
     .map((line) => line.slice(5).trim());
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return typeof value === "object" && value !== null;
 }
 
 function describeError(err: unknown): string {
@@ -120,11 +128,13 @@ export async function probeChild(opts: McpClientOptions): Promise<boolean> {
   }
 }
 
-async function initializeSession(opts: McpClientOptions): Promise<string | null> {
+async function initializeSession(
+  opts: McpClientOptions,
+): Promise<string | null> {
   const { body, sessionId } = await rpc(opts, null, {
-    jsonrpc: '2.0',
+    jsonrpc: "2.0",
     id: 1,
-    method: 'initialize',
+    method: "initialize",
     params: {
       protocolVersion: PROTOCOL_VERSION,
       capabilities: {},
@@ -132,46 +142,61 @@ async function initializeSession(opts: McpClientOptions): Promise<string | null>
     },
   });
   if (body.error !== undefined) {
-    throw new McpChildDownError(`initialize failed: ${JSON.stringify(body.error)}`);
+    throw new McpChildDownError(
+      `initialize failed: ${JSON.stringify(body.error)}`,
+    );
   }
   return sessionId;
 }
 
-export async function searchNotes(query: string, opts: McpClientOptions): Promise<SearchResult[]> {
+export async function searchNotes(
+  query: string,
+  opts: McpClientOptions,
+): Promise<SearchResult[]> {
   const sessionId = await initializeSession(opts);
-  await rpc(opts, sessionId, { jsonrpc: '2.0', method: 'notifications/initialized' });
+  await rpc(opts, sessionId, {
+    jsonrpc: "2.0",
+    method: "notifications/initialized",
+  });
   const { body } = await rpc(opts, sessionId, {
-    jsonrpc: '2.0',
+    jsonrpc: "2.0",
     id: 2,
-    method: 'tools/call',
-    params: { name: 'search_notes', arguments: { query } },
+    method: "tools/call",
+    params: { name: "search_notes", arguments: { query } },
   });
   const result = body.result;
   if (isRecord(result) && result.isError === true) {
-    throw new McpChildDownError('search_notes reported a tool error');
+    throw new McpChildDownError("search_notes reported a tool error");
   }
   const payload = toolPayload(result);
   let parsed: unknown;
   try {
     parsed = JSON.parse(payload);
   } catch {
-    throw new McpChildDownError('unparseable search_notes payload');
+    throw new McpChildDownError("unparseable search_notes payload");
   }
-  return parseSearchResults(parsed, opts.pathExists ?? (() => Promise.resolve(false)));
+  return parseSearchResults(
+    parsed,
+    opts.pathExists ?? (() => Promise.resolve(false)),
+  );
 }
 
 /** Concatenates the text blocks of a tools/call result. */
 function toolPayload(result: unknown): string {
-  if (!isRecord(result)) return '';
+  if (!isRecord(result)) return "";
   const content = result.content;
-  if (!Array.isArray(content)) return '';
+  if (!Array.isArray(content)) return "";
   const parts: string[] = [];
   for (const block of content) {
-    if (isRecord(block) && block.type === 'text' && typeof block.text === 'string') {
+    if (
+      isRecord(block) &&
+      block.type === "text" &&
+      typeof block.text === "string"
+    ) {
       parts.push(block.text);
     }
   }
-  return parts.join('\n');
+  return parts.join("\n");
 }
 
 /**
@@ -199,29 +224,33 @@ function resultsOf(raw: unknown): unknown[] {
   return Array.isArray(results) ? results : [];
 }
 
-const PATH_FIELDS = ['path', 'file_path', 'note_path', 'file'] as const;
+const PATH_FIELDS = ["path", "file_path", "note_path", "file"] as const;
 
 async function toSearchResult(
   item: unknown,
   pathExists: (relPath: string) => Promise<boolean>,
 ): Promise<SearchResult | null> {
   if (!isRecord(item)) return null;
-  const score = typeof item.score === 'number' ? item.score : 0;
-  const titleField = typeof item.title === 'string' ? item.title : undefined;
+  const score = typeof item.score === "number" ? item.score : 0;
+  const titleField = typeof item.title === "string" ? item.title : undefined;
 
   for (const field of PATH_FIELDS) {
     const direct = item[field];
-    if (typeof direct === 'string' && direct.length > 0) {
+    if (typeof direct === "string" && direct.length > 0) {
       return { path: direct, title: titleField ?? stemOf(direct), score };
     }
   }
 
   const permalink = item.permalink;
-  if (typeof permalink === 'string' && permalink.length > 0) {
-    const stripped = permalink.slice(permalink.indexOf('/') + 1);
+  if (typeof permalink === "string" && permalink.length > 0) {
+    const stripped = permalink.slice(permalink.indexOf("/") + 1);
     for (const candidate of [stripped, `${stripped}.md`]) {
       if (candidate.length > 0 && (await pathExists(candidate))) {
-        return { path: candidate, title: titleField ?? stemOf(candidate), score };
+        return {
+          path: candidate,
+          title: titleField ?? stemOf(candidate),
+          score,
+        };
       }
     }
     return { path: permalink, title: titleField ?? stemOf(permalink), score };
@@ -230,6 +259,6 @@ async function toSearchResult(
 }
 
 function stemOf(path: string): string {
-  const base = path.slice(path.lastIndexOf('/') + 1);
-  return base.replace(/\.md$/i, '');
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  return base.replace(/\.md$/i, "");
 }

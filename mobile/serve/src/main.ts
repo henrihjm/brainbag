@@ -1,10 +1,10 @@
-import { mkdir } from 'node:fs/promises';
-import { buildApp } from './app.js';
-import { loadConfig } from './config.js';
-import { CaptureJournal } from './journal.js';
-import { probeChild, searchNotes } from './mcp-client.js';
-import { McpSupervisor } from './supervisor.js';
-import { vaultHasFile } from './vault.js';
+import { mkdir } from "node:fs/promises";
+import { buildApp } from "./app.js";
+import { loadConfig } from "./config.js";
+import { CaptureJournal } from "./journal.js";
+import { probeChild, searchNotes } from "./mcp-client.js";
+import { McpSupervisor } from "./supervisor.js";
+import { vaultHasFile } from "./vault.js";
 
 /**
  * Entrypoint for `brainbag serve`: resolve config, load the journal, start
@@ -12,7 +12,9 @@ import { vaultHasFile } from './vault.js';
  * child is started before the listener so `/api/health` can report its
  * watcher state from the first request.
  */
-export async function main(env: NodeJS.ProcessEnv = process.env): Promise<void> {
+export async function main(
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
   const config = loadConfig(env);
   await mkdir(config.vaultRoot, { recursive: true });
   const journal = await CaptureJournal.load(config.journalPath);
@@ -24,13 +26,13 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<void> 
   const supervisor = new McpSupervisor({
     // Loopback bind for the child too: basic-memory defaults to 0.0.0.0.
     command: [
-      'basic-memory',
-      'mcp',
-      '--transport',
-      'streamable-http',
-      '--host',
-      '127.0.0.1',
-      '--port',
+      "basic-memory",
+      "mcp",
+      "--transport",
+      "streamable-http",
+      "--host",
+      "127.0.0.1",
+      "--port",
       String(config.mcpPort),
     ],
     probe: () => probeChild(mcp),
@@ -40,7 +42,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<void> 
   const app = await buildApp({
     config,
     journal,
-    logLevel: env.BRAINBAG_LOG_LEVEL ?? 'info',
+    logLevel: env.BRAINBAG_LOG_LEVEL ?? "info",
     watcherState: () => supervisor.getState(),
     search: (query) =>
       searchNotes(query, {
@@ -62,10 +64,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<void> 
   );
 
   const shutdown = (): void => {
-    void Promise.allSettled([app.close(), supervisor.stop()]).then(() => process.exit(0));
+    void Promise.allSettled([app.close(), supervisor.stop()]).then(() =>
+      process.exit(0),
+    );
   };
-  process.once('SIGINT', shutdown);
-  process.once('SIGTERM', shutdown);
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 }
 
 main(process.env).catch((err) => {

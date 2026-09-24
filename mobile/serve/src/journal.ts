@@ -1,5 +1,5 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 
 export interface JournalEntry {
   readonly id: string;
@@ -8,12 +8,34 @@ export interface JournalEntry {
 }
 
 function parseEntry(value: unknown): JournalEntry | null {
-  if (typeof value !== 'object' || value === null) return null;
+  if (typeof value !== "object" || value === null) return null;
   const { id, file, writtenAt } = value as Record<string, unknown>;
-  if (typeof id !== 'string' || typeof file !== 'string' || typeof writtenAt !== 'string') {
+  if (
+    typeof id !== "string" ||
+    typeof file !== "string" ||
+    typeof writtenAt !== "string"
+  ) {
     return null;
   }
   return { id, file, writtenAt };
+}
+
+function parseJournalFile(
+  raw: string,
+): { ok: true; entries: JournalEntry[] } | { ok: false } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false };
+  }
+  if (!Array.isArray(parsed)) return { ok: false };
+  const entries: JournalEntry[] = [];
+  for (const value of parsed) {
+    const entry = parseEntry(value);
+    if (entry) entries.push(entry);
+  }
+  return { ok: true, entries };
 }
 
 /**
@@ -33,18 +55,23 @@ export class CaptureJournal {
     const journal = new CaptureJournal(path);
     let raw: string;
     try {
-      raw = await readFile(path, 'utf8');
+      raw = await readFile(path, "utf8");
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return journal;
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return journal;
       throw err;
     }
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      for (const value of parsed) {
-        const entry = parseEntry(value);
-        if (entry) journal.entries.set(entry.id, entry);
-      }
+    const parsed = parseJournalFile(raw);
+    if (parsed.ok) {
+      for (const entry of parsed.entries) journal.entries.set(entry.id, entry);
+      return journal;
     }
+    // A corrupt ledger must not take the server down: quarantine the file for
+    // forensics and start empty. Worst case is one duplicate on a retried
+    // capture; a boot crash would block every capture.
+    console.warn(
+      `journal file is corrupt; quarantining and starting empty: ${path}`,
+    );
+    await rename(path, `${path}.corrupt-${Date.now()}`).catch(() => undefined);
     return journal;
   }
 
@@ -67,7 +94,11 @@ export class CaptureJournal {
   private async persist(): Promise<void> {
     const tmp = `${this.path}.tmp`;
     await mkdir(dirname(this.path), { recursive: true });
-    await writeFile(tmp, JSON.stringify([...this.entries.values()], null, 2), 'utf8');
+    await writeFile(
+      tmp,
+      JSON.stringify([...this.entries.values()], null, 2),
+      "utf8",
+    );
     await rename(tmp, this.path);
   }
 }

@@ -1,7 +1,7 @@
-import { spawn } from 'node:child_process';
-import type { ChildProcess } from 'node:child_process';
-import type { Readable } from 'node:stream';
-import type { WatcherState } from './types.js';
+import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import type { Readable } from "node:stream";
+import type { WatcherState } from "./types.js";
 
 /**
  * Adapter seam around child_process.spawn so supervision is testable with a
@@ -17,17 +17,19 @@ export interface ChildHandle {
 export type SpawnFn = (command: string, args: readonly string[]) => ChildHandle;
 
 export const realSpawn: SpawnFn = (command, args) => {
-  const child: ChildProcess = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child: ChildProcess = spawn(command, args, {
+    stdio: ["ignore", "ignore", "pipe"],
+  });
   return {
     kill: (signal) => child.kill(signal),
-    onExit: (listener) => child.on('exit', () => listener()),
-    onError: (listener) => child.on('error', listener),
+    onExit: (listener) => child.on("exit", () => listener()),
+    onError: (listener) => child.on("error", listener),
     onStderr: (listener) => {
       const stderr: Readable | null = child.stderr;
       if (!stderr) return;
-      stderr.setEncoding('utf8');
-      stderr.on('data', (chunk: string) => {
-        for (const line of chunk.split('\n')) {
+      stderr.setEncoding("utf8");
+      stderr.on("data", (chunk: string) => {
+        for (const line of chunk.split("\n")) {
           if (line.trim().length > 0) listener(line);
         }
       });
@@ -63,7 +65,7 @@ const DEFAULT_KILL_GRACE_MS = 5_000;
  */
 export class McpSupervisor {
   private child: ChildHandle | null = null;
-  private state: WatcherState = 'starting';
+  private state: WatcherState = "starting";
   private stopping = false;
   private restartTimer: NodeJS.Timeout | null = null;
   private restartAttempt = 0;
@@ -87,29 +89,32 @@ export class McpSupervisor {
     const handle = this.child;
     if (!handle) return;
     this.child = null;
-    if (!handle.kill('SIGTERM')) return; // already gone
-    const exited = new Promise<void>((resolve) => handle.onExit(() => resolve()));
+    if (!handle.kill("SIGTERM")) return; // already gone
+    const exited = new Promise<void>((resolve) =>
+      handle.onExit(() => resolve()),
+    );
     const grace = this.options.killGraceMs ?? DEFAULT_KILL_GRACE_MS;
-    const killTimer = setTimeout(() => handle.kill('SIGKILL'), grace);
+    const killTimer = setTimeout(() => handle.kill("SIGKILL"), grace);
     killTimer.unref();
     await exited;
-    this.setState('down');
+    this.setState("down");
   }
 
   private spawnChild(): void {
     if (this.stopping) return;
     const [command, ...args] = this.options.command;
-    if (command === undefined) throw new Error('supervisor command must not be empty');
+    if (command === undefined)
+      throw new Error("supervisor command must not be empty");
     const handle = (this.options.spawnImpl ?? realSpawn)(command, args);
     this.child = handle;
-    this.setState('starting');
+    this.setState("starting");
 
     let dead = false;
     const onDeath = (): void => {
       if (dead || this.stopping || this.child !== handle) return;
       dead = true;
       this.child = null;
-      this.setState('down');
+      this.setState("down");
       this.scheduleRestart();
     };
     // ENOENT fires 'error' (and may never fire 'exit'); a real exit fires
@@ -131,7 +136,7 @@ export class McpSupervisor {
       if (this.stopping || this.child !== handle) return;
       if (ready) {
         this.restartAttempt = 0;
-        this.setState('up');
+        this.setState("up");
         return;
       }
       await sleep(this.options.probeIntervalMs ?? DEFAULT_PROBE_INTERVAL_MS);

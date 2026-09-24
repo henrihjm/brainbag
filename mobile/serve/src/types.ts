@@ -3,4 +3,4 @@
  * uvicorn port only accepts connections after its lifespan (migrations +
  * initial indexing) completes, so "up" implies the watcher is running.
  */
-export type WatcherState = 'starting' | 'up' | 'down';
+export type WatcherState = "starting" | "up" | "down";

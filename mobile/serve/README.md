@@ -26,25 +26,25 @@ The server:
 
 ### Environment
 
-| Variable                     | Default                                  | Meaning                          |
-| ---------------------------- | ---------------------------------------- | -------------------------------- |
-| `BRAINBAG_PORT`              | `8788`                                   | HTTP port (loopback bind, always) |
-| `BRAINBAG_VAULT_ROOT`        | `~/basic-memory`                         | Vault directory                  |
-| `BRAINBAG_JOURNAL_PATH`      | `~/.brainbag/serve/capture-journal.json` | Capture idempotency ledger       |
+| Variable                     | Default                                  | Meaning                                  |
+| ---------------------------- | ---------------------------------------- | ---------------------------------------- |
+| `BRAINBAG_PORT`              | `8788`                                   | HTTP port (loopback bind, always)        |
+| `BRAINBAG_VAULT_ROOT`        | `~/basic-memory`                         | Vault directory                          |
+| `BRAINBAG_JOURNAL_PATH`      | `~/.brainbag/serve/capture-journal.json` | Capture idempotency ledger               |
 | `BRAINBAG_STATIC_DIR`        | unset                                    | Built PWA bundle to serve (SPA fallback) |
-| `BRAINBAG_MCP_PORT`          | `8000`                                   | Port for the supervised MCP child |
-| `BRAINBAG_SEARCH_TIMEOUT_MS` | `30000`                                  | Search proxy timeout             |
-| `BRAINBAG_LOG_LEVEL`         | `info`                                   | Fastify log level                |
+| `BRAINBAG_MCP_PORT`          | `8000`                                   | Port for the supervised MCP child        |
+| `BRAINBAG_SEARCH_TIMEOUT_MS` | `30000`                                  | Search proxy timeout                     |
+| `BRAINBAG_LOG_LEVEL`         | `info`                                   | Fastify log level                        |
 
 ## HTTP surface
 
-| Method | Path                | Behavior                                                            |
-| ------ | ------------------- | -------------------------------------------------------------------- |
-| POST   | `/api/captures`     | Write a capture as a note. Idempotent by client-generated `id`.      |
-| GET    | `/api/notes`        | Vault walk, newest first — `[{ path, title, modified }]`.            |
-| GET    | `/api/notes/{path}` | One note — `{ path, title, markdown, modified }`. 404 when missing.  |
+| Method | Path                | Behavior                                                              |
+| ------ | ------------------- | --------------------------------------------------------------------- |
+| POST   | `/api/captures`     | Write a capture as a note. Idempotent by client-generated `id`.       |
+| GET    | `/api/notes`        | Vault walk, newest first — `[{ path, title, modified }]`.             |
+| GET    | `/api/notes/{path}` | One note — `{ path, title, markdown, modified }`. 404 when missing.   |
 | GET    | `/api/search?q=`    | Proxy to the child's `search_notes`. 503 `{ error }` when it is down. |
-| GET    | `/api/health`       | `{ ok, watcher, vault }` — watcher state of the MCP child.           |
+| GET    | `/api/health`       | `{ ok, watcher, vault }` — watcher state of the MCP child.            |
 
 ### Capture write path
 

@@ -1,16 +1,16 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
-import fastifyStatic from '@fastify/static';
-import type { ServeConfig } from './config.js';
-import type { SearchResult } from './mcp-client.js';
-import type { CaptureJournal } from './journal.js';
-import { registerCaptureRoutes } from './routes/captures.js';
-import { registerHealthRoutes } from './routes/health.js';
-import { registerNoteRoutes } from './routes/notes.js';
-import { registerSearchRoutes } from './routes/search.js';
-import { VaultPathError } from './vault.js';
-import type { WatcherState } from './types.js';
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import fastifyStatic from "@fastify/static";
+import type { ServeConfig } from "./config.js";
+import type { SearchResult } from "./mcp-client.js";
+import type { CaptureJournal } from "./journal.js";
+import { registerCaptureRoutes } from "./routes/captures.js";
+import { registerHealthRoutes } from "./routes/health.js";
+import { registerNoteRoutes } from "./routes/notes.js";
+import { registerSearchRoutes } from "./routes/search.js";
+import { VaultPathError } from "./vault.js";
+import type { WatcherState } from "./types.js";
 
 export interface AppDeps {
   readonly config: ServeConfig;
@@ -50,11 +50,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   return app;
 }
 
-async function registerStatic(app: FastifyInstance, deps: AppDeps): Promise<void> {
+async function registerStatic(
+  app: FastifyInstance,
+  deps: AppDeps,
+): Promise<void> {
   const staticRoot = deps.staticRoot;
-  const hasBundle = staticRoot !== undefined && existsSync(join(staticRoot, 'index.html'));
+  const hasBundle =
+    staticRoot !== undefined && existsSync(join(staticRoot, "index.html"));
   if (staticRoot !== undefined && !hasBundle) {
-    app.log.warn({ staticRoot }, 'static root has no index.html — serving the API only');
+    app.log.warn(
+      { staticRoot },
+      "static root has no index.html — serving the API only",
+    );
   }
 
   if (hasBundle && staticRoot !== undefined) {
@@ -62,12 +69,12 @@ async function registerStatic(app: FastifyInstance, deps: AppDeps): Promise<void
   }
 
   app.setNotFoundHandler((request, reply) => {
-    if (request.url.startsWith('/api/')) {
-      return reply.code(404).send({ error: 'not found' });
+    if (request.url.startsWith("/api/")) {
+      return reply.code(404).send({ error: "not found" });
     }
     if (hasBundle && staticRoot !== undefined) {
-      return reply.sendFile('index.html');
+      return reply.sendFile("index.html");
     }
-    return reply.code(404).send({ error: 'not found' });
+    return reply.code(404).send({ error: "not found" });
   });
 }
