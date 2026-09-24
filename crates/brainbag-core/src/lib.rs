@@ -15,6 +15,7 @@
 pub mod datetime;
 pub mod frontmatter;
 pub mod graph;
+pub mod health;
 pub mod index;
 pub mod note;
 pub mod store;
@@ -22,6 +23,7 @@ pub mod write;
 
 pub use frontmatter::Frontmatter;
 pub use graph::{GraphEdge, GraphNode, NoteRefs, Resolver};
+pub use health::{HealthCheck, HealthFinding, HealthOptions, Severity};
 pub use index::{Index, SearchHit};
 pub use note::{
     derive_permalink, parse_note, FrontmatterError, FrontmatterState, Link, LinkKind, Note,
