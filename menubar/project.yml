@@ -1,0 +1,64 @@
+# Brainbag menubar companion — Xcode project spec.
+#
+# The .xcodeproj is generated, never committed and never hand-edited:
+#   xcodegen generate
+# CI regenerates it from this file on every run, so it cannot drift.
+name: BrainbagMenubar
+
+options:
+  bundleIdPrefix: ai.brainbag
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "14.0"
+  # Xcode 15.4 on the macos-14 CI image cannot read the newer default project
+  # format; xcode15_3 is the newest format it opens (same choice as the iOS app).
+  projectFormat: xcode15_3
+
+packages:
+  BrainbagCore:
+    path: ../Packages/BrainbagCore
+  # Sparkle is linked and initialized in v1 but dormant (locked decision:
+  # unsigned build). With no SUFeedURL anywhere it never phones home and never
+  # prompts; the CI gate asserts the key stays absent.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.0
+  # Newest KeyboardShortcuts release whose manifest Xcode 15.4 accepts —
+  # 2.1.0+ declare swift-tools 5.11, which SwiftPM 5.10 rejects.
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    exactVersion: 2.0.2
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+
+targets:
+  BrainbagMenubar:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+    dependencies:
+      - package: BrainbagCore
+      - package: Sparkle
+      - package: KeyboardShortcuts
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.brainbag.menubar
+        PRODUCT_NAME: Brainbag
+        PRODUCT_MODULE_NAME: BrainbagMenubar
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_CFBundleDisplayName: Brainbag
+        # Menu bar only — no Dock icon, no main window (v1 spec).
+        INFOPLIST_KEY_LSUIElement: "YES"
+        # Unsigned v1: ad-hoc signing so the binary loads on a Mac.
+        CODE_SIGN_IDENTITY: "-"
+
+schemes:
+  BrainbagMenubar:
+    build:
+      targets:
+        BrainbagMenubar: all
+    run:
+      config: Debug
