@@ -6,6 +6,7 @@ coverage/
 # Rust / Tauri
 src-tauri/target/
 src-tauri/gen/schemas/
+cli/target/
 
 # Next.js web app (apps/web)
 .next/
