@@ -157,3 +157,46 @@ export function magicLinkConfigured(
 ): input is MagicLinkEnv & { RESEND_API_KEY: string; EMAIL_FROM: string } {
   return Boolean(input.RESEND_API_KEY && input.EMAIL_FROM);
 }
+
+export type ProviderAvailability = {
+  social: Record<SocialProviderId, boolean>;
+  magicLink: boolean;
+};
+
+/**
+ * Pure gate for the UI: availability mirrors the registry exactly — a method
+ * is available when (and only when) the server could honor it.
+ */
+export function providerAvailability(
+  input: SocialProviderEnv & MagicLinkEnv,
+): ProviderAvailability {
+  const registry = socialProviderRegistry(input);
+  const social = Object.fromEntries(
+    SOCIAL_PROVIDER_IDS.map((id) => [id, registry[id] !== undefined]),
+  ) as Record<SocialProviderId, boolean>;
+  return { social, magicLink: magicLinkConfigured(input) };
+}
+
+/** Every optional credential variable, in one place. */
+const OPTIONAL_CREDENTIAL_KEYS = [
+  ...SOCIAL_PROVIDER_IDS.flatMap((id) => [
+    SOCIAL_PROVIDER_KEYS[id].id,
+    SOCIAL_PROVIDER_KEYS[id].secret,
+  ]),
+  "RESEND_API_KEY",
+  "EMAIL_FROM",
+] as const;
+
+/**
+ * Provider availability as seen from the raw process environment. Tolerant by
+ * design: the login surface must render with any configuration subset —
+ * including none. A half-configured pair reads as unavailable here, while
+ * strict pair validation still fails boot when the auth core is used.
+ */
+export function readProviderAvailability(): ProviderAvailability {
+  const input: Partial<Record<(typeof OPTIONAL_CREDENTIAL_KEYS)[number], string | undefined>> = {};
+  for (const key of OPTIONAL_CREDENTIAL_KEYS) {
+    input[key] = process.env[key];
+  }
+  return providerAvailability(input as SocialProviderEnv & MagicLinkEnv);
+}
