@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+#
+# brainbag — thin launcher for the brainbag toolset.
+#
+# `demo` is the first product subcommand: it seeds a rich, byte-deterministic
+# example store so docs, screenshots, and tests can point at real-shaped data.
+# A future compiled CLI absorbs this UX (subcommand names, flags, exit codes)
+# unchanged; this shim stays dependency-free POSIX bash until then.
+#
+# Exit codes (demo): 0 seeded · 1 usage/environment error · 2 refused.
+
+set -u
+export LC_ALL=C
+
+BRAINBAG_VERSION="0.1.0"
+
+usage() {
+  cat <<'EOF'
+brainbag — local-first knowledge tooling
+
+Usage:
+  brainbag <command> [options]
+
+Commands:
+  demo       Seed a rich example store you can point docs, screenshots, and tests at
+  help       Show this help (same as --help, -h, or no arguments)
+  version    Print the version (semver)
+
+Run 'brainbag demo --help' for demo options.
+EOF
+}
+
+demo_help() {
+  cat <<'EOF'
+brainbag demo — seed a rich example store
+
+Usage:
+  brainbag demo [--dest DIR] [--force]
+
+Options:
+  --dest DIR   Seed into DIR instead of ~/basic-memory-demo
+  --force      Replace a non-empty destination with a fresh seed
+  -h, --help   Show this help
+
+Exit codes:
+  0  seeded
+  1  usage error
+  2  refused (non-empty destination, no --force)
+
+The default destination is ~/basic-memory-demo; your real ~/basic-memory is
+only ever touched when --dest names it explicitly.
+EOF
+}
+
+# Locate the seed corpus: env override, then this script's checkout, then the
+# copy install.sh placed under ~/.local/share.
+find_corpus_dir() {
+  if [ -n "${BRAINBAG_CORPUS_DIR:-}" ]; then
+    printf '%s\n' "$BRAINBAG_CORPUS_DIR"
+    return 0
+  fi
+  local script_dir
+  script_dir="$(cd "$(dirname -- "${BASH_SOURCE[0]}")/." && pwd -P)"
+  if [ -d "$script_dir/../demo/corpus" ]; then
+    printf '%s\n' "$script_dir/../demo/corpus"
+    return 0
+  fi
+  if [ -d "$HOME/.local/share/brainbag/corpus" ]; then
+    printf '%s\n' "$HOME/.local/share/brainbag/corpus"
+    return 0
+  fi
+  return 1
+}
+
+demo() {
+  local dest=""
+  local dest_set=0
+  local force=0
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dest)
+        if [ $# -lt 2 ]; then
+          printf "brainbag demo: --dest requires a directory argument\n" >&2
+          demo_help >&2
+          exit 1
+        fi
+        dest="$2"
+        dest_set=1
+        shift 2
+        ;;
+      --dest=*)
+        dest="${1#--dest=}"
+        dest_set=1
+        shift
+        ;;
+      --force)
+        force=1
+        shift
+        ;;
+      -h|--help)
+        demo_help
+        exit 0
+        ;;
+      *)
+        printf "brainbag demo: unknown option '%s'\n" "$1" >&2
+        demo_help >&2
+        exit 1
+        ;;
+    esac
+  done
+
+  if [ "$dest_set" -eq 1 ] && [ -z "$dest" ]; then
+    printf "brainbag demo: --dest was given an empty directory\n" >&2
+    exit 1
+  fi
+  if [ "$dest_set" -eq 0 ]; then
+    dest="$HOME/basic-memory-demo"
+  fi
+
+  # Strip trailing slashes so the catastrophic-path guard below cannot be
+  # dodged with "$HOME/".
+  while [ "${dest%/}" != "$dest" ]; do
+    dest="${dest%/}"
+  done
+
+  # --force is consent to replace the demo destination, not to wipe arbitrary
+  # paths: refuse the few targets where "replace" is never what was meant.
+  case "$dest" in
+    /|.|..|"$HOME")
+      printf "brainbag demo: refusing to seed into '%s'\n" "$dest" >&2
+      exit 1
+      ;;
+  esac
+
+  # Resolve and validate the corpus before touching the destination.
+  local corpus_dir
+  if ! corpus_dir="$(find_corpus_dir)"; then
+    printf "brainbag demo: no corpus found — looked at \$BRAINBAG_CORPUS_DIR, %s, and %s\n" \
+      "$(dirname -- "${BASH_SOURCE[0]}")/../demo/corpus" "$HOME/.local/share/brainbag/corpus" >&2
+    exit 1
+  fi
+  set -- "$corpus_dir"/*.md
+  if [ ! -f "$1" ]; then
+    printf "brainbag demo: corpus at '%s' has no notes\n" "$corpus_dir" >&2
+    exit 1
+  fi
+
+  # Refuse before touching anything: a non-empty destination needs --force,
+  # and --force IS the confirmation — no interactive prompt.
+  if [ -e "$dest" ]; then
+    if [ ! -d "$dest" ]; then
+      if [ "$force" -eq 0 ]; then
+        printf "brainbag demo: '%s' exists and is not a directory. Re-run with --force to replace it.\n" "$dest" >&2
+        exit 2
+      fi
+      rm -f -- "$dest" || { printf "brainbag demo: cannot replace '%s'\n" "$dest" >&2; exit 1; }
+    elif [ -n "$(ls -A "$dest" 2>/dev/null)" ]; then
+      if [ "$force" -eq 0 ]; then
+        printf "brainbag demo: '%s' is not empty. Re-run with --force to replace it.\n" "$dest" >&2
+        exit 2
+      fi
+      rm -rf -- "$dest" || { printf "brainbag demo: cannot clear '%s'\n" "$dest" >&2; exit 1; }
+    fi
+  fi
+
+  if ! mkdir -p -- "$dest"; then
+    printf "brainbag demo: cannot create '%s'\n" "$dest" >&2
+    exit 1
+  fi
+
+  # Copy the corpus verbatim, in the shell's fixed (LC_ALL=C) glob order —
+  # no dates, no randomness, nothing environment-dependent.
+  local src
+  local note_total=0
+  for src in "$@"; do
+    cp -- "$src" "$dest/" || { printf "brainbag demo: failed to copy '%s'\n" "$src" >&2; exit 1; }
+    note_total=$((note_total + 1))
+  done
+
+  printf 'Seeded %s notes into %s\n' "$note_total" "$dest"
+  local type
+  for type in project person decision digest about; do
+    printf '  %-9s %s\n' "$type:" "$(grep -l -- "^type: $type$" "$dest"/*.md | wc -l)"
+  done
+  printf 'Next: point any basic-memory client at this directory.\n'
+  exit 0
+}
+
+main() {
+  local command="${1:-}"
+  case "$command" in
+    demo)
+      shift
+      demo "$@"
+      ;;
+    help|-h|--help|"")
+      usage
+      exit 0
+      ;;
+    version)
+      printf 'brainbag %s\n' "$BRAINBAG_VERSION"
+      exit 0
+      ;;
+    *)
+      printf "brainbag: unknown command '%s'\n" "$command" >&2
+      printf "Run 'brainbag help' for usage.\n" >&2
+      exit 1
+      ;;
+  esac
+}
+
+main "$@"

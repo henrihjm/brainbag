@@ -118,3 +118,21 @@ cat <<'EOF'
 
     Docs: README.md ("Team spaces") and TRUST-MODEL.md.
 EOF
+
+# --- [7/7] brainbag demo command ---------------------------------------------------
+# Numbering note: like [6/6] above, this step is appended after the fact and the
+# steps before it stay byte-identical so the diff is purely additive.
+
+step "[7/7] brainbag demo command (optional example store)"
+if [ -f bin/brainbag ]; then
+  mkdir -p "$HOME/.local/bin" "$HOME/.local/share/brainbag"
+  install -m 0755 bin/brainbag "$HOME/.local/bin/brainbag"
+  if [ -d demo/corpus ] && [ -n "$(ls demo/corpus 2>/dev/null)" ]; then
+    mkdir -p "$HOME/.local/share/brainbag/corpus"
+    cp -R demo/corpus/. "$HOME/.local/share/brainbag/corpus/"
+  fi
+  say "Installed: brainbag"
+  say "Try it:    brainbag demo   # seeds an example store in ~/basic-memory-demo"
+else
+  say "bin/brainbag not found in this checkout — skipping launcher install"
+fi
