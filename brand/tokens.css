@@ -1,0 +1,98 @@
+/* brainbag brand tokens — source of truth
+ *
+ * Light values live on :root; dark mode is the token-inverted variant via
+ * prefers-color-scheme. brand/tokens.json carries the identical values plus a
+ * terminal block for CLI consumers — when you change a value here, change it
+ * there too (see brand/README.md, "Token parity").
+ *
+ * Discipline:
+ *   - blue is interactive-or-brand and nothing else; body text is always ink
+ *   - the warm accent appears at most once per view; never interactive, never body text
+ *   - charts may use the blue ramp plus amber plus ok/warn/bad; nothing else
+ */
+
+:root {
+  /* Neutrals — surfaces, ink, hairlines */
+  --bb-surface: #ffffff;
+  --bb-surface-2: #f7f7f7;
+  --bb-ink: #171717;
+  --bb-ink-muted: #525252;
+  --bb-ink-faint: #a3a3a3;
+  --bb-edge: #e5e5e5;
+
+  /* Blue ramp 50–950, anchored on --bb-blue-600 (legacy desktop primary, kept) */
+  --bb-blue-50: #eef3fe;
+  --bb-blue-100: #e0eafd;
+  --bb-blue-200: #c5d9fc;
+  --bb-blue-300: #9dbdfa;
+  --bb-blue-400: #7197f9;
+  --bb-blue-500: #4a7af8; /* hover */
+  --bb-blue-600: #3b6ef6; /* anchor — primary interactive and brand accent */
+  --bb-blue-700: #2d55dd; /* active/pressed */
+  --bb-blue-800: #2545b3;
+  --bb-blue-900: #1e3790;
+  --bb-blue-950: #14245e;
+
+  /* Legacy navy — icon tile fill and dark-context surfaces only */
+  --bb-navy-900: #16181d;
+
+  /* The one warm accent — sparse highlights only */
+  --bb-amber-500: #f59e0b;
+
+  /* Functional status — sync states, audit levels, destructive actions */
+  --bb-ok: #16a34a;
+  --bb-warn: #d97706;
+  --bb-bad: #dc2626;
+
+  /* Type families */
+  --bb-font-sans: 'Geist', 'Geist Sans', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --bb-font-mono: 'Geist Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo,
+    Consolas, 'Liberation Mono', monospace;
+
+  /* Type steps — use as `font: var(--bb-text-h1)` */
+  --bb-text-display: 600 48px/52px var(--bb-font-sans);
+  --bb-text-h1: 600 32px/38px var(--bb-font-sans);
+  --bb-text-h2: 600 24px/30px var(--bb-font-sans);
+  --bb-text-h3: 600 20px/26px var(--bb-font-sans);
+  --bb-text-body: 400 14px/20px var(--bb-font-sans);
+  --bb-text-label: 500 12px/16px var(--bb-font-mono);
+  --bb-text-data: 400 13px/20px var(--bb-font-mono);
+
+  /* Companions the font shorthand cannot carry:
+   * label step pairs with tracking + uppercase; data step pairs with tabular figures */
+  --bb-tracking-label: 0.08em;
+  --bb-transform-label: uppercase;
+  --bb-numeric-data: tabular-nums;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bb-surface: #0a0a0a;
+    --bb-surface-2: #161616;
+    --bb-ink: #ededed;
+    --bb-ink-muted: #a3a3a3;
+    --bb-ink-faint: #525252;
+    --bb-edge: #262626;
+
+    --bb-blue-50: #172038;
+    --bb-blue-100: #1e2a4a;
+    --bb-blue-200: #2a3a63;
+    --bb-blue-300: #3d5490;
+    --bb-blue-400: #5b7fdd;
+    --bb-blue-500: #7ba0fa;
+    --bb-blue-600: #6a93f9;
+    --bb-blue-700: #8faef7;
+    --bb-blue-800: #a9c3f9;
+    --bb-blue-900: #c3d6fb;
+    --bb-blue-950: #dde8fd;
+
+    --bb-navy-900: #16181d;
+
+    --bb-amber-500: #fbbf24;
+
+    --bb-ok: #4ade80;
+    --bb-warn: #fbbf24;
+    --bb-bad: #f87171;
+  }
+}

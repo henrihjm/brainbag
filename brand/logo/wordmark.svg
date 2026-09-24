@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 552 96" width="552" height="96" role="img" aria-label="brainbag">
+  <!--
+    brainbag wordmark — lowercase, Geist Sans SemiBold
+    The font is carried by reference with a system fallback: surfaces that load
+    Geist render true; elsewhere the fallback sans is acceptable. textLength
+    normalizes the total advance so layout holds across fallback fonts. A
+    path-outlined version is only worth cutting if README rendering proves
+    unfaithful (see brand/README.md).
+  -->
+  <title>brainbag</title>
+  <style>
+    .bb-wordmark { fill: #171717; }
+    @media (prefers-color-scheme: dark) {
+      .bb-wordmark { fill: #ededed; }
+    }
+  </style>
+  <text class="bb-wordmark"
+        x="2" y="70"
+        font-family="'Geist','Geist Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
+        font-size="68" font-weight="600"
+        textLength="548" lengthAdjust="spacingAndGlyphs">brainbag</text>
+</svg>
