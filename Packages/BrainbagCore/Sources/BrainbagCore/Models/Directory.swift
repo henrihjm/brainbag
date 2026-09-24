@@ -31,7 +31,7 @@ public struct DirectoryNode: Equatable, Sendable, Decodable {
 }
 
 /// A note-file row for the list screen: enough to display, sort, and open.
-public struct NoteSummary: Identifiable, Equatable, Sendable {
+public struct NoteSummary: Identifiable, Equatable, Hashable, Sendable {
     public let externalID: String
     public let name: String
     public let title: String
@@ -41,6 +41,26 @@ public struct NoteSummary: Identifiable, Equatable, Sendable {
     public let updatedAt: Date?
 
     public var id: String { externalID }
+
+    /// Memberwise initializer for tests and previews; the directory listing
+    /// is the production path.
+    public init(
+        externalID: String,
+        name: String,
+        title: String,
+        filePath: String? = nil,
+        permalink: String? = nil,
+        noteType: String? = nil,
+        updatedAt: Date? = nil
+    ) {
+        self.externalID = externalID
+        self.name = name
+        self.title = title
+        self.filePath = filePath
+        self.permalink = permalink
+        self.noteType = noteType
+        self.updatedAt = updatedAt
+    }
 }
 
 /// One page of a project's notes, as the list screen sees it.
@@ -50,6 +70,22 @@ public struct NotePage: Equatable, Sendable {
     public let pageSize: Int
     public let total: Int
     public let hasMore: Bool
+
+    /// Memberwise initializer for tests and previews; the directory listing
+    /// mapping is the production path.
+    public init(
+        notes: [NoteSummary],
+        page: Int,
+        pageSize: Int,
+        total: Int,
+        hasMore: Bool
+    ) {
+        self.notes = notes
+        self.page = page
+        self.pageSize = pageSize
+        self.total = total
+        self.hasMore = hasMore
+    }
 }
 
 extension NotePage {
