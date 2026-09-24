@@ -1,0 +1,15 @@
+# dependencies
+/node_modules
+
+# build output
+/dist
+/coverage
+
+# typescript
+*.tsbuildinfo
+
+# env files
+.env*
+
+# misc
+.DS_Store

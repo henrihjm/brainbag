@@ -1,0 +1,86 @@
+# Bot CI for the Slack/Discord bot in bot/ (TypeScript + Vitest).
+# Mirrors the service workflow's gates: lint, typecheck, test.
+# No packaging/build job yet — it lands with the packaging PR.
+
+name: Bot CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # Paths filter instead of service.yml's `branches: [main]` so the
+    # workflow also runs on release-branch child PRs (which touch bot/).
+    paths:
+      - 'bot/**'
+      - '.github/workflows/bot.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (bot)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: bot/.nvmrc
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Prettier check
+        run: npm run format:check
+
+  typecheck:
+    name: Typecheck (bot)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: bot/.nvmrc
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript
+        run: npm run typecheck
+
+  test:
+    name: Test (bot)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: bot/.nvmrc
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Vitest
+        run: npm run test
