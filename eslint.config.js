@@ -6,11 +6,12 @@ import tseslint from 'typescript-eslint'
 import { globalIgnores } from 'eslint/config'
 
 export default tseslint.config([
-  // web/ (Next.js app shell) and server/ (Next.js service) are standalone apps
-  // with their own ESLint setups (their CI workflows run them); linting them
-  // here crashes — root ESLint 10 resolves their react plugins, whose context
-  // API is incompatible.
-  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'web', 'server']),
+  // web/ (Next.js app shell), server/ (Next.js service), and packages/graph
+  // are standalone apps with their own ESLint setups (their CI workflows run
+  // them); linting them here is wrong — for web/ and server/ it even crashes,
+  // root ESLint 10 resolving their react plugins, whose context API is
+  // incompatible.
+  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'web', 'server', 'packages/graph']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
