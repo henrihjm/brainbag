@@ -165,13 +165,16 @@ describe("stdio handshake conformance", () => {
       expect(tools.error).toBeUndefined();
       const listed = (tools.result as { tools: ToolListing[] }).tools;
       // Tolerant of the other workflow tools landing around this PR; strict
-      // about what has landed so far.
+      // about these two and their contract-relevant annotations.
       expect(listed.map((tool) => tool.name)).toEqual(
-        expect.arrayContaining(["forget"]),
+        expect.arrayContaining(["forget", "link"]),
       );
       const forget = listed.find((tool) => tool.name === "forget");
       expect(forget?.annotations?.destructiveHint).toBe(true);
       expect(forget?.annotations?.readOnlyHint).toBe(false);
+      const link = listed.find((tool) => tool.name === "link");
+      expect(link?.annotations?.idempotentHint).toBe(true);
+      expect(link?.annotations?.readOnlyHint).toBe(false);
     } finally {
       await client.close();
     }

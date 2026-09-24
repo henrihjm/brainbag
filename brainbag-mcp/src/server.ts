@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { BrainbagConfig } from "./config.js";
 import { registerForgetTool } from "./tools/forget.js";
+import { registerLinkTool } from "./tools/link.js";
 
 /** Server identity reported during the MCP initialize handshake. */
 export const SERVER_NAME = "brainbag-mcp";
@@ -19,5 +20,6 @@ export function createServer(config: BrainbagConfig): McpServer {
     { capabilities: { tools: {} } },
   );
   registerForgetTool(server, config);
+  registerLinkTool(server, config);
   return server;
 }
