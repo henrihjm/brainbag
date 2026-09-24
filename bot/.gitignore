@@ -11,5 +11,8 @@
 # env files
 .env*
 
+# test scratch dirs (temp stores created under bot/ by vitest)
+/tmp-test-*
+
 # misc
 .DS_Store
