@@ -350,3 +350,23 @@ describe("pypiLatest", () => {
     await expect(env.pypiLatest("basic-memory")).resolves.toBeNull();
   });
 });
+
+describe("NodeEnvironment pathIncludesDir", () => {
+  it("reports a directory the configured PATH contains", async () => {
+    const home = await makeFixtureHome();
+    const env = new NodeEnvironment({ home, pathEnv: `${home}/.local/bin:/somewhere-else` });
+    await expect(env.pathIncludesDir(`${home}/.local/bin`)).resolves.toBe(true);
+  });
+
+  it("ignores trailing slashes on either side", async () => {
+    const home = await makeFixtureHome();
+    const env = new NodeEnvironment({ home, pathEnv: "/nonexistent-dir/" });
+    await expect(env.pathIncludesDir("/nonexistent-dir")).resolves.toBe(true);
+  });
+
+  it("does not count the ~/.local/bin fallback as PATH membership", async () => {
+    const home = await makeFixtureHome();
+    const env = new NodeEnvironment({ home, pathEnv: "" });
+    await expect(env.pathIncludesDir(`${home}/.local/bin`)).resolves.toBe(false);
+  });
+});

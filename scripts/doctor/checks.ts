@@ -9,11 +9,14 @@
 // skipped-with-reason stubs — visible in every report, never fake findings.
 
 import { basicMemoryCheck } from "./env/basic-memory.ts";
+import { pathCheck } from "./env/path.ts";
 import { envUvCheck } from "./env/uv.ts";
 import { versionCheck } from "./env/version.ts";
 import { loadAuditMatrix, matrixRow, type AuditMatrixRow } from "./matrix.ts";
 import { mcpCheckDeclarations } from "./mcp/index.ts";
 import { registerCheck, type CheckDeclaration } from "./registry.ts";
+import { diskCheck } from "./sys/disk.ts";
+import { networkCheck } from "./sys/network.ts";
 import type { Check, CheckResult } from "./types.ts";
 import { presentCheck } from "./store/present.ts";
 import { frontmatterCheck } from "./store/frontmatter.ts";
@@ -42,7 +45,9 @@ const implemented = new Map<string, CheckDeclaration>([
   ["env.uv", declaration(envUvCheck)],
   ["env.basic-memory", declaration(basicMemoryCheck)],
   ["env.version", declaration(versionCheck)],
-
+  ["env.path", declaration(pathCheck)],
+  ["sys.disk", declaration(diskCheck)],
+  ["sys.network", declaration(networkCheck)],
 ]);
 
 /** Stand-in for a row whose family wave has not landed: skipped, never fake findings. */

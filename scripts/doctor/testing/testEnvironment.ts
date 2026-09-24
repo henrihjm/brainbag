@@ -31,6 +31,7 @@ export function createTestEnvironment(options: TestEnvironmentOptions): Environm
     platform: options.platform ?? "linux",
     home: options.home,
     which: (name) => inner.which(name),
+    pathIncludesDir: (dir) => inner.pathIncludesDir(dir),
     spawn: (cmd, opts) => inner.spawn(cmd, opts),
     readFile: (path) => inner.readFile(path),
     writeFile: (path, content) => inner.writeFile(path, content),

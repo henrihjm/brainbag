@@ -27,6 +27,7 @@ export function fakeEnv(): Environment {
     diskFree: async () => null,
     probeHttp: async () => "unreachable",
     pypiLatest: async () => null,
+    pathIncludesDir: async () => false,
   };
 }
 

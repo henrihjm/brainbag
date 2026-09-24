@@ -48,6 +48,13 @@ export interface WithHomeOptions {
    * mcp` spawns the baked variant. Overrides a `tools.uvx` placeholder.
    */
   mcpServer?: McpServerVariant;
+  /**
+   * Dirs prepended to the fixture PATH (ahead of the fake bin), tilde-expanded
+   * against the fixture home — PATH-membership fixtures (env.path).
+   */
+  pathDirs?: readonly string[];
+  /** Fakes written into <home>/.local/bin — install.sh's landing zone. */
+  localBinTools?: readonly FakeTool[];
   /** Scripted network/disk answers for the fixture Environment. */
   env?: Omit<TestEnvironmentOptions, "home" | "pathEnv" | "platform">;
 }
@@ -67,6 +74,11 @@ export interface FixtureHome {
 
 /** Directory (inside the fixture home) holding the fake executables. */
 const FAKE_BIN = ".doctor-fake-bin";
+
+/** Expand a leading "~/" against the fixture home (created inside withHome). */
+function expandHome(dir: string, home: string): string {
+  return dir.startsWith("~/") ? join(home, dir.slice(2)) : dir;
+}
 
 export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHome> {
   const platform = options.platform ?? "linux";
@@ -106,6 +118,9 @@ export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHo
     for (const [tool, spec] of Object.entries(options.tools ?? {}) as [FakeTool, FakeToolSpec][]) {
       await writeFakeExecutable(fakeBin, tool, spec);
     }
+    for (const tool of options.localBinTools ?? []) {
+      await writeFakeExecutable(join(home, ".local/bin"), tool, "fake");
+    }
 
     // The scripted fake server replaces any placeholder uvx — mcpServer wins
     // so handshake tests get the variant they asked for.
@@ -118,7 +133,7 @@ export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHo
 
   const env = createTestEnvironment({
     home,
-    pathEnv: fakeBin,
+    pathEnv: [...(options.pathDirs ?? []).map((dir) => expandHome(dir, home)), fakeBin].join(":"),
     platform,
     ...options.env,
   });
