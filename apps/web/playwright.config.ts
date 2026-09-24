@@ -25,5 +25,13 @@ export default defineConfig({
     url: `${baseURL}/login`,
     reuseExistingServer: !isCI,
     timeout: 180_000,
+    // Placeholder email-delivery credentials so the login surface renders the
+    // magic-link method. No real infrastructure is contacted: the send request
+    // itself is stubbed per test (tests/e2e/login.spec.ts).
+    env: {
+      ...process.env,
+      RESEND_API_KEY: process.env.RESEND_API_KEY ?? "e2e-placeholder",
+      EMAIL_FROM: process.env.EMAIL_FROM ?? "noreply@brainbag.dev",
+    },
   },
 });
