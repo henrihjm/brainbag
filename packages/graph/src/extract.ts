@@ -172,31 +172,38 @@ function relationLine(
 
 /** Plain wikilinks on a line: phantom-note claims plus wikilink mentions. */
 function wikilinkLine(line: string, lineNumber: number): LineExtract {
-  const entities: RawEntity[] = []
+  const byId = new Map<string, RawEntity>()
   const mentions: RawMention[] = []
-  const seen = new Set<string>()
   for (const match of line.matchAll(WIKILINK)) {
     const raw = (match[1] ?? '').trim()
     const target = slugify(raw)
-    if (target === '' || seen.has(target)) continue
-    seen.add(target)
+    if (target === '') continue
     const alias = (match[2] ?? '').trim()
-    entities.push({
-      id: target,
-      type: 'note',
-      name: raw,
-      ...(alias === '' ? {} : { aliases: [alias] }),
-      present: false,
-      confidence: 1,
-    })
-    mentions.push({
-      entity: target,
-      line: lineNumber,
-      signal: 'wikilink',
-      confidence: 1,
-    })
+    const existing = byId.get(target)
+    if (existing === undefined) {
+      byId.set(target, {
+        id: target,
+        type: 'note',
+        name: raw,
+        ...(alias === '' ? {} : { aliases: [alias] }),
+        present: false,
+        confidence: 1,
+      })
+      mentions.push({
+        entity: target,
+        line: lineNumber,
+        signal: 'wikilink',
+        confidence: 1,
+      })
+    } else if (alias !== '') {
+      // Same target again on this line — union the display alias so the
+      // link's alias is never dropped by the per-line dedupe.
+      const aliases = new Set(existing.aliases ?? [])
+      aliases.add(alias)
+      existing.aliases = [...aliases]
+    }
   }
-  return { entities, mentions, relations: [] }
+  return { entities: [...byId.values()], mentions, relations: [] }
 }
 
 /**
@@ -212,51 +219,51 @@ function observationLine(
   const category = observation[1] ?? ''
   const text = (observation[2] ?? '').trim()
   const type = SUBJECT_TYPES[category]
-  const entities: RawEntity[] = []
+  const byId = new Map<string, RawEntity>()
+  const dates: RawEntity[] = []
   const mentions: RawMention[] = []
-  const seen = new Set<string>()
 
   for (const match of text.matchAll(WIKILINK)) {
     const raw = (match[1] ?? '').trim()
     const target = slugify(raw)
-    if (target === '' || seen.has(target)) continue
-    seen.add(target)
+    if (target === '') continue
     const alias = (match[2] ?? '').trim()
-    if (type === undefined) {
-      entities.push({
+    const existing = byId.get(target)
+    if (existing === undefined) {
+      const claim: RawEntity = {
         id: target,
-        type: 'note',
+        type: type ?? 'note', // unknown category → mention with no type claim
         name: raw,
         ...(alias === '' ? {} : { aliases: [alias] }),
+        // No convention here says a note file exists — every
+        // observation-sourced claim is a phantom until the identity pass
+        // (real files) marks it present.
         present: false,
         confidence: 1,
-      })
-    } else {
-      entities.push({
-        id: target,
-        type,
-        name: raw,
-        ...(alias === '' ? {} : { aliases: [alias] }),
-        present: true,
+      }
+      byId.set(target, claim)
+      mentions.push({
+        entity: target,
+        line: lineNumber,
+        signal: 'observation',
         confidence: 1,
       })
+    } else if (alias !== '') {
+      const aliases = new Set(existing.aliases ?? [])
+      aliases.add(alias)
+      existing.aliases = [...aliases]
     }
-    mentions.push({
-      entity: target,
-      line: lineNumber,
-      signal: 'observation',
-      confidence: 1,
-    })
   }
 
   // Dates scan the line with wikilink spans removed, so a date inside a
   // link is never double-extracted.
+  const dateSeen = new Set<string>()
   for (const match of text.replace(WIKILINK, ' ').matchAll(ISO_DATE)) {
     const date = match[0]
-    if (!isPlausibleDate(date) || seen.has(date)) continue
-    seen.add(date)
+    if (!isPlausibleDate(date) || dateSeen.has(date)) continue
+    dateSeen.add(date)
     const backed = type === 'date'
-    entities.push({
+    dates.push({
       id: date,
       type: 'date',
       name: date,
@@ -270,7 +277,7 @@ function observationLine(
       confidence: backed ? 1 : DATE_PATTERN_CONFIDENCE,
     })
   }
-  return { entities, mentions, relations: [] }
+  return { entities: [...byId.values(), ...dates], mentions, relations: [] }
 }
 
 /**
@@ -296,7 +303,14 @@ function frontmatterExtract(
   const type = typeField === undefined ? undefined : SUBJECT_TYPES[typeField.value.trim().toLowerCase()]
 
   if (typeField !== undefined && type !== undefined) {
-    entities.push({ id: permalink, type, name, present: true, confidence: 1 })
+    entities.push({
+      id: permalink,
+      type,
+      name,
+      ...(aliases.length > 0 ? { aliases } : {}),
+      present: true,
+      confidence: 1,
+    })
     mentions.push({
       entity: permalink,
       line: typeField.line,
@@ -360,6 +374,7 @@ function claimKey(entity: RawEntity): string {
     entity.type,
     entity.present === false ? 'absent' : 'present',
     JSON.stringify([...(entity.aliases ?? [])]),
+    String(entity.confidence), // 0.9 pattern and 1.0 backed dates differ
   ].join('|')
 }
 
