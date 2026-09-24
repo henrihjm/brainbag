@@ -9,14 +9,15 @@ import type { CheckDeclaration } from "../registry.ts";
 import type { CheckContext, CheckResult } from "../types.ts";
 import { matrixRow } from "./declarations.ts";
 import { runChatgptEndpointCheck } from "./chatgpt-endpoint.ts";
+import { runCommandCanonicalCheck } from "./command-canonical.ts";
 import { runConfigParseCheck } from "./config-parse.ts";
 import { runInstalledCheck } from "./installed.ts";
 import { runServerRegisteredCheck } from "./server-registered.ts";
 
 /**
  * Declarations for the check functions implemented so far in this family.
- * command-canonical and handshake join in their own commits; their rows stay
- * honest skipped-with-reason stubs until then.
+ * The handshake check joins in its own commit; its rows stay honest
+ * skipped-with-reason stubs until then.
  */
 export function mcpCheckDeclarations(): CheckDeclaration[] {
   const declarations: CheckDeclaration[] = [];
@@ -25,6 +26,7 @@ export function mcpCheckDeclarations(): CheckDeclaration[] {
       declare(client, "installed", (ctx) => runInstalledCheck(client, ctx)),
       declare(client, "config-parse", (ctx) => runConfigParseCheck(client, ctx)),
       declare(client, "server-registered", (ctx) => runServerRegisteredCheck(client, ctx)),
+      declare(client, "command-canonical", (ctx) => runCommandCanonicalCheck(client, ctx)),
     );
   }
   declarations.push(declareChatgpt());
@@ -34,7 +36,7 @@ export function mcpCheckDeclarations(): CheckDeclaration[] {
 /** One per-client row declaration, with the matrix row's severity and fix kind. */
 function declare(
   client: ClientName,
-  check: "installed" | "config-parse" | "server-registered",
+  check: "installed" | "config-parse" | "server-registered" | "command-canonical",
   run: (ctx: CheckContext) => Promise<CheckResult>,
 ): CheckDeclaration {
   const row = matrixRow(`mcp.${client}.${check}`);
