@@ -7,11 +7,11 @@ import { createServer } from "./server.js";
  * then serve MCP over stdio. Nothing but protocol frames ever reaches stdout.
  */
 async function main(): Promise<void> {
-  // Validation is the job here; the resolved paths are consumed by the tools
-  // as they land in follow-up tasks.
-  loadConfig(process.env);
+  // Fail fast on a missing store, naming the fix; the resolved paths are the
+  // contract the tools read and write through.
+  const config = loadConfig(process.env);
 
-  const server = createServer();
+  const server = createServer(config);
   await server.connect(new StdioServerTransport());
   // The stdio transport keeps the process alive while the client is connected.
 }

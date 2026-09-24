@@ -1,26 +1,25 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { BrainbagConfig } from "./config.js";
+import { registerForgetTool } from "./tools/forget.js";
+import { registerLinkTool } from "./tools/link.js";
 
 /** Server identity reported during the MCP initialize handshake. */
 export const SERVER_NAME = "brainbag-mcp";
 export const SERVER_VERSION = "0.1.0";
 
 /**
- * Assemble the brainbag-mcp server.
- *
- * The tool registry is intentionally empty in the scaffold — the six workflow
- * tools (remember, recall, forget, link, timeline, brief) land in follow-up
- * tasks. The low-level Server is deliberate: the high-level McpServer only
- * installs its tools/list handler with the first registered tool, so an empty
- * McpServer answers tools/list with -32601 instead of an empty registry. This
- * must answer { tools: [] }. Migrating to McpServer.registerTool belongs to
- * the first tool PR.
+ * Assemble the brainbag-mcp server over the SDK's high-level McpServer: one
+ * `registerTool` line per workflow tool (schema validation, listing, and
+ * dispatch come from the SDK). The registry holds the tools landed so far,
+ * not the full six yet — remember, recall, timeline, and brief arrive in
+ * their own tasks.
  */
-export function createServer(): Server {
-  const server = new Server(
+export function createServer(config: BrainbagConfig): McpServer {
+  const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { capabilities: { tools: {} } },
   );
-  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: [] }));
+  registerForgetTool(server, config);
+  registerLinkTool(server, config);
   return server;
 }
