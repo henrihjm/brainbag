@@ -92,8 +92,10 @@ through:
    with `project info`.
 4. **Guided Q&A** — three notes seeded per `AGENTS.md` conventions:
    *Who you are* (name, role, focus), *Active projects*, *Preferences* —
-   dropped as plain Markdown files and indexed with one `reindex`, so re-runs
-   update rather than duplicate.
+   dropped as plain Markdown files and indexed with one `reindex`. Re-runs
+   rewrite only the notes you explicitly re-answer (by flag or prompt) and
+   leave the rest untouched — existing content is never regressed to a
+   placeholder, and there are no duplicates.
 5. **Import (optional)** — a folder of `.md` files (copied into the store +
    reindexed), or a ChatGPT / Claude export JSON via `basic-memory import`.
 6. **Recall demo** — the wizard asks your memory *"what is \<name> working
@@ -418,11 +420,12 @@ CI checks three things on every change to the kit:
   2026-09-24); an MCP handshake spot-check (`basic-memory mcp` answers an
   `initialize` request) was run against the same release, 0.23.2.
 - **The headline claim** — the `init-e2e` job installs the kit on a fresh,
-  uncached ubuntu runner, runs `brainbag init --yes` twice (the second run
-  proving idempotence: still exactly three seeded notes), asserts the seeded
-  notes are findable via `tool search-notes`, and asserts the timing summary
-  and headline line print. The 60-second budget is enforced by the wizard's
-  own exit code.
+  uncached ubuntu runner, runs `brainbag init --yes` twice, asserts the
+  seeded notes are findable via `tool search-notes` both times, and asserts
+  the timing summary and headline line print. The second run proves
+  idempotence: still exactly three seeded notes, and the seeded project line
+  preserved — re-runs rewrite only notes you explicitly re-answer. The
+  60-second budget is enforced by the wizard's own exit code.
 
 The real acceptance test is yours: run `./install.sh && brainbag init`, answer
 the questions, and watch the recall demo answer *"what is \<you> working on?"*

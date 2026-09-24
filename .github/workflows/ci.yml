@@ -133,7 +133,9 @@ jobs:
           basic-memory tool search-notes "What is CI Runner working on?" \
             | grep -q "Demo: proving zero to memory"
 
-      - name: Idempotency — second run is safe, no duplicate notes
+      - name: "Idempotency — second run is safe: no duplicates, no data loss"
         run: |
           brainbag init --yes --name "CI Runner"
           [ "$(find "$HOME/basic-memory" -maxdepth 1 -name '*.md' | wc -l)" -eq 3 ]
+          basic-memory tool search-notes "What is CI Runner working on?" \
+            | grep -q "Demo: proving zero to memory"

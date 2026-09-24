@@ -436,11 +436,38 @@ run_seed() {
   done <<< "$PREFERENCES"
   prefs=${prefs%$'\n'}
 
-  seed_note "Who I Am" "$who"
-  seed_note "Active Projects" "$projects"
-  seed_note "Preferences" "$prefs"
-  say "Indexing your notes…"
-  basic-memory reindex >/dev/null
+  # A re-run must never regress a note the user already has: a value only
+  # overwrites an existing note when it was explicitly given (flag, env, or a
+  # typed prompt answer) — defaults (placeholders, $USER, AGENTS.md
+  # conventions) never clobber existing content.
+  local wrote=0
+  if [ -n "${FLAG_NAME:-}" ] || [ -n "${BRAINBAG_NAME:-}" ] \
+    || [ -n "${FLAG_ROLE:-}" ] || [ -n "${BRAINBAG_ROLE:-}" ] \
+    || [ -n "${FLAG_FOCUS:-}" ] || [ -n "${BRAINBAG_FOCUS:-}" ] \
+    || [ ! -f "$STORE/Who I Am.md" ]; then
+    seed_note "Who I Am" "$who"
+    wrote=1
+  else
+    say "kept \"Who I Am\" (pass --name/--role/--focus to change it)"
+  fi
+  if [ -n "${FLAG_PROJECTS:-}" ] || [ -n "${BRAINBAG_PROJECTS:-}" ] \
+    || [ ! -f "$STORE/Active Projects.md" ]; then
+    seed_note "Active Projects" "$projects"
+    wrote=1
+  else
+    say "kept \"Active Projects\" (pass --projects to change it)"
+  fi
+  if [ -n "${FLAG_PREFERENCES:-}" ] || [ -n "${BRAINBAG_PREFERENCES:-}" ] \
+    || [ ! -f "$STORE/Preferences.md" ]; then
+    seed_note "Preferences" "$prefs"
+    wrote=1
+  else
+    say "kept \"Preferences\" (pass --preferences to change it)"
+  fi
+  if [ "$wrote" -eq 1 ]; then
+    say "Indexing your notes…"
+    basic-memory reindex >/dev/null
+  fi
 }
 
 # --- step 5: import ----------------------------------------------------------
@@ -584,31 +611,36 @@ ask_rest() {
     d=""
     read -r -e -p "What's your name? [$NAME]: " d
     NAME=${d:-$NAME}
+    [ -n "$d" ] && FLAG_NAME=$d
   fi
   if [ -z "$FLAG_ROLE" ] && [ -z "${BRAINBAG_ROLE:-}" ]; then
     d=""
     read -r -e -p "Your role? (e.g. Engineering) [$ROLE]: " d
     ROLE=$(trim "${d:-$ROLE}")
+    [ -n "$d" ] && FLAG_ROLE=$ROLE
   fi
   if [ -z "$FLAG_FOCUS" ] && [ -z "${BRAINBAG_FOCUS:-}" ]; then
     d=""
     read -r -e -p "Your current focus? [$FOCUS]: " d
     FOCUS=$(trim "${d:-$FOCUS}")
+    [ -n "$d" ] && FLAG_FOCUS=$FOCUS
   fi
   if [ -z "$FLAG_PROJECTS" ] && [ -z "${BRAINBAG_PROJECTS:-}" ]; then
     printf '%s\n' "Active projects — one per line as 'name: one-liner'; empty line to finish:"
-    local p
+    local p p0=${#PROJECT_LINES[@]}
     while :; do
       read -r -p "    project (empty to finish): " p
       p=$(trim "${p:-}")
       [ -n "$p" ] || break
       PROJECT_LINES+=("$p")
     done
+    [ "${#PROJECT_LINES[@]}" -gt "$p0" ] && FLAG_PROJECTS="typed"
   fi
   if [ -z "$FLAG_PREFERENCES" ] && [ -z "${BRAINBAG_PREFERENCES:-}" ]; then
     d=""
     read -r -e -p "Preferences — how should notes be captured? [$PREFERENCES]: " d
     PREFERENCES=${d:-$PREFERENCES}
+    [ -n "$d" ] && FLAG_PREFERENCES=$PREFERENCES
   fi
   if [ "$NO_IMPORT" -eq 0 ] && [ "$IMPORT_MODE" = "skip" ]; then
     pick_import_widget
