@@ -1,0 +1,237 @@
+// CLI-shell tests: exit codes 0/1/2/3, stdout-pure-JSON discipline, help and
+// startup errors. main() is driven directly with a mocked registry so every
+// exit path is exercised offline (spec D4/D6); one test spawns the real bin
+// shim to prove the tsx registration chain works end to end.
+
+import { execFile } from "node:child_process";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Check, Finding } from "./types.ts";
+
+const execFileAsync = promisify(execFile);
+
+const registryState = vi.hoisted(() => ({ checks: [] as unknown[] }));
+
+vi.mock("./registry.ts", () => ({
+  registerCheck: () => undefined,
+  getChecks: () => registryState.checks,
+  clearChecks: () => {
+    registryState.checks.length = 0;
+  },
+}));
+
+// Import AFTER the mock is registered (vitest hoists vi.mock above imports).
+const { main } = await import("./cli.ts");
+
+interface Captured {
+  stdout: string;
+  stderr: string;
+}
+
+function captureStreams(): { captured: Captured; restore: () => void } {
+  const captured: Captured = { stdout: "", stderr: "" };
+  const origOut = process.stdout.write.bind(process.stdout);
+  const origErr = process.stderr.write.bind(process.stderr);
+  process.stdout.write = ((chunk: string) => {
+    captured.stdout += chunk;
+    return true;
+  }) as typeof process.stdout.write;
+  process.stderr.write = ((chunk: string) => {
+    captured.stderr += chunk;
+    return true;
+  }) as typeof process.stderr.write;
+  return {
+    captured,
+    restore: () => {
+      process.stdout.write = origOut;
+      process.stderr.write = origErr;
+    },
+  };
+}
+
+function finding(checkId: string, severity: Finding["severity"]): Finding {
+  return {
+    checkId,
+    severity,
+    title: `${checkId} title`,
+    explanation: "explained",
+    evidence: { path: "/tmp/x" },
+    fix: { kind: "none", description: "no repair" },
+  };
+}
+
+function check(id: string, severity: Finding["severity"], opts: { crash?: boolean } = {}): Check {
+  return {
+    id,
+    category: "sys",
+    run: async () => {
+      if (opts.crash) throw new Error("check exploded");
+      return { findings: [finding(id, severity)] };
+    },
+  };
+}
+
+afterEach(() => {
+  registryState.checks.length = 0;
+});
+
+describe("main — exit codes", () => {
+  it("0 with zero registered checks (scaffold state)", async () => {
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main([]);
+      expect(code).toBe(0);
+      expect(captured.stdout).toContain("no findings");
+    } finally {
+      restore();
+    }
+  });
+
+  it("2 when only warn findings exist", async () => {
+    registryState.checks.push(check("sys.warnish", "warn"));
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main(["--json"]);
+      expect(code).toBe(2);
+      const report = JSON.parse(captured.stdout) as { summary: { warn: number } };
+      expect(report.summary.warn).toBe(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("2 when only info findings exist", async () => {
+    registryState.checks.push(check("sys.infoish", "info"));
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main([]);
+      expect(code).toBe(2);
+      expect(captured.stdout).toContain("INFO sys.infoish");
+    } finally {
+      restore();
+    }
+  });
+
+  it("1 when an error finding exists", async () => {
+    registryState.checks.push(check("sys.broken", "error"));
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main(["--json"]);
+      expect(code).toBe(1);
+      const report = JSON.parse(captured.stdout) as { summary: { error: number } };
+      expect(report.summary.error).toBe(1);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("main — stdout purity under --json", () => {
+  it("stdout is exactly one JSON object; human summary stays on stderr", async () => {
+    registryState.checks.push(check("sys.warnish", "warn"));
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main(["--json"]);
+      expect(code).toBe(2);
+      const report = JSON.parse(captured.stdout) as {
+        generatedAt: string;
+        platform: { os: string; home: string };
+        summary: { error: number; warn: number; info: number; skipped: number };
+        findings: unknown[];
+        fixesApplied: unknown[];
+      };
+      expect(report.generatedAt).toBeTruthy();
+      expect(report.platform.os).toBe("linux");
+      expect(report.findings).toHaveLength(1);
+      expect(report.fixesApplied).toEqual([]);
+      expect(captured.stderr).toContain("doctor:");
+      expect(captured.stderr).not.toContain("{");
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("main — doctor failures (exit 3)", () => {
+  it("reports a crashed check with a JSON error object and exit 3", async () => {
+    registryState.checks.push(check("sys.crashy", "warn", { crash: true }));
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main(["--json"]);
+      expect(code).toBe(3);
+      const payload = JSON.parse(captured.stdout) as {
+        error: { message: string; crashedChecks: Array<{ checkId: string; message: string }> };
+      };
+      expect(payload.error.crashedChecks).toEqual([
+        { checkId: "sys.crashy", message: "check exploded" },
+      ]);
+    } finally {
+      restore();
+    }
+  });
+
+  it("reports a crashed check in human mode without emitting JSON", async () => {
+    registryState.checks.push(check("sys.crashy", "warn", { crash: true }));
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main([]);
+      expect(code).toBe(3);
+      expect(captured.stdout).toContain("doctor failure");
+      expect(captured.stderr).toContain("crashed");
+      expect(captured.stdout).not.toContain('"error"');
+    } finally {
+      restore();
+    }
+  });
+
+  it("exit 3 on an unknown flag, with a JSON error object under --json", async () => {
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main(["--json", "--bogus"]);
+      expect(code).toBe(3);
+      const payload = JSON.parse(captured.stdout) as { error: { message: string } };
+      expect(payload.error.message).toMatch(/unknown flag/);
+    } finally {
+      restore();
+    }
+  });
+
+  it("exit 3 on an unknown --check id", async () => {
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main(["--check=nope"]);
+      expect(code).toBe(3);
+      expect(captured.stdout).toBe("");
+      expect(captured.stderr).toMatch(/unknown check id/);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("main — help", () => {
+  it("prints usage to stdout and exits 0", async () => {
+    const { captured, restore } = captureStreams();
+    try {
+      const code = await main(["--help"]);
+      expect(code).toBe(0);
+      expect(captured.stdout).toContain("Usage: doctor");
+      expect(captured.stderr).toBe("");
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("bin shim — real process spawn", () => {
+  it("runs under plain node and exits 0 on a healthy run", async () => {
+    // The registry is empty here (the mock applies only in-process), so the
+    // spawned CLI exits 0 with the scaffold's honest "no findings" report.
+    const binDir = dirname(fileURLToPath(import.meta.url));
+    const result = await execFileAsync(process.execPath, ["bin.mjs"], { cwd: binDir });
+    expect(result.stdout).toContain("no findings");
+    expect(result.stderr).toBe("");
+  }, 30_000);
+});

@@ -1,0 +1,172 @@
+// Report renderers, both pure: one human report grouped by category, one JSON
+// object matching the spec's documented shape. With --json the CLI writes ONLY
+// the JSON object to stdout — all human output moves to stderr (spec D6).
+
+import type { CheckCategory, EvidenceValue, Finding } from "./types.ts";
+import type { CheckCrash, DoctorRunOutcome } from "./runner.ts";
+
+const CATEGORY_ORDER: readonly CheckCategory[] = ["mcp", "store", "env", "sys"];
+
+const SEVERITY_MARKS: Record<string, string> = { error: "✖", warn: "▲", info: "·" };
+
+function categoryOf(checkId: string): string {
+  return checkId.slice(0, Math.max(0, checkId.indexOf(".")));
+}
+
+export interface ReportMeta {
+  platformOs: string;
+  home: string;
+  now?: Date;
+}
+
+// ---------------------------------------------------------------------------
+// JSON — the contract scriptable consumers read (spec: "JSON output for scripting")
+// ---------------------------------------------------------------------------
+
+export interface JsonReport {
+  generatedAt: string;
+  platform: { os: string; home: string };
+  summary: { error: number; warn: number; info: number; skipped: number };
+  findings: Array<{
+    checkId: string;
+    severity: string;
+    title: string;
+    explanation: string;
+    evidence: Record<string, EvidenceValue>;
+    fix: {
+      kind: string;
+      description: string;
+      command?: string[];
+      fileEdit?: unknown;
+      restartHint?: string;
+    };
+  }>;
+  /** Skipped-with-reason rows — "nothing to see here" vs "not checked" (spec: states a run can land in). */
+  skipped: Array<{ checkId: string; reason: string }>;
+  /** Populated by the fix-runner wave; always [] on a read-only run. */
+  fixesApplied: never[];
+}
+
+export function buildJsonReport(outcome: DoctorRunOutcome, meta: ReportMeta): JsonReport {
+  const summary = { error: 0, warn: 0, info: 0, skipped: outcome.skipped.length };
+  for (const finding of outcome.findings) summary[finding.severity] += 1;
+  return {
+    generatedAt: (meta.now ?? new Date()).toISOString(),
+    platform: { os: meta.platformOs, home: meta.home },
+    summary,
+    findings: outcome.findings.map((f) => ({
+      checkId: f.checkId,
+      severity: f.severity,
+      title: f.title,
+      explanation: f.explanation,
+      evidence: f.evidence,
+      fix: f.fix,
+    })),
+    skipped: outcome.skipped,
+    fixesApplied: [],
+  };
+}
+
+export interface JsonError {
+  error: { message: string; crashedChecks?: Array<{ checkId: string; message: string }> };
+}
+
+export function buildJsonError(message: string, crashed: readonly CheckCrash[] = []): JsonError {
+  return {
+    error: crashed.length === 0 ? { message } : { message, crashedChecks: [...crashed] },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Human — grouped by category, findings ordered error → warn → info
+// ---------------------------------------------------------------------------
+
+export function renderHumanReport(outcome: DoctorRunOutcome, meta: ReportMeta): string {
+  const lines: string[] = [];
+  lines.push("doctor — brainbag environment audit");
+  lines.push(`platform: ${meta.platformOs} · home: ${meta.home}`);
+  const counts = { error: 0, warn: 0, info: 0 };
+  for (const f of outcome.findings) counts[f.severity] += 1;
+  lines.push(
+    `summary: ${counts.error} error · ${counts.warn} warn · ${counts.info} info · ` +
+      `${outcome.skipped.length} skipped · ${outcome.crashed.length} crashed`,
+  );
+
+  for (const category of CATEGORY_ORDER) {
+    const categoryFindings = outcome.findings.filter((f) => categoryOf(f.checkId) === category);
+    const categorySkipped = outcome.skipped.filter((s) => categoryOf(s.checkId) === category);
+    if (categoryFindings.length === 0 && categorySkipped.length === 0) continue;
+    lines.push("");
+    lines.push(`${category} — ${categoryFindings.length} finding(s)`);
+    for (const finding of categoryFindings) {
+      lines.push(...renderFinding(finding));
+    }
+    for (const skip of categorySkipped) {
+      lines.push(`  - ${SEVERITY_MARKS.info} ${skip.checkId}: skipped — ${skip.reason}`);
+    }
+  }
+
+  // Checks whose category prefix is unknown still deserve visibility.
+  const known = (id: string) => CATEGORY_ORDER.includes(categoryOf(id) as CheckCategory);
+  const unknownFindings = outcome.findings.filter((f) => !known(f.checkId));
+  const unknownSkipped = outcome.skipped.filter((s) => !known(s.checkId));
+  if (unknownFindings.length > 0 || unknownSkipped.length > 0) {
+    lines.push("");
+    lines.push("other — findings outside known categories");
+    for (const finding of unknownFindings) lines.push(...renderFinding(finding));
+    for (const skip of unknownSkipped) {
+      lines.push(`  - ${SEVERITY_MARKS.info} ${skip.checkId}: skipped — ${skip.reason}`);
+    }
+  }
+
+  if (outcome.crashed.length > 0) {
+    lines.push("");
+    for (const crash of outcome.crashed) {
+      lines.push(`✖ doctor failure — check ${crash.checkId} crashed: ${crash.message}`);
+    }
+    lines.push("  the run degraded (other checks completed); this is a doctor bug, not a finding");
+  }
+
+  if (outcome.findings.length === 0 && outcome.crashed.length === 0) {
+    lines.push("");
+    lines.push("no findings — environment looks healthy");
+    if (outcome.skipped.length === 0) {
+      lines.push("(note: no checks are registered yet — scaffold build)");
+    }
+  }
+
+  return lines.join("\n");
+}
+
+function renderFinding(finding: Finding): string[] {
+  const mark = SEVERITY_MARKS[finding.severity] ?? "·";
+  const lines = [
+    `  - ${mark} ${finding.severity.toUpperCase()} ${finding.checkId}: ${finding.title}`,
+    `      why: ${finding.explanation}`,
+  ];
+  const evidence = Object.entries(finding.evidence);
+  if (evidence.length > 0) {
+    lines.push(`      evidence: ${evidence.map(([k, v]) => `${k}=${String(v)}`).join(", ")}`);
+  }
+  const repair =
+    finding.fix.kind === "auto"
+      ? `auto-fix: ${finding.fix.description}`
+      : finding.fix.kind === "manual"
+        ? `manual repair: ${finding.fix.description}`
+        : "no repair available";
+  lines.push(`      ${repair}`);
+  if (finding.fix.restartHint !== undefined) {
+    lines.push(`      note: ${finding.fix.restartHint}`);
+  }
+  return lines;
+}
+
+/** Human one-liner for stderr under --json (stdout stays pure JSON, spec D6). */
+export function renderStderrSummary(outcome: DoctorRunOutcome): string {
+  const counts = { error: 0, warn: 0, info: 0 };
+  for (const f of outcome.findings) counts[f.severity] += 1;
+  return (
+    `doctor: ${counts.error} error · ${counts.warn} warn · ${counts.info} info · ` +
+    `${outcome.skipped.length} skipped${outcome.crashed.length > 0 ? ` · ${outcome.crashed.length} CRASHED` : ""}`
+  );
+}
