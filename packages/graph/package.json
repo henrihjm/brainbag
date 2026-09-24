@@ -1,0 +1,29 @@
+{
+  "name": "brainbag-graph",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "brainbag knowledge graph engine — entities and relations extracted from the basic-memory Markdown store (read-only) into a disposable SQLite index",
+  "bin": {
+    "brainbag": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^20.0.0",
+    "eslint": "^10.11.0",
+    "globals": "^17.12.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.70.1",
+    "vitest": "^4.1.11"
+  },
+  "packageManager": "pnpm@12.6.0"
+}
