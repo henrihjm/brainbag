@@ -14,7 +14,11 @@ test.beforeAll(() => {
 const SURFACES = ["Browse", "Search", "Graph", "Timeline", "Health", "Capture"] as const;
 
 async function scan(page: Parameters<typeof openDashboard>[0], name: string) {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag21aa"]).analyze();
+  // Full WCAG AA set (2.0 + 2.1): axe 4.13 tags color-contrast under
+  // wcag2aa (2.0) — the 2.1-only tag list silently drops contrast checks.
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
   // rule "incomplete" results are not violations; only violations gate.
   expect(results.violations, `${name}: WCAG 2.1 AA violations`).toEqual([]);
 }

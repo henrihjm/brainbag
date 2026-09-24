@@ -41,7 +41,7 @@ export function HealthPanel({ findings, onOpenNote }: HealthPanelProps) {
         <section key={group.check} aria-labelledby={`health-${group.check}`}>
           <h3 id={`health-${group.check}`} className="text-sm font-semibold text-neutral-900">
             {group.label}{" "}
-            <span className="font-normal text-neutral-400">({group.findings.length})</span>
+            <span className="font-normal text-neutral-500">({group.findings.length})</span>
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
             {group.rule}{" "}
@@ -62,9 +62,9 @@ export function HealthPanel({ findings, onOpenNote }: HealthPanelProps) {
                 <span className="min-w-0 flex-1">
                   {finding.message}
                   {finding.detail && (
-                    <span className="ml-1 text-neutral-400">{finding.detail}</span>
+                    <span className="ml-1 text-neutral-500">{finding.detail}</span>
                   )}
-                  <span className="ml-2 font-mono text-xs text-neutral-400">
+                  <span className="ml-2 font-mono text-xs text-neutral-500">
                     {finding.path}
                   </span>
                 </span>

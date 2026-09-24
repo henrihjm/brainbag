@@ -30,9 +30,11 @@ export default defineConfig({
   },
   expect: {
     toHaveScreenshot: {
-      // Small tolerance for cross-machine antialiasing; any real UI change
-      // (text, layout, color) moves far more than 0.5% of pixels.
-      maxDiffPixelRatio: 0.005,
+      // Tight tolerance: ~460px of a 1280x720 page (0.05%) absorbs cross-machine
+      // antialiasing noise but any real text/layout change (a word of text is
+      // ~1k+ px) trips the gate. Proven: a seeded low-contrast header word
+      // fails this gate.
+      maxDiffPixelRatio: 0.0005,
       animations: "disabled",
       caret: "hide",
     },
