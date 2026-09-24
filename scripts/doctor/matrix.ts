@@ -126,7 +126,7 @@ function parseRow(entry: unknown, index: number, problems: string[]): AuditMatri
 
   let parsedId: string | null = null;
   if (typeof id !== "string" || !ID_PATTERN.test(id)) {
-    problems.push(`${label}: id must be a dotted lowercase id like "mcp.cursor.handshake"`);
+    problems.push(`${label}: id "${JSON.stringify(id ?? null)}" must be a dotted lowercase id like "mcp.cursor.handshake"`);
     rowValid = false;
   } else {
     parsedId = id;
