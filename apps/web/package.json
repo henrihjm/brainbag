@@ -14,6 +14,8 @@
   "dependencies": {
     "better-auth": "^1.7.6",
     "drizzle-orm": "^0.45.3",
+    "marked": "^18.0.14",
+    "minisearch": "^7.2.0",
     "next": "15.5.26",
     "pg": "^8.23.0",
     "react": "19.1.0",
@@ -25,6 +27,7 @@
     "@eslint/eslintrc": "^3",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
@@ -32,6 +35,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.26",
     "fake-indexeddb": "^6.2.5",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.11"
