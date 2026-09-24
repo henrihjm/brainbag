@@ -55,6 +55,19 @@ targets:
         # Unsigned v1: ad-hoc signing so the binary loads on a Mac.
         CODE_SIGN_IDENTITY: "-"
 
+  BrainbagMenubarTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: BrainbagMenubar
+      - package: BrainbagCore
+    settings:
+      base:
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Brainbag.app/Contents/MacOS/Brainbag"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
 schemes:
   BrainbagMenubar:
     build:
@@ -62,3 +75,7 @@ schemes:
         BrainbagMenubar: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - BrainbagMenubarTests

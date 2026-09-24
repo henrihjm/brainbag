@@ -4,10 +4,12 @@ import Sparkle
 @main
 struct MenubarApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var monitor = StoreMonitor()
 
     var body: some Scene {
         MenuBarExtra("Brainbag", systemImage: "brain") {
-            Button("Quit Brainbag") { NSApplication.shared.terminate(nil) }
+            MenuPanelContent()
+                .environmentObject(monitor)
         }
         .menuBarExtraStyle(.window)
     }
