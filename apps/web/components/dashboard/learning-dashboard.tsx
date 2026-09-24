@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { connectorRegistry } from "@/lib/connectors/connector-registry";
 import { aggregateBySource, type Metric } from "@/lib/dashboard/aggregations";
+import { formatMetricTotal } from "@/lib/dashboard/format";
+import { importExportFile } from "@/lib/dashboard/import-flow";
 import type {
   EventRepository,
   TimeWindow,
 } from "@/lib/events/event-repository";
+import { generateDemoEvents } from "@/lib/events/demo-generator";
 import type { LearningEvent } from "@/lib/events/learning-event";
 import { IndexedDbEventRepository } from "@/lib/events/indexeddb-repository";
 
 import { ActivityBreakdownChart } from "./activity-breakdown-chart";
+import { EmptyState } from "./empty-state";
 import { MetricSwitch } from "./metric-switch";
 import { SourceRanking } from "./source-ranking";
 import { WeeklyTrendChart } from "./weekly-trend-chart";
@@ -38,6 +43,13 @@ interface LearningDashboardProps {
   repository?: EventRepository;
 }
 
+interface Notice {
+  tone: "success" | "error";
+  message: string;
+  /** Error notices offer the file picker again — the recovery path. */
+  offerImportPick?: boolean;
+}
+
 /**
  * The "where learning occurs most" page: ranked AI tools, weekly trend,
  * activity-type breakdown — all re-aggregated when the metric flips.
@@ -48,37 +60,118 @@ export function LearningDashboard({ repository }: LearningDashboardProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [metric, setMetric] = useState<Metric>("events");
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [demoPending, setDemoPending] = useState(false);
+  const [importPending, setImportPending] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const store = useMemo(
+    () => repository ?? createDefaultRepository(),
+    [repository],
+  );
+
+  const refresh = useCallback(async (store: EventRepository) => {
+    const loaded = await store.list(ALL_EVENTS);
+    setEvents(loaded);
+    setStatus(loaded.length === 0 ? "empty" : "ready");
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     setStatus("loading");
     setLoadError(null);
 
-    void (async () => {
-      try {
-        const store = repository ?? createDefaultRepository();
-        if (!store) {
-          throw new Error("IndexedDB is not available in this browser.");
-        }
-        const loaded = await store.list(ALL_EVENTS);
-        if (cancelled) return;
-        setEvents(loaded);
-        setStatus(loaded.length === 0 ? "empty" : "ready");
-      } catch (cause) {
-        if (cancelled) return;
-        setStatus("error");
-        setLoadError(
-          cause instanceof Error
-            ? cause.message
-            : "Failed to load your learning library.",
-        );
-      }
-    })();
+    if (!store) {
+      setStatus("error");
+      setLoadError("IndexedDB is not available in this browser.");
+      return;
+    }
+
+    void refresh(store).catch((cause: unknown) => {
+      if (cancelled) return;
+      setStatus("error");
+      setLoadError(
+        cause instanceof Error
+          ? cause.message
+          : "Failed to load your learning library.",
+      );
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [repository, retryCount]);
+  }, [store, retryCount, refresh]);
+
+  const pickImportFile = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleLoadDemoData = useCallback(async () => {
+    if (!store || demoPending) return;
+    setDemoPending(true);
+    setNotice(null);
+    try {
+      const result = await store.save(generateDemoEvents());
+      await refresh(store);
+      setNotice({
+        tone: "success",
+        message: `Loaded ${formatMetricTotal(result.imported, "events")} from the demo generator${
+          result.skipped > 0
+            ? ` (${formatMetricTotal(result.skipped, "events")} already present)`
+            : ""
+        }.`,
+      });
+    } catch (cause) {
+      setNotice({
+        tone: "error",
+        message:
+          cause instanceof Error
+            ? `Could not load demo data: ${cause.message}`
+            : "Could not load demo data.",
+      });
+    } finally {
+      setDemoPending(false);
+    }
+  }, [store, demoPending, refresh]);
+
+  const handleImportFile = useCallback(
+    async (file: File) => {
+      if (!store || importPending) return;
+      setImportPending(true);
+      setNotice(null);
+      try {
+        const text = await file.text();
+        const outcome = await importExportFile({
+          file: { name: file.name, text },
+          registry: connectorRegistry,
+          repository: store,
+        });
+
+        if (outcome.kind === "imported") {
+          await refresh(store);
+          setNotice({
+            tone: "success",
+            message: `Imported ${formatMetricTotal(outcome.imported, "events")} from ${outcome.displayName} (${outcome.skipped} already present).`,
+          });
+        } else if (outcome.kind === "unsupported") {
+          setNotice({
+            tone: "error",
+            offerImportPick: true,
+            message: `Import failed — ${outcome.fileName}: the file's shape didn't match a supported AI-export format. Nothing was written to your library.`,
+          });
+        } else {
+          setNotice({
+            tone: "error",
+            offerImportPick: true,
+            message: `Import failed — ${outcome.fileName}: ${outcome.reason}. Nothing was written to your library.`,
+          });
+        }
+      } finally {
+        setImportPending(false);
+      }
+    },
+    [store, importPending, refresh],
+  );
 
   const shares = useMemo(
     () => aggregateBySource(events, metric),
@@ -100,6 +193,36 @@ export function LearningDashboard({ repository }: LearningDashboardProps) {
           <MetricSwitch metric={metric} onChange={setMetric} />
         ) : null}
       </div>
+
+      {notice ? (
+        <div
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={`mt-6 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm ${
+            notice.tone === "error"
+              ? "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+              : "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+          }`}
+        >
+          <span className="max-w-xl">{notice.message}</span>
+          {notice.offerImportPick ? (
+            <button
+              type="button"
+              onClick={pickImportFile}
+              className="font-medium underline underline-offset-2"
+            >
+              Choose another file
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss"
+            className="ml-auto opacity-60 hover:opacity-100"
+          >
+            ✕
+          </button>
+        </div>
+      ) : null}
 
       <div className="mt-10 space-y-12">
         {status === "loading" ? (
@@ -125,9 +248,11 @@ export function LearningDashboard({ repository }: LearningDashboardProps) {
         ) : null}
 
         {status === "empty" ? (
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            No learning events yet.
-          </p>
+          <EmptyState
+            onLoadDemoData={handleLoadDemoData}
+            onImportPick={pickImportFile}
+            pending={demoPending || importPending}
+          />
         ) : null}
 
         {status === "ready" ? (
@@ -161,6 +286,19 @@ export function LearningDashboard({ repository }: LearningDashboardProps) {
           </>
         ) : null}
       </div>
+
+      {/* Hidden picker: both the empty state and error notices open it. */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void handleImportFile(file);
+        }}
+      />
     </section>
   );
 }
