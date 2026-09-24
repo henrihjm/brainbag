@@ -40,6 +40,22 @@ fn migrate_help_exits_zero() {
 }
 
 #[test]
+fn sync_help_renders_the_full_surface() {
+    brainbag()
+        .args(["sync", "--help"])
+        .assert()
+        .success()
+        .stdout(contains("Usage: brainbag sync"))
+        .stdout(contains("init"))
+        .stdout(contains("join"))
+        .stdout(contains("run"))
+        .stdout(contains("status"))
+        .stdout(contains("doctor"))
+        .stdout(contains("enable"))
+        .stdout(contains("disable"));
+}
+
+#[test]
 fn lint_stub_exits_zero_on_readable_store() {
     let store = empty_store("brainbag-smoke-lint");
     brainbag()

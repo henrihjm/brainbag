@@ -1,13 +1,17 @@
-//! `brainbag` — store-contract tooling for the brainbag Markdown store.
+//! `brainbag` — tooling for the brainbag Markdown store.
 //!
-//! Scaffold: the clap surface and the exit-code contract are wired here; the
-//! conformance engine and the migration registry land in later subtasks (see
-//! the brainbag store format spec v1).
+//! Store-contract commands (lint, migrate) and the git-native sync engine
+//! (`sync`) dispatch here. The clap surface and the exit-code contract are
+//! wired in this crate; the conformance engine and the migration registry
+//! land in later subtasks (see the brainbag store format spec v1), and the
+//! sync engine builds up across its own subtasks (see the git-native sync
+//! engine spec).
 
 mod cli;
 mod engine;
 mod exit;
 mod migrate;
+mod sync;
 
 use std::path::Path;
 
@@ -46,6 +50,7 @@ fn run(cli: Cli) -> ExitCode {
             store_path.as_deref(),
             format_args!("would migrate to version {to} (dry-run: {dry_run}, backup: {backup})"),
         ),
+        Command::Sync { action } => sync::dispatch(action),
     }
 }
 

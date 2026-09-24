@@ -2,7 +2,7 @@
 name = "brainbag"
 version = "0.1.0"
 edition = "2021"
-description = "brainbag store-contract tooling: lint and migrate a basic-memory Markdown store"
+description = "brainbag Markdown store tooling: store-contract lint and migrate, plus the git-native sync engine"
 publish = false
 
 [dependencies]
@@ -10,6 +10,7 @@ clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"
+toml = "0.9"
 
 [dev-dependencies]
 assert_cmd = "2"
