@@ -1,0 +1,97 @@
+# Docs CI: the documentation suite fails closed.
+#
+# Three independent jobs:
+#   verify-snippets — the existing drift guard: configs/ snippets and README
+#     claims must match the live upstream basic-memory README (network needed).
+#   doc-examples — every ```bash exec block in docs/*.md runs against a fixture
+#     store (seeded by the runner itself) with basic-memory pinned at 0.23.2;
+#     paired ```expect assertions must hold.
+#   doc-coverage — the documented surface is diffed against a live-derived
+#     manifest: all MCP tool names from a real tools/list handshake, the
+#     kit-referenced CLI commands, and the in-repo entry points. A new upstream
+#     tool, a removed command, or an undocumented entry point turns this red.
+#
+# Runs alongside ci.yml / app.yml / app-ci.yml / cli.yml / service.yml; nothing
+# here touches application code.
+name: Docs CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-snippets:
+    name: Snippet drift guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify configs/ snippets + README claims against upstream
+        run: python scripts/verify_snippets.py
+
+  doc-examples:
+    name: Executable doc examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        # Same proven runner-safe install the kit's own install.sh performs.
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install pinned basic-memory
+        # --prerelease=allow is load-bearing: basic-memory 0.23 depends on a
+        # FastMCP 4 pre-release (see docs/reference/install.md).
+        run: |
+          uv tool install basic-memory==0.23.2 --prerelease=allow
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run doc examples against the fixture store
+        # The runner redirects HOME into a scratch dir, seeds the fixture
+        # store, disables semantic search/reranker, and fails closed.
+        run: python scripts/run_doc_examples.py docs/
+
+  doc-coverage:
+    name: Docs coverage vs tool manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install pinned basic-memory
+        run: |
+          uv tool install basic-memory==0.23.2 --prerelease=allow
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Diff documented surface against the live manifest
+        # NO_COLOR keeps the pinned CLI's rich help plain (runners export
+        # FORCE_COLOR); the checker also strips ANSI as a backstop.
+        env:
+          NO_COLOR: "1"
+        run: python scripts/check_doc_coverage.py
