@@ -1,14 +1,16 @@
 //! Command-line surface of the `brainbag` binary (clap derive).
 //!
-//! Flags are parsed and validated here; their behavior lands in the engine
-//! and migration modules. The contract is specified in the brainbag store
-//! format spec v1.
+//! Flags are parsed and validated here; their behavior lands in the engine,
+//! migration, and backup/time-travel modules. The lint/migrate contract is
+//! specified in the brainbag store format spec v1; backup/restore/timetravel
+//! follow the Backup & time travel spec.
 
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand, ValueEnum};
 
-/// Store-contract tooling for the brainbag Markdown store: lint and migrate.
+/// brainbag — backup, time travel, and store-contract tooling for a
+/// basic-memory Markdown store.
 #[derive(Debug, Parser)]
 #[command(name = "brainbag", version)]
 pub struct Cli {
@@ -44,6 +46,53 @@ pub enum Command {
         /// Write a `.bak` sibling next to each changed file.
         #[arg(long)]
         backup: bool,
+    },
+    /// Snapshot the store now; apply retention (restic, rsync fallback).
+    Backup {
+        /// Store root override; defaults to every registered project directory.
+        #[arg(long, value_name = "STORE_PATH")]
+        store: Option<PathBuf>,
+        /// Number of daily snapshots to retain.
+        #[arg(long, default_value_t = 7)]
+        keep_daily: u32,
+        /// Number of weekly snapshots to retain.
+        #[arg(long, default_value_t = 5)]
+        keep_weekly: u32,
+        /// Number of monthly snapshots to retain.
+        #[arg(long, default_value_t = 12)]
+        keep_monthly: u32,
+        /// Skip the retention prune pass after the snapshot.
+        #[arg(long)]
+        no_prune: bool,
+        /// Print errors only (for cron).
+        #[arg(long)]
+        quiet: bool,
+    },
+    /// Materialize a snapshot (default: latest) into a fresh temp dir.
+    Restore {
+        /// Snapshot id or name; defaults to the latest snapshot.
+        #[arg(value_name = "SNAPSHOT")]
+        snapshot: Option<String>,
+        /// Destination directory; defaults to a fresh temp dir.
+        #[arg(long, value_name = "DIR")]
+        target: Option<PathBuf>,
+        /// Allow restoring over the live store.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Answer: what did I know about <query> as of <date>?
+    Timetravel {
+        /// Recall question; may embed a date phrase such as "in March".
+        query: String,
+        /// Explicit date expression; overrides any date phrase in the query.
+        #[arg(long = "as", value_name = "DATE_EXPR")]
+        as_of: Option<String>,
+        /// Emit machine-readable JSON.
+        #[arg(long)]
+        json: bool,
+        /// Maximum number of hits to report.
+        #[arg(long, default_value_t = 10)]
+        limit: u32,
     },
 }
 

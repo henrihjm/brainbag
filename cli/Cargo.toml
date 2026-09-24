@@ -2,7 +2,7 @@
 name = "brainbag"
 version = "0.1.0"
 edition = "2021"
-description = "brainbag store-contract tooling: lint and migrate a basic-memory Markdown store"
+description = "brainbag CLI: backup, time travel, and store-contract tooling for a basic-memory Markdown store"
 publish = false
 
 [dependencies]

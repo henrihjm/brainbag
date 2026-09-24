@@ -1,0 +1,44 @@
+# Backup & Time Travel CI — fmt, clippy, and tests for the Rust brainbag
+# crate (cli/) on every change. This workflow is the backup & time-travel
+# project's slice of CI; it is named backup-time-travel-ci.yml so it cannot
+# collide with the store-format epic's planned CI wiring. Additive by design;
+# the existing workflows are untouched.
+name: Backup & Time Travel CI
+
+on:
+  push:
+    branches: [main, "release/**"]
+    paths: ["cli/**", ".github/workflows/backup-time-travel-ci.yml"]
+  pull_request:
+    paths: ["cli/**", ".github/workflows/backup-time-travel-ci.yml"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Brainbag crate · fmt · clippy · test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cli
+
+      - name: cargo fmt
+        run: cargo fmt --check
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: cargo test
+        run: cargo test
