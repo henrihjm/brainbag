@@ -5,28 +5,6 @@ import Foundation
 /// Convention from AGENTS.md: the first line is the title, basic-memory
 /// derives a kebab-case permalink from it, and one topic belongs in one note.
 public enum QuickCapture {
-    /// A capture ready to be written to the store.
-    ///
-    /// `slug` is the kebab-case base slug — `NoteWriter` resolves collisions
-    /// at write time by appending `-2`, `-3`, … to the file name, because only
-    /// the writer sees what already exists on disk.
-    public struct CapturedNote: Equatable, Sendable {
-        /// Human title (first line, or the timestamped fallback).
-        public let title: String
-
-        /// Kebab-case base slug for the file name.
-        public let slug: String
-
-        /// Full Markdown file contents.
-        public let markdown: String
-
-        public init(title: String, slug: String, markdown: String) {
-            self.title = title
-            self.slug = slug
-            self.markdown = markdown
-        }
-    }
-
     /// Footer line appended to every capture, marking the entry point.
     static let captureFooter = "*captured by brainbag menubar*"
 
