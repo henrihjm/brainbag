@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# PT — portable knowledge layer installer.
+# brainbag — portable knowledge layer installer.
 #
 # Sets up the basic-memory knowledge store (plain Markdown in ~/basic-memory),
 # wires it into Claude Code over MCP, and prints copy-paste pointers for the

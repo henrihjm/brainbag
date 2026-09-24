@@ -32,7 +32,7 @@ export function NoVault({ status, onPick }: NoVaultProps) {
   return (
     <main className="no-vault" aria-label="Choose a vault">
       <div className="no-vault-card">
-        <h1>PT</h1>
+        <h1>brainbag</h1>
         <p className="tagline">Your knowledge layer, on this Mac.</p>
         {status.vaultPath !== null && !status.exists && (
           <p className="vault-missing" role="alert">

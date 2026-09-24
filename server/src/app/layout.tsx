@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'PT',
+  title: 'brainbag',
   description: 'A hosted, multi-user knowledge layer',
 };
 

@@ -1,4 +1,4 @@
-// The contract between the UI and the vault core (PT spec, art_rI2MexI2).
+// The contract between the UI and the vault core (brainbag spec, art_rI2MexI2).
 // Every UI feature reduces to one of these types; the core (Rust) and both
 // adapter backends speak exactly this shape.
 

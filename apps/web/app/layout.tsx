@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "PT",
-    template: "%s · PT",
+    default: "brainbag",
+    template: "%s · brainbag",
   },
   description: "A model context memory layer.",
 };
