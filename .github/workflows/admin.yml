@@ -25,6 +25,8 @@ jobs:
 
       # Version comes from apps/admin/package.json "packageManager".
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/admin/package.json
 
       - uses: actions/setup-node@v4
         with:
