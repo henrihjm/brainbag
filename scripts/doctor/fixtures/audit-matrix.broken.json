@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "checks": [
+    { "id": "mcp.claude-code.installed", "category": "mcp", "client": "claude-code", "title": "", "severity": "info", "fixKind": "none" },
+    { "id": "mcp.claude-code.config-parse", "category": "mcp", "client": "claude-code", "title": "Config file missing or unparseable", "severity": "fatal", "fixKind": "manual" },
+    { "id": "mcp.claude-code.server-registered", "category": "mcp", "client": "claude-code", "title": "No basic-memory server entry", "severity": "error", "fixKind": "auto", "canonicalCommand": "uvx basic-memory mcp" },
+    { "id": "mcp.claude-code.command-canonical", "category": "mcp", "client": "claude-code", "title": "Server command drifted from canonical", "severity": "warn", "fixKind": "sometimes" },
+    { "id": "mcp.claude-code.handshake", "category": "store", "client": "claude-code", "title": "MCP handshake failed", "severity": "error", "fixKind": "manual" },
+    { "id": "store.present", "category": "store", "title": "Store missing or unreadable", "severity": "error", "fixKind": "auto" },
+    { "id": "store.frontmatter", "category": "store", "title": "Note missing front matter or title", "severity": "warn", "fixkind": "auto" },
+    { "id": "store.links", "category": "store", "title": "Broken wikilink", "severity": "warn", "fixKind": "auto" },
+    { "id": "store.links", "category": "store", "title": "Broken wikilink", "severity": "warn", "fixKind": "auto" },
+    { "id": "store.orphans", "category": "store", "title": "Orphaned note", "severity": "info", "fixKind": "none" },
+    { "id": "env.uv", "category": "tools", "title": "uv not found", "severity": "error", "fixKind": "auto" },
+    { "id": "env.basic-memory", "category": "env", "title": "basic-memory not installed", "severity": "error", "fixKind": "auto", "client": "basic-memory" },
+    { "id": "sysdisk", "category": "sys", "title": "Low disk space", "severity": "warn", "fixKind": "none" }
+  ]
+}

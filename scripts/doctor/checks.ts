@@ -1,0 +1,39 @@
+// THE registration point (spec: "one registration point"). Wires every
+// audit-matrix row into the registry, so the CLI's surface matches the
+// fixture from the moment this module is imported.
+//
+// Check families (mcp/, store/, env/, sys/) land in later Doctor v2 waves:
+// each adds its real check to the `implemented` map below, keyed by row id.
+// A key outside the matrix fails registration, so the fixture stays the
+// mirror. Rows without an implementation register as honest
+// skipped-with-reason stubs — visible in every report, never fake findings.
+
+import { loadAuditMatrix, type AuditMatrixRow } from "./matrix.ts";
+import { registerCheck, type CheckDeclaration } from "./registry.ts";
+import type { CheckResult } from "./types.ts";
+
+/** Real checks by matrix row id; family waves replace stubs here. */
+const implemented = new Map<string, CheckDeclaration>();
+
+/** Stand-in for a row whose family wave has not landed: skipped, never fake findings. */
+function notImplemented(row: AuditMatrixRow): CheckDeclaration {
+  return {
+    id: row.id,
+    category: row.category,
+    severity: row.severity,
+    fixKind: row.fixKind,
+    run: async (): Promise<CheckResult> => ({
+      findings: [],
+      skipped: { reason: "not yet implemented — Doctor v2 wave pending" },
+    }),
+  };
+}
+
+/** Register every matrix row: the real check where implemented, a stub otherwise. */
+export function registerDoctorChecks(matrix = loadAuditMatrix()): void {
+  for (const row of matrix.checks) {
+    registerCheck(implemented.get(row.id) ?? notImplemented(row));
+  }
+}
+
+registerDoctorChecks();

@@ -3,6 +3,7 @@
 // Output discipline (spec D6): with --json, stdout carries exactly one JSON
 // object and nothing else; all human output goes to stderr.
 
+import "./checks.ts"; // side-effect: registers every audit-matrix row (spec D3)
 import { parseDoctorArgs, usageText } from "./args.ts";
 import { NodeEnvironment } from "./environment/node.ts";
 import { buildJsonError, buildJsonReport, renderHumanReport, renderStderrSummary } from "./report.ts";
