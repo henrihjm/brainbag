@@ -12,9 +12,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@react-sigma/core": "^5.0.6",
+    "graphology": "^0.26.0",
+    "graphology-layout": "^0.6.1",
+    "graphology-layout-forceatlas2": "^0.10.1",
     "next": "16.3.6",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "sigma": "^3.0.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
