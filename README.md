@@ -19,8 +19,9 @@ can read, edit, and grep.
 
 | File | Purpose |
 |---|---|
-| `install.sh` | Idempotent installer: uv, basic-memory, Claude Code wiring |
+| `install.sh` | Idempotent bootstrap: uv, pinned basic-memory, the brainbag binary, Claude Code wiring |
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
+| `cmd/` + `internal/` | The brainbag CLI (Go) — the upgrade & version manager: `upgrade`, `rollback`, `changelog`, `channel`, `smoke` |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
 | `README.md` | This manual |
 | `src-tauri/` + `src/` | Desktop app scaffold (Tauri 2: React/TypeScript UI in `src/`, Rust shell in `src-tauri/`) |
@@ -40,20 +41,26 @@ cd brainbag
 ./install.sh
 ```
 
-The installer runs five idempotent steps — every one checks before acting, so
+The installer runs six idempotent steps — every one checks before acting, so
 re-running is safe:
 
 1. **uv** — found on PATH, or installed via the official
    [astral.sh/uv](https://docs.astral.sh/uv/) script.
-2. **basic-memory** — `uv tool install basic-memory --prerelease=allow`
-   (skipped if already installed). Binaries land in `~/.local/bin` — make sure
+2. **basic-memory** — pinned at the tested release:
+   `uv tool install basic-memory==0.23.2 --prerelease=allow` (skipped if
+   already installed — from the first upgrade on, versions are owned by
+   brainbag, not the installer). Binaries land in `~/.local/bin` — make sure
    that directory is on your PATH (re-open your shell if unsure).
-3. **Claude Code** — wires the MCP server automatically via
-   `claude mcp add basic-memory -- uvx --prerelease=allow basic-memory mcp`
+3. **brainbag** — fetches the latest release tarball from GitHub Releases,
+   verifies its sha256 against the release's `checksums.txt`, and installs it
+   to `~/.local/bin`. Skipped gracefully when no release exists yet (bootstrap
+   can precede the first tag) or when brainbag is already installed.
+4. **Claude Code** — wires the MCP server automatically via
+   `claude mcp add basic-memory -- uvx --from basic-memory==0.23.2 --prerelease=allow basic-memory mcp`
    when the `claude` CLI is present; otherwise prints that exact command for
    you to paste later.
-4. **Remaining clients** — prints pointers to `configs/`.
-5. **Seed note** — suggests creating `~/basic-memory/about-me.md` so your
+5. **Remaining clients** — prints pointers to `configs/`.
+6. **Seed note** — suggests creating `~/basic-memory/about-me.md` so your
    tools have something to recall.
 
 Then paste the remaining client configs from `configs/` — each file states
@@ -98,6 +105,33 @@ The real `~/basic-memory` is never touched by default: the destination is
 `~/basic-memory-demo`, and only an explicit `--dest` redirects it (a
 non-empty target still demands `--force`). The installer installs the
 launcher and its corpus, so `brainbag demo` works right after `./install.sh`.
+
+## Upgrading
+
+`install.sh` bootstraps; from the first run on, **brainbag owns versions** —
+of its own binary and of the pinned basic-memory every client executes:
+
+| Command | What it does |
+|---|---|
+| `brainbag upgrade` | Resolve your channel, self-update the binary (sha256-verified against the release's `checksums.txt`), install/override basic-memory via uv, rewrite managed wiring to the pinned launch line, run the smoke test, then commit state. Flags: `--channel stable\|edge`, `--basic-memory <version>` (override the pin), `--dry-run` (print the plan, touch nothing), `--skip-smoke-test`. |
+| `brainbag rollback` | Restore the previous versions recorded in state — both artifacts by default; scope with `--brainbag-only` / `--basic-memory-only`. |
+| `brainbag changelog` | Print the newest release notes for your channel from GitHub (`--limit N`, default 5). |
+| `brainbag channel [stable\|edge]` | Show or persist the channel preference. |
+| `brainbag smoke` | Run the post-upgrade check on demand — an MCP handshake plus a recall test against the pinned server. |
+| `brainbag version` | Print installed brainbag/basic-memory versions, channel, and last upgrade time. |
+
+Channels: **stable** (default) upgrades the binary to the latest
+non-prerelease release and holds basic-memory at the version that release was
+tested against; **edge** also picks up pre-release binaries (tags like
+`v0.3.0-rc.1`) and the newest basic-memory on PyPI.
+
+brainbag rewrites the wiring it manages when the pin moves: it re-registers
+the Claude Code server with the pinned launch line
+(`uvx --from basic-memory==<version> --prerelease=allow basic-memory mcp`)
+and prints paste-ready snippets for the file-based clients — their config
+files are yours, so nothing is edited silently. State lives in
+`~/.config/brainbag/state.json`; rollback reads the previous versions from
+it, so leave it in place.
 
 ## Per-tool integration
 
@@ -316,9 +350,11 @@ CI runs `shellcheck` and `bash -n` over `install.sh` and every script under
 jobs: Raycast (ESLint + Prettier, typecheck, vitest, build) and Alfred (bundle
 build with plistlib validation + the `node --test` contract suite), plus a
 hygiene job that keeps legacy `pt` naming out of manifests and workflows. The
-snippets in `configs/` are kept diffed against the official basic-memory
-README (fetched 2026-09-24); an MCP handshake spot-check (`basic-memory mcp`
-answers an `initialize` request) was run against the same release, 0.23.2.
+snippets in `configs/` are checked by `scripts/verify_snippets.py` against
+the official basic-memory README (fetched 2026-09-24): each template is the
+upstream snippet with brainbag's version pin inserted. An MCP handshake
+spot-check (`basic-memory mcp` answers an `initialize` request) was run
+against the same release, 0.23.2.
 
 The real acceptance test is yours: run `./install.sh` locally, seed a note in
 `~/basic-memory`, open Claude Code, and ask *"what do you know about me?"* —
