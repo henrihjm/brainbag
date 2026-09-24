@@ -1,9 +1,11 @@
 // Scaffold core: the greet command stays so the UI scaffold's IPC contract
 // keeps working. The vault engine lands module by module: the frontmatter
-// engine + CRUD in this PR, search, watcher, and MCP detection in later PRs.
+// engine, CRUD, and full-text search are in; the watcher and MCP detection
+// land in later PRs.
 
 mod commands;
 pub mod frontmatter;
+mod search;
 mod vault;
 
 use vault::Vault;
@@ -23,6 +25,7 @@ pub fn run() {
             commands::read_note,
             commands::write_note,
             commands::delete_note,
+            commands::search,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
