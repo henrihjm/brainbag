@@ -64,6 +64,23 @@
       {
         "command": "brainbag.refreshStore",
         "title": "Refresh Store",
+        "category": "Brainbag",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "brainbag.filterStore",
+        "title": "Filter Notes…",
+        "category": "Brainbag",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "brainbag.openStoreSettings",
+        "title": "Open Store Settings",
+        "category": "Brainbag"
+      },
+      {
+        "command": "brainbag.openStoreFolder",
+        "title": "Open Store Folder",
         "category": "Brainbag"
       }
     ],
@@ -73,6 +90,28 @@
           "command": "brainbag.captureSelection",
           "when": "editorHasSelection",
           "group": "9_brainbag"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "brainbag.filterStore",
+          "when": "view == brainbag.store",
+          "group": "navigation@1"
+        },
+        {
+          "command": "brainbag.refreshStore",
+          "when": "view == brainbag.store",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "brainbag.openStoreSettings",
+          "when": "false"
+        },
+        {
+          "command": "brainbag.openStoreFolder",
+          "when": "false"
         }
       ]
     },
