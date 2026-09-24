@@ -23,7 +23,11 @@ can read, edit, and grep.
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
 | `README.md` | This manual |
+| `src-tauri/` + `src/` | Desktop app scaffold (Tauri 2: React/TypeScript UI in `src/`, Rust shell in `src-tauri/`) |
+| `apps/web/` | Web app scaffold (Next.js app shell with auth redirect; CI in `.github/workflows/app-ci.yml`) |
 | `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
+
+> Naming: these docs standardize on **brainbag** — code manifests may still carry the pre-rename `pt` name during the transition.
 
 ## 5-minute setup
 
@@ -54,6 +58,45 @@ re-running is safe:
 Then paste the remaining client configs from `configs/` — each file states
 where it lives on disk. Two minutes total; the store needs no server process,
 each client spawns the MCP server on demand.
+
+## Demo mode
+
+Docs pages, screenshots, and tests deserve a store that looks like months of
+real use — not hand-mocked content that decays and drifts. The brainbag
+launcher seeds one:
+
+```bash
+./bin/brainbag demo               # seeds into ~/basic-memory-demo
+./bin/brainbag demo --dest DIR    # explicit destination
+./bin/brainbag demo --force       # replace a non-empty destination
+```
+
+`brainbag version` prints the semver, `brainbag help` the full usage. Exit
+codes are tool-like: 0 seeded, 1 usage error, 2 refused (non-empty
+destination without `--force`).
+
+What you get: 18 plain-Markdown notes for a plausible solo founder — 3
+projects (a software launch, a side iOS app, a house renovation), 4 people,
+6 decisions, 3 weekly digests, plus `about-me` and an index note linking
+every other note. Notes follow the [AGENTS.md](AGENTS.md) conventions:
+kebab-case permalinks, `[[wikilinks]]` that all resolve, categorized
+observations, `relates_to` relations — a small graph that reads like the
+product works.
+
+**Determinism guarantee:** seeding copies static templates from
+`demo/corpus/` verbatim — fixed dates, no clock reads, no randomness — so
+two runs on two machines are byte-identical. `tests/test-demo.sh` enforces
+that in CI, along with the corpus invariants (six required frontmatter
+fields, unique permalinks, no dangling wikilinks).
+
+**Screenshot workflow:** seed fresh (`brainbag demo --force` resets the
+store), point any basic-memory client at the directory, capture, reseed —
+you get the exact same store back every time.
+
+The real `~/basic-memory` is never touched by default: the destination is
+`~/basic-memory-demo`, and only an explicit `--dest` redirects it (a
+non-empty target still demands `--force`). The installer installs the
+launcher and its corpus, so `brainbag demo` works right after `./install.sh`.
 
 ## Per-tool integration
 
@@ -143,6 +186,44 @@ state; each machine's clients read the same files. The optional paid
 [basic-memory cloud](https://basicmemory.com) adds hosted sync and mobile
 access, but nothing in this kit requires it.
 
+## Team spaces
+
+Shared team knowledge lives in a **team space**: a separate git repo, seeded
+from the kit's `space/` scaffold, registered alongside your personal store as
+its own basic-memory project. Notes are the same plain Markdown, but changes
+to the shared branch land only as reviewed pull requests — and write access
+is scoped per topic by GitHub branch protection plus CODEOWNERS. Nothing is
+encrypted, and reads are not gated: what the space adds is governance for the
+shared branch, not secrecy. The full, honest inventory of what this protects
+and what it cannot is in [TRUST-MODEL.md](TRUST-MODEL.md).
+
+**Owner — one-time:**
+
+1. Seed a new GitHub repo from the `space/` folder (its contents become the
+   repo root) and edit `space/.github/CODEOWNERS` to name real topic owners.
+2. Run `space/setup-protection.sh --dry-run`, review the exact changes, then
+   run it for real — it protects `main` (code-owner reviews required, no
+   quiet admin bypass) and sends collaborator invites. Needs `gh` and admin
+   rights.
+3. Teammates accept their invites; the ACL is live from the first merge.
+
+**Teammate — minutes:**
+
+```bash
+scripts/join-space.sh <space-name> <owner/repo>
+```
+
+Idempotent, like the installer: it verifies git/gh/bm/jq, clones the space to
+`~/spaces/<name>` (outside your personal store — a folder inside
+`~/basic-memory` is not a separate project), registers it with
+`bm project add`, and prints per-client wiring. Your personal store stays the
+default project; address the space with the MCP tools' `project` parameter or
+search everywhere with `all_projects`.
+
+**Write path:** change a note in the space clone → commit → push a branch →
+open a PR → the topic owner approves → merge. Never push directly to main —
+protection blocks it, and the etiquette in `AGENTS.md` forbids it for agents.
+
 ## Limitations
 
 - **No vendor-memory migration.** Built-in Claude/ChatGPT memories can't be
@@ -191,7 +272,8 @@ migrations land with the schema PR.
 
 ## Verification
 
-CI runs `shellcheck install.sh` and `bash -n install.sh` on every change. The
+CI runs `shellcheck` and `bash -n` over `install.sh` and every script under
+`scripts/` and `space/` on each change. The
 snippets in `configs/` are kept diffed against the official basic-memory
 README (fetched 2026-09-24); an MCP handshake spot-check (`basic-memory mcp`
 answers an `initialize` request) was run against the same release, 0.23.2.

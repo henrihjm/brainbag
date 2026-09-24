@@ -99,3 +99,40 @@ cat <<'EOF'
 Setup complete. Newly installed commands live in ~/.local/bin — make sure it
 is on your PATH (re-open your shell if unsure).
 EOF
+
+# --- [6/6] Team space (optional) -------------------------------------------------
+# Numbering note: steps above stay "[n/5]" on purpose — this step is appended
+# after the fact, and [1/5]-[5/5] are kept byte-identical so the diff is
+# purely additive. Pointer only: the installer itself stays personal-scoped.
+
+step "[6/6] Team space (optional)"
+cat <<'EOF'
+    Shared knowledge for a team lives in a "space" — a separate git repo with
+    per-topic review gates, registered alongside your personal store as its
+    own basic-memory project. Your personal store stays the default; nothing
+    above touches it.
+
+      Owner (one-time):    seed a repo from space/ in this kit, then run its
+                           setup-protection.sh — see space/README.md
+      Teammate (minutes):  scripts/join-space.sh <space-name> <owner/repo>
+
+    Docs: README.md ("Team spaces") and TRUST-MODEL.md.
+EOF
+
+# --- [7/7] brainbag demo command ---------------------------------------------------
+# Numbering note: like [6/6] above, this step is appended after the fact and the
+# steps before it stay byte-identical so the diff is purely additive.
+
+step "[7/7] brainbag demo command (optional example store)"
+if [ -f bin/brainbag ]; then
+  mkdir -p "$HOME/.local/bin" "$HOME/.local/share/brainbag"
+  install -m 0755 bin/brainbag "$HOME/.local/bin/brainbag"
+  if [ -d demo/corpus ] && [ -n "$(ls demo/corpus 2>/dev/null)" ]; then
+    mkdir -p "$HOME/.local/share/brainbag/corpus"
+    cp -R demo/corpus/. "$HOME/.local/share/brainbag/corpus/"
+  fi
+  say "Installed: brainbag"
+  say "Try it:    brainbag demo   # seeds an example store in ~/basic-memory-demo"
+else
+  say "bin/brainbag not found in this checkout — skipping launcher install"
+fi

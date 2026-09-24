@@ -1,0 +1,57 @@
+name: admin
+
+# Scope: the apps/admin dashboard only. Root (Tauri) checks live in the
+# other workflows and are untouched by this file.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/admin/**"
+      - ".github/workflows/admin.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/admin/**"
+      - ".github/workflows/admin.yml"
+
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v4
+
+      # Version comes from apps/admin/package.json "packageManager".
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/admin/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: apps/admin/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      # next typegen first: LayoutProps and route types are generated,
+      # so a bare tsc on a clean checkout cannot pass without them.
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Apply migrations and seed
+        run: |
+          pnpm prisma migrate deploy
+          pnpm prisma db seed
+
+      - name: Vitest
+        run: pnpm test

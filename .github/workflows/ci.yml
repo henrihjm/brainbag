@@ -1,4 +1,6 @@
-# CI for the PT setup kit: shell hygiene on every change to install.sh.
+# CI for the PT setup kit: shell hygiene on install.sh, the brainbag launcher,
+# and every script under scripts/ and space/, plus the brainbag demo
+# acceptance tests.
 name: CI
 
 on:
@@ -11,16 +13,19 @@ on:
 
 jobs:
   shellcheck:
-    name: shellcheck + bash -n
+    name: shellcheck + bash -n + demo tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Lint shell scripts (shellcheck)
-        run: shellcheck install.sh scripts/*.sh space/*.sh
+        run: shellcheck install.sh bin/brainbag tests/test-demo.sh scripts/*.sh space/*.sh
 
       - name: Syntax-check shell scripts (bash -n)
         run: |
-          for f in install.sh scripts/*.sh space/*.sh; do
+          for f in install.sh bin/brainbag tests/test-demo.sh scripts/*.sh space/*.sh; do
             bash -n "$f"
           done
+
+      - name: Acceptance tests for brainbag demo
+        run: bash tests/test-demo.sh

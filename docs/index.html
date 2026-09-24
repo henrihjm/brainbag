@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>brainbag — portable knowledge layer</title>
+  <meta name="description" content="brainbag keeps your notes as plain Markdown files on your machine and serves them to your AI tools over MCP — one knowledge base for every tool you use." />
+  <style>
+    :root {
+      --bg: #fbfbfa;
+      --panel: #ffffff;
+      --ink: #1f2328;
+      --muted: #57606a;
+      --border: #e5e7eb;
+      --accent: #b45309;
+      --accent-bright: #d97706;
+      --accent-dark: #92400e;
+      --accent-tint: #fbf1e5;
+      --accent-line: #f0dcc0;
+      --code-bg: #f6f8fa;
+      --max: 1040px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap { width: min(100% - 40px, var(--max)); margin-inline: auto; }
+
+    a { color: inherit; }
+    a:focus-visible, pre:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+    .skip {
+      position: absolute; left: -9999px; top: 0;
+      background: var(--ink); color: #fff;
+      padding: 10px 16px; border-radius: 0 0 10px 0;
+      z-index: 20; text-decoration: none;
+    }
+    .skip:focus { left: 0; }
+
+    /* Header */
+    header { background: var(--panel); border-bottom: 1px solid var(--border); }
+    nav { display: flex; align-items: center; gap: 24px; padding: 14px 0; }
+    .brand {
+      display: flex; align-items: center; gap: 9px;
+      font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em;
+      text-decoration: none;
+    }
+    .links { display: flex; gap: 22px; margin-left: auto; }
+    .links a { text-decoration: none; color: var(--muted); font-weight: 500; font-size: 0.95rem; }
+    .links a:hover { color: var(--ink); }
+    .btn {
+      display: inline-block;
+      padding: 10px 18px; border-radius: 999px;
+      background: var(--accent); color: #fff;
+      font-weight: 600; font-size: 0.95rem; text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-dark); }
+
+    /* Hero */
+    .hero {
+      display: grid; grid-template-columns: 1.05fr 0.95fr;
+      gap: 48px; align-items: center;
+      padding: 76px 0 68px;
+    }
+    .eyebrow {
+      color: var(--accent); font-weight: 700;
+      font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase;
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.3rem);
+      line-height: 1.12; letter-spacing: -0.02em;
+      margin: 14px 0 18px;
+    }
+    .hero .lead {
+      font-size: 1.15rem; color: var(--muted);
+      max-width: 34em; margin: 0 0 28px;
+    }
+    .hero-note { font-size: 0.9rem; color: var(--muted); margin: 14px 0 0; }
+    .hero-art { display: flex; justify-content: center; }
+    .hero-art svg { width: 100%; height: auto; }
+    .art-vertical { display: none; max-width: 340px; margin-inline: auto; }
+    .svg-box { fill: var(--panel); stroke: var(--border); stroke-width: 1.5; }
+    .svg-box-core { fill: var(--accent-tint); stroke: var(--accent-bright); stroke-width: 1.5; }
+    .svg-title { font-weight: 600; font-size: 15px; fill: var(--ink); }
+    .svg-title-core { font-weight: 700; font-size: 16px; fill: var(--ink); }
+    .svg-sub { font-size: 12px; fill: var(--muted); }
+    .svg-arrow { stroke: var(--accent-bright); stroke-width: 2; fill: none; }
+    .svg-marker { fill: var(--accent-bright); }
+
+    /* Sections */
+    section { padding: 58px 0; scroll-margin-top: 24px; }
+    .kicker {
+      color: var(--accent); font-weight: 700;
+      font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase;
+      margin: 0;
+    }
+    h2 {
+      font-size: clamp(1.55rem, 3vw, 2.05rem);
+      letter-spacing: -0.015em; line-height: 1.2;
+      margin: 10px 0 14px;
+    }
+    .problem-inner { max-width: 660px; }
+    .problem-inner p { color: var(--muted); font-size: 1.06rem; margin: 0 0 14px; }
+    .punch { color: var(--ink); font-weight: 600; }
+
+    /* Feature cards */
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 26px 24px;
+    }
+    .card .bar {
+      display: block; width: 30px; height: 3px;
+      border-radius: 2px; background: var(--accent-bright);
+      margin-bottom: 14px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.98rem; }
+
+    code {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 1px 6px;
+      font: 0.88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* How it works */
+    .how {
+      display: grid; grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px; align-items: start;
+    }
+    .how > * { min-width: 0; }
+    .step { display: flex; gap: 16px; margin: 0 0 26px; }
+    .step:last-child { margin-bottom: 0; }
+    .step-num {
+      flex: 0 0 32px; height: 32px; margin-top: 2px;
+      border-radius: 50%; border: 2px solid var(--accent);
+      color: var(--accent); font-weight: 700; font-size: 0.95rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step h3 { margin: 2px 0 6px; font-size: 1.08rem; }
+    .step p { margin: 0; color: var(--muted); font-size: 0.98rem; }
+    .code-card {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px;
+    }
+    .code-label {
+      display: block; font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+    }
+    .code-card pre {
+      margin: 12px 0 0; padding: 12px 14px;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      overflow-x: auto;
+      font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .code-card pre code { background: none; border: none; padding: 0; }
+    .code-note { font-size: 0.85rem; color: var(--muted); margin: 12px 0 0; }
+
+    /* CTA band */
+    .cta-band {
+      background: var(--accent-tint); border: 1px solid var(--accent-line);
+      border-radius: 18px; padding: 52px 24px; text-align: center;
+    }
+    .cta-band h2 { margin: 0 0 10px; }
+    .cta-band p { color: var(--muted); margin: 0 0 24px; }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--border); }
+    footer .wrap { padding: 30px 0 40px; color: var(--muted); font-size: 0.9rem; }
+    footer p { margin: 0; }
+
+    @media (max-width: 860px) {
+      nav { flex-wrap: wrap; row-gap: 10px; }
+      .links { order: 3; width: 100%; margin-left: 0; }
+      nav .btn { padding: 8px 14px; font-size: 0.9rem; }
+      .hero { grid-template-columns: 1fr; gap: 36px; padding: 56px 0 48px; }
+      .grid { grid-template-columns: 1fr; }
+      .how { grid-template-columns: 1fr; gap: 36px; }
+      section { padding: 48px 0; }
+      .art-vertical { display: block; }
+      .art-horizontal { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="#">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <rect x="1" y="1" width="20" height="20" rx="6" fill="#b45309"/>
+          <rect x="5.5" y="9.5" width="11" height="8" rx="2" fill="#fff"/>
+          <path d="M8.4 9.5V8.2a2.6 2.6 0 0 1 5.2 0v1.3" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        brainbag
+      </a>
+      <div class="links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How it works</a>
+      </div>
+      <a class="btn" href="#how-it-works">See how it works</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap">
+      <div>
+        <p class="eyebrow">Portable knowledge layer</p>
+        <h1>One knowledge base for every AI tool you use.</h1>
+        <p class="lead">brainbag keeps your notes as plain Markdown files on your machine and serves them to your AI tools over MCP.</p>
+        <a class="btn" href="#how-it-works">See how it works</a>
+        <p class="hero-note">One command sets it up on macOS or Linux.</p>
+      </div>
+      <div class="hero-art">
+        <!-- Desktop: horizontal flow -->
+        <svg class="art-horizontal" viewBox="0 0 520 210" role="img" aria-labelledby="hd-t hd-d">
+          <title id="hd-t">How brainbag connects your files to your AI tools</title>
+          <desc id="hd-d">Flow diagram: your notes as plain Markdown files connect in both directions to brainbag — basic-memory over MCP — which connects in both directions to your AI tools, which read and write the same store.</desc>
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" class="svg-marker"/>
+            </marker>
+          </defs>
+          <rect x="10" y="63" width="140" height="84" rx="12" class="svg-box"/>
+          <text x="80" y="100" text-anchor="middle" class="svg-title">Your notes</text>
+          <text x="80" y="122" text-anchor="middle" class="svg-sub">plain Markdown files</text>
+          <line x1="154" y1="105" x2="186" y2="105" class="svg-arrow" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <rect x="190" y="53" width="140" height="104" rx="14" class="svg-box-core"/>
+          <text x="260" y="92" text-anchor="middle" class="svg-title-core">brainbag</text>
+          <text x="260" y="114" text-anchor="middle" class="svg-sub">basic-memory</text>
+          <text x="260" y="130" text-anchor="middle" class="svg-sub">over MCP</text>
+          <line x1="334" y1="105" x2="366" y2="105" class="svg-arrow" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <rect x="370" y="63" width="140" height="84" rx="12" class="svg-box"/>
+          <text x="440" y="96" text-anchor="middle" class="svg-title">Your AI tools</text>
+          <text x="440" y="117" text-anchor="middle" class="svg-sub">any MCP-speaking</text>
+          <text x="440" y="133" text-anchor="middle" class="svg-sub">client</text>
+        </svg>
+        <!-- Mobile: vertical flow -->
+        <svg class="art-vertical" viewBox="0 0 280 298" role="img" aria-labelledby="hv-t hv-d">
+          <title id="hv-t">How brainbag connects your files to your AI tools</title>
+          <desc id="hv-d">Flow diagram: your notes as plain Markdown files connect in both directions to brainbag — basic-memory over MCP — which connects in both directions to your AI tools, which read and write the same store.</desc>
+          <defs>
+            <marker id="ahv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" class="svg-marker"/>
+            </marker>
+          </defs>
+          <rect x="40" y="8" width="200" height="62" rx="12" class="svg-box"/>
+          <text x="140" y="34" text-anchor="middle" class="svg-title">Your notes</text>
+          <text x="140" y="54" text-anchor="middle" class="svg-sub">plain Markdown files</text>
+          <line x1="140" y1="74" x2="140" y2="106" class="svg-arrow" marker-start="url(#ahv)" marker-end="url(#ahv)"/>
+          <rect x="30" y="110" width="220" height="78" rx="14" class="svg-box-core"/>
+          <text x="140" y="140" text-anchor="middle" class="svg-title-core">brainbag</text>
+          <text x="140" y="160" text-anchor="middle" class="svg-sub">basic-memory over MCP</text>
+          <line x1="140" y1="192" x2="140" y2="224" class="svg-arrow" marker-start="url(#ahv)" marker-end="url(#ahv)"/>
+          <rect x="40" y="228" width="200" height="62" rx="12" class="svg-box"/>
+          <text x="140" y="254" text-anchor="middle" class="svg-title">Your AI tools</text>
+          <text x="140" y="274" text-anchor="middle" class="svg-sub">any MCP-speaking client</text>
+        </svg>
+      </div>
+    </section>
+
+    <section id="problem" class="wrap">
+      <div class="problem-inner">
+        <p class="kicker">The problem</p>
+        <h2>Your notes are trapped</h2>
+        <p>Your context lives inside each tool — Claude's memory, ChatGPT Memory, Cursor's rules — and none of them export to the others.</p>
+        <p class="punch">One tool's memory is another tool's blank slate — what you learn in one place doesn't follow you to the next.</p>
+      </div>
+    </section>
+
+    <section id="features" class="wrap">
+      <p class="kicker">Features</p>
+      <h2>One store, every tool</h2>
+      <div class="grid">
+        <div class="card">
+          <span class="bar" aria-hidden="true"></span>
+          <h3>Local-first</h3>
+          <p>Your notes stay as plain Markdown files in <code>~/basic-memory</code> — a folder you own, there to read, edit, and grep with or without an AI tool.</p>
+        </div>
+        <div class="card">
+          <span class="bar" aria-hidden="true"></span>
+          <h3>Exposed over MCP</h3>
+          <p>One standard interface your AI tools already speak. Semantic recall surfaces the right note even when keywords don't match.</p>
+        </div>
+        <div class="card">
+          <span class="bar" aria-hidden="true"></span>
+          <h3>Portable</h3>
+          <p>One knowledge base shared across your tools, not one per tool — and a new machine is one command away.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="wrap">
+      <p class="kicker">How it works</p>
+      <h2>Up and running in three steps</h2>
+      <div class="how">
+        <div>
+          <div class="step">
+            <span class="step-num" aria-hidden="true">1</span>
+            <div>
+              <h3>Run the installer</h3>
+              <p>One idempotent command installs uv and basic-memory, then wires Claude Code automatically. Re-running is safe.</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num" aria-hidden="true">2</span>
+            <div>
+              <h3>Your notes stay yours</h3>
+              <p>Notes are plain Markdown in <code>~/basic-memory</code>. There is no server to run — each tool spawns the MCP server on demand.</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num" aria-hidden="true">3</span>
+            <div>
+              <h3>Connect your tools</h3>
+              <p>Paste the wiring template for your client — Claude Code, Claude Desktop, ChatGPT, Codex, Cursor, or VS Code. Each file states where it lands on disk.</p>
+            </div>
+          </div>
+        </div>
+        <div class="code-card">
+          <span class="code-label">5-minute setup</span>
+          <pre><code>git clone https://github.com/henrihjm/brainbag.git
+cd brainbag
+./install.sh</code></pre>
+          <p class="code-note">macOS or Linux — Windows is untested.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="get-started" class="wrap">
+      <div class="cta-band">
+        <h2>Ready to give it a look?</h2>
+        <p>Three steps, all local, all yours.</p>
+        <a class="btn" href="#how-it-works">See how it works</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>brainbag — built on basic-memory (AGPL-3.0) · © 2026</p>
+    </div>
+  </footer>
+</body>
+</html>
