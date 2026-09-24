@@ -418,6 +418,65 @@ button:disabled {
   padding: 0 0.2rem;
 }
 
+/* ---- Conflict banner ----------------------------------------------------- */
+
+/*
+ * Shown above the editor header when the selected note changed on disk while
+ * a draft existed. Warm amber — distinct from the red action-error banner —
+ * because the situation is recoverable: the local draft is intact below.
+ */
+.conflict-banner {
+  background: #2e2716;
+  border: 1px solid #6b5423;
+  border-radius: 8px;
+  color: #ecd9a0;
+  margin: 0.75rem 0.75rem 0;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.86rem;
+}
+
+.conflict-title {
+  margin: 0 0 0.5rem;
+}
+
+.conflict-title strong {
+  color: #f6e7bc;
+}
+
+.conflict-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.conflict-actions button {
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.8rem;
+}
+
+/* Keep the local draft (destructive for the external change). */
+.conflict-overwrite {
+  background: #8a6d1f;
+  border: 1px solid #b08d2e;
+  color: #fdf3d7;
+}
+
+.conflict-overwrite:hover {
+  background: #a07f26;
+}
+
+/* Discard the local draft and take the version on disk. */
+.conflict-reload {
+  background: none;
+  border: 1px solid #6b5423;
+  color: #ecd9a0;
+}
+
+.conflict-reload:hover {
+  background: #3a3119;
+}
+
 /* ---- CodeMirror host ---------------------------------------------------- */
 
 .codemirror-host {

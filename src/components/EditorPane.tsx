@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { Note } from '../vault/types'
+import type { Note, VaultChangedEvent } from '../vault/types'
+import { ConflictBanner } from './ConflictBanner'
 import { MarkdownEditor } from './MarkdownEditor'
 import { MarkdownPreview } from './MarkdownPreview'
 
@@ -10,9 +11,15 @@ interface EditorPaneProps {
   saving: boolean
   /** Failure of the last save action, shown until dismissed or superseded. */
   actionError: string | null
+  /** External change to this note while a draft existed; null when none. */
+  conflict: VaultChangedEvent | null
   onChange(body: string): void
   onSave(): void
   onDismissError(): void
+  /** Discard the local draft and load the version now on disk. */
+  onConflictReload(): void
+  /** Keep the local draft and write it over the version on disk. */
+  onConflictOverwrite(): void
 }
 
 /**
@@ -26,9 +33,12 @@ export function EditorPane({
   draftBody,
   saving,
   actionError,
+  conflict,
   onChange,
   onSave,
   onDismissError,
+  onConflictReload,
+  onConflictOverwrite,
 }: EditorPaneProps) {
   const [mode, setMode] = useState<'source' | 'preview'>('source')
 
@@ -44,6 +54,13 @@ export function EditorPane({
 
   return (
     <section className="pane editor" aria-label="Editor">
+      {conflict !== null && (
+        <ConflictBanner
+          event={conflict}
+          onReload={onConflictReload}
+          onOverwrite={onConflictOverwrite}
+        />
+      )}
       <header className="editor-header">
         <div className="editor-title-row">
           <div className="editor-title">

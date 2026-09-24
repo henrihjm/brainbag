@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { EditorPane } from './components/EditorPane'
 import { NoVault } from './components/NoVault'
 import { NotesSidebar } from './components/NotesSidebar'
 import { RightPanel } from './components/RightPanel'
-import type { Note, VaultStatus } from './vault/types'
+import type { Note, VaultChangedEvent, VaultStatus } from './vault/types'
 import { errorMessage } from './errors'
 import { createVaultClient, type VaultClient } from './vault/VaultClient'
 import './App.css'
@@ -17,8 +17,8 @@ interface AppProps {
  * Three-pane shell over the vault: notes sidebar, editor, right panel. Owns
  * the states that carry a decision this milestone — No vault (picker with the
  * basic-memory suggestion), Ready (panes populated), and the editing states:
- * clean (Save disabled), dirty (unsaved marker), and save failures. Conflict
- * handling for external vault writes lands with the watcher wiring.
+ * clean (Save disabled), dirty (unsaved marker), Conflict (external change
+ * while dirty — exactly two outs), and save/reload failures.
  *
  * Loading states are derived, not stored: notes are "loading" while the loaded
  * batch belongs to a different vault path than the current one. State changes
@@ -38,10 +38,24 @@ export default function App({ client = createVaultClient() }: AppProps) {
   const [draftBody, setDraftBody] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  /** External change to the selected note that collided with an unsaved draft. */
+  const [conflict, setConflict] = useState<VaultChangedEvent | null>(null)
 
   const ready = status !== null && status.vaultPath !== null && status.exists
   const vaultKey = ready && status !== null ? status.vaultPath : null
   const notesLoading = vaultKey !== null && notesFor !== vaultKey
+
+  // Latest selection/draft for the vault subscription below — a ref keeps the
+  // subscription alive across keystrokes instead of resubscribing per edit.
+  // Written in an effect, not during render (react-hooks/refs): watch events
+  // arrive asynchronously, after the effect has committed.
+  const editingRef = useRef<{ selected: Note | null; draftBody: string | null }>({
+    selected: null,
+    draftBody: null,
+  })
+  useEffect(() => {
+    editingRef.current = { selected, draftBody }
+  }, [selected, draftBody])
 
   useEffect(() => {
     let cancelled = false
@@ -81,32 +95,92 @@ export default function App({ client = createVaultClient() }: AppProps) {
     }
   }, [client, vaultKey, notesRequestId])
 
+  // Stable: depends only on the client and state setters, so the watcher
+  // effect below can list it without re-subscribing on every render.
+  const reloadNote = useCallback(
+    async (path: string): Promise<void> => {
+      try {
+        const fresh = await client.readNote(path)
+        setSelected(fresh)
+        setDraftBody(null)
+        setConflict(null)
+        setNotesRequestId((id) => id + 1)
+      } catch (cause: unknown) {
+        // The file may have vanished between the event and the read — say so
+        // instead of leaving a silently stale selection.
+        setActionError(`Could not reload ${path}: ${errorMessage(cause)}`)
+      }
+    },
+    [client],
+  )
+
+  // Vault watch events drive the conflict flow: an external change to the
+  // selected note either collides with an unsaved draft (banner) or, when the
+  // editor is clean, auto-reloads the note. Activity attribution belongs to
+  // the later activity-feed PR; this subscription only feeds the editor.
+  useEffect(() => {
+    if (!ready) {
+      return
+    }
+    return client.onVaultChanged((event) => {
+      const { selected: current, draftBody: draft } = editingRef.current
+      if (current === null || event.path !== current.path) {
+        return
+      }
+      if (draft !== null && draft !== current.body) {
+        setConflict(event)
+      } else {
+        void reloadNote(current.path)
+      }
+    })
+  }, [client, ready, reloadNote])
+
   function selectNote(note: Note): void {
     setSelected(note)
     setDraftBody(null)
     setActionError(null)
+    setConflict(null)
   }
 
-  async function handleSave(): Promise<void> {
-    if (selected === null || draftBody === null) return
+  /**
+   * Shared body of Save and the conflict Overwrite path: write the draft
+   * through the core, adopt the saved note, and refresh the list (the H1 may
+   * have changed, which changes the derived title).
+   */
+  async function writeDraft(note: Note, body: string): Promise<void> {
     setSaving(true)
     setActionError(null)
     try {
       // Tags are owned by the frontmatter engine and untouched by the editor
       // in this milestone — pass the loaded note's tags straight through.
-      const saved = await client.writeNote(selected.path, {
-        tags: selected.tags,
-        body: draftBody,
+      const saved = await client.writeNote(note.path, {
+        tags: note.tags,
+        body,
       })
       setSelected(saved)
       setDraftBody(null)
-      // The H1 may have changed, which changes the derived title in the list.
+      setConflict(null)
       setNotesRequestId((id) => id + 1)
     } catch (cause: unknown) {
       setActionError(errorMessage(cause))
     } finally {
       setSaving(false)
     }
+  }
+
+  async function handleSave(): Promise<void> {
+    if (selected === null || draftBody === null) return
+    await writeDraft(selected, draftBody)
+  }
+
+  async function handleConflictReload(): Promise<void> {
+    if (selected === null) return
+    await reloadNote(selected.path)
+  }
+
+  async function handleConflictOverwrite(): Promise<void> {
+    if (selected === null || draftBody === null) return
+    await writeDraft(selected, draftBody)
   }
 
   async function handleCreate(path: string, title: string): Promise<void> {
@@ -124,6 +198,7 @@ export default function App({ client = createVaultClient() }: AppProps) {
     const next = await client.pickVault(path)
     setSelected(null)
     setDraftBody(null)
+    setConflict(null)
     setStatus(next)
   }
 
@@ -168,11 +243,18 @@ export default function App({ client = createVaultClient() }: AppProps) {
         draftBody={draftBody}
         saving={saving}
         actionError={actionError}
+        conflict={conflict}
         onChange={setDraftBody}
         onSave={() => {
           void handleSave()
         }}
         onDismissError={() => setActionError(null)}
+        onConflictReload={() => {
+          void handleConflictReload()
+        }}
+        onConflictOverwrite={() => {
+          void handleConflictOverwrite()
+        }}
       />
       <RightPanel />
     </div>
