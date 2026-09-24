@@ -49,13 +49,18 @@ jobs:
           $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
           scoop --version
 
-      - name: Add this checkout as a Scoop bucket
+      - name: Register the checkout as a Scoop bucket
         shell: pwsh
         run: |
-          scoop bucket add brainbag "$((Get-Location).Path)"
-          if ($LASTEXITCODE -ne 0) { throw 'scoop bucket add failed' }
+          # scoop bucket add rejects plain local paths on current master
+          # (Convert-RepositoryUri only accepts git URLs), so mirror what it
+          # does for a local source: clone the checkout into the buckets dir.
+          # The URL-based bucket add — the real user flow — is the scoop-proof
+          # job's proof, on main, against the published release.
+          git clone "$((Get-Location).Path)" "$env:USERPROFILE\scoop\buckets\brainbag"
+          if ($LASTEXITCODE -ne 0) { throw 'clone into scoop bucketsdir failed' }
           $inBucket = "$env:USERPROFILE\scoop\buckets\brainbag\bucket\setup-kit.json"
-          if (-not (Test-Path $inBucket)) { throw "bucket add did not land setup-kit.json at $inBucket" }
+          if (-not (Test-Path $inBucket)) { throw "bucket registration did not land setup-kit.json at $inBucket" }
 
       - name: Validate manifest structure (the fields checkver/autoupdate consume)
         shell: pwsh
