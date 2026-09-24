@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""Verify configs/ snippets and README claims against the official basic-memory README.
+"""Verify configs/ snippets and README claims.
 
-Fetches the upstream README (raw GitHub), extracts its fenced code blocks, and
-asserts every checked snippet in configs/ appears verbatim among them. Also
-checks a few verbatim claims in README.md against the fetched text.
+Two contracts:
+
+- basic-memory snippets are diffed against the upstream README (fetched from
+  raw GitHub): every checked snippet in configs/ must appear verbatim among
+  upstream's fenced code blocks, plus a few verbatim claims in README.md.
+- brainbag snippets are OURS (upstream does not know this server), so the
+  contract runs the other way: every snippet in configs/brainbag-*.md must
+  appear verbatim in OUR README's wiring section, and every fenced json/toml
+  block in the brainbag templates (and README) must parse.
 
 Exit 0 = all clean; non-zero with a diff report otherwise.
 """
+import json
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -75,11 +83,117 @@ for desc, text, source in CLAIMS:
     elif desc == "reranking env vars" and text not in readme:
         failures.append(f"README.md claim [{desc}]: env-var block missing from local README")
 
+# --- brainbag snippets: self-checked against our own README -----------------
+# Keep in lockstep with configs/brainbag-*.md and the README wiring section.
+BRAINBAG_ENTRY = "<repo>/brainbag-mcp/dist/index.js"
+BOTH_SERVERS_JSON = """{
+  "mcpServers": {
+    "basic-memory": {
+      "command": "uvx",
+      "args": ["--prerelease=allow", "basic-memory", "mcp"]
+    },
+    "brainbag": {
+      "command": "node",
+      "args": ["<repo>/brainbag-mcp/dist/index.js"]
+    }
+  }
+}"""
+VSCODE_JSON = """{
+  "mcp": {
+    "servers": {
+      "basic-memory": {
+        "command": "uvx",
+        "args": ["--prerelease=allow", "basic-memory", "mcp"]
+      },
+      "brainbag": {
+        "command": "node",
+        "args": ["<repo>/brainbag-mcp/dist/index.js"]
+      }
+    }
+  }
+}"""
+CODEX_TOML = """[mcp_servers.basic-memory]
+command = "uvx"
+args = ["--prerelease=allow", "basic-memory", "mcp"]
+
+[mcp_servers.brainbag]
+command = "node"
+args = ["<repo>/brainbag-mcp/dist/index.js"]"""
+CODEX_TOML_APPROVAL = """[mcp_servers.brainbag]
+command = "node"
+args = ["<repo>/brainbag-mcp/dist/index.js"]
+default_tools_approval_mode = "approve"
+"""
+
+BRAINBAG_CHECKS = [
+    ("configs/brainbag-claude-code.md", "claude mcp add command",
+     "claude mcp add brainbag -- node <repo>/brainbag-mcp/dist/index.js"),
+    ("configs/brainbag-claude-desktop.md", "Claude Desktop JSON (both servers)",
+     BOTH_SERVERS_JSON),
+    ("configs/brainbag-cursor.md", "Cursor JSON (both servers)",
+     BOTH_SERVERS_JSON),
+    ("configs/brainbag-vscode.md", "VS Code JSON (both servers)",
+     VSCODE_JSON),
+    ("configs/brainbag-codex.md", "Codex TOML (both servers)",
+     CODEX_TOML),
+    ("configs/brainbag-codex.md", "Codex TOML + approval", CODEX_TOML_APPROVAL),
+]
+
+brainbag_files = sorted((REPO / "configs").glob("brainbag-*.md"))
+if len(brainbag_files) != 5:
+    failures.append(
+        f"expected 5 configs/brainbag-*.md templates, found {len(brainbag_files)}"
+    )
+
+for rel, desc, snippet in BRAINBAG_CHECKS:
+    snippet = snippet.strip()
+    if snippet not in readme:
+        failures.append(f"{rel} [{desc}]: not found verbatim in our README wiring section")
+    local = (REPO / rel).read_text()
+    if snippet not in local:
+        failures.append(f"{rel} [{desc}]: snippet drifted from what is checked in this script")
+
+
+# A snippet that cannot parse cannot be pasted: validate every fenced
+# json/toml block in the brainbag templates and the README. The `<repo>`
+# placeholder sits inside string values, so blocks parse as written.
+def fenced(text: str, lang: str) -> list[str]:
+    return re.findall(rf"```{lang}\n(.*?)```", text, re.S)
+
+
+for path in brainbag_files:
+    rel = str(path.relative_to(REPO))
+    text = path.read_text()
+    if BRAINBAG_ENTRY not in text:
+        failures.append(f"{rel}: run-from-checkout entry path ({BRAINBAG_ENTRY}) missing")
+    for block in fenced(text, "json"):
+        try:
+            json.loads(block)
+        except json.JSONDecodeError as exc:
+            failures.append(f"{rel} [json]: block does not parse ({exc})")
+    for block in fenced(text, "toml"):
+        try:
+            tomllib.loads(block)
+        except tomllib.TOMLDecodeError as exc:
+            failures.append(f"{rel} [toml]: block does not parse ({exc})")
+
+for block in fenced(readme, "json"):
+    try:
+        json.loads(block)
+    except json.JSONDecodeError as exc:
+        failures.append(f"README.md [json]: block does not parse ({exc})")
+for block in fenced(readme, "toml"):
+    try:
+        tomllib.loads(block)
+    except tomllib.TOMLDecodeError as exc:
+        failures.append(f"README.md [toml]: block does not parse ({exc})")
+
 if failures:
     print("SNIPPET VERIFICATION FAILED:")
     for f in failures:
         print(f"  - {f}")
     sys.exit(1)
 
-print(f"OK: {len(CHECKS)} snippets diff clean against the upstream README "
-      f"({len(UPSTREAM_BLOCKS)} code blocks fetched); {len(CLAIMS)} README claims verified.")
+print(f"OK: {len(CHECKS)} upstream snippets diff clean ({len(UPSTREAM_BLOCKS)} code blocks "
+      f"fetched); {len(BRAINBAG_CHECKS)} brainbag snippets self-checked against README "
+      f"(+ json/toml parse checks); {len(CLAIMS)} README claims verified.")

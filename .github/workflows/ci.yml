@@ -1,6 +1,8 @@
 # CI for the brainbag setup kit: shell hygiene on install.sh, the brainbag
 # launcher, and every script under scripts/ and space/, plus the brainbag demo
-# acceptance tests — and the two launcher extensions under extensions/.
+# acceptance tests — and the two launcher extensions under extensions/ — plus
+# config-snippet validation (basic-memory snippets diffed against the upstream
+# README; brainbag snippets self-checked against our README).
 name: CI
 
 on:
@@ -27,6 +29,9 @@ jobs:
 
       - name: Acceptance tests for brainbag demo
         run: bash tests/test-demo.sh
+
+      - name: Verify config snippets (upstream diff + brainbag self-check)
+        run: python3 scripts/verify_snippets.py
 
   raycast:
     name: raycast extension (lint + typecheck + tests + build)
