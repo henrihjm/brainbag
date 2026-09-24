@@ -12,6 +12,11 @@ struct MenubarApp: App {
                 .environmentObject(monitor)
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView()
+                .environmentObject(monitor)
+        }
     }
 }
 
