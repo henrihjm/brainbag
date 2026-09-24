@@ -9,7 +9,8 @@ into the same knowledge layer.
 
 Your personal knowledge base is [basic-memory](https://github.com/basicmachines-co/basic-memory),
 exposed over MCP (server name: `basic-memory`). It lives **outside this repo**,
-at `~/basic-memory`, as plain Markdown. It is not versioned here — do not
+at `~/basic-memory`, as plain Markdown (`%USERPROFILE%\basic-memory` on
+Windows). It is not versioned here — do not
 commit it, and do not try to read repo-relative paths to find it. Notes are
 human-editable: the user can and does edit them directly (Obsidian, any
 editor), and git-syncs the folder across machines.
