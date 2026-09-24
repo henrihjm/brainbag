@@ -9,6 +9,7 @@ const vscode = vi.hoisted(() => ({
   executeCommand: vi.fn(),
   asRelativePath: vi.fn(),
   workspaceName: 'brainbag' as string | undefined,
+  getConfiguration: vi.fn(),
   openTextDocument: vi.fn(),
   showTextDocument: vi.fn(),
   fileUri: vi.fn((p: string) => ({ fsPath: p, path: p })),
@@ -16,6 +17,10 @@ const vscode = vi.hoisted(() => ({
 }));
 
 const getSharedMcpClient = vi.hoisted(() => vi.fn());
+
+const fs = vi.hoisted(() => ({ statSync: vi.fn() }));
+
+vi.mock('node:fs', () => ({ statSync: fs.statSync }));
 
 vi.mock('vscode', () => ({
   window: {
@@ -35,7 +40,7 @@ vi.mock('vscode', () => ({
     },
     asRelativePath: vscode.asRelativePath,
     openTextDocument: vscode.openTextDocument,
-    getConfiguration: () => ({ get: () => undefined }),
+    getConfiguration: vscode.getConfiguration,
   },
   Uri: { file: vscode.fileUri, parse: vscode.parseUri },
 }));
@@ -108,6 +113,10 @@ beforeEach(() => {
   vscode.fileUri.mockClear();
   vscode.parseUri.mockClear();
   vscode.workspaceName = 'brainbag';
+  vscode.getConfiguration.mockReset().mockReturnValue({ get: () => undefined });
+  fs.statSync.mockReset().mockImplementation(() => {
+    throw new Error('ENOENT: mocked store is empty');
+  });
   vscode.activeTextEditor = undefined;
   getSharedMcpClient.mockReset();
 });
@@ -383,5 +392,87 @@ describe('runCapture — degraded states', () => {
 
     expect(vscode.showErrorMessage).toHaveBeenCalledWith(expect.stringContaining('basic-memory error -32601'));
     warn.mockRestore();
+  });
+});
+
+describe('runCapture — Open note path resolution', () => {
+  const RELATIVE_SERVER_PATH = 'engineering/backoffMs.md';
+
+  function captureWithRelativeServerPath(): MockClient {
+    // The real server returns store-relative file paths rooted at ITS project.
+    return fakeClient({
+      writeNote: vi.fn().mockResolvedValue({ permalink: 'main/engineering/backoff-ms', path: RELATIVE_SERVER_PATH }),
+    });
+  }
+
+  it('joins a store-relative note against the configured store when it is there', async () => {
+    vscode.getConfiguration.mockReturnValue({ get: () => '/home/user/work/dogfood-store' });
+    fs.statSync
+      .mockImplementationOnce(() => ({ isFile: () => true }))
+      .mockImplementationOnce(() => ({ isFile: () => false }));
+    const client = captureWithRelativeServerPath();
+    getSharedMcpClient.mockReturnValue(client);
+    vscode.activeTextEditor = fakeEditor();
+    promptAnswers('backoffMs');
+    vscode.showInformationMessage.mockResolvedValue('Open note');
+
+    await runCapture();
+
+    expect(vscode.openTextDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ fsPath: '/home/user/work/dogfood-store/engineering/backoffMs.md' }),
+    );
+    expect(vscode.showErrorMessage).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the default store when the configured store lacks the note', async () => {
+    vscode.getConfiguration.mockReturnValue({ get: () => '/home/user/work/dogfood-store' });
+    fs.statSync
+      .mockImplementationOnce(() => {
+        throw new Error('ENOENT');
+      })
+      .mockImplementationOnce(() => ({ isFile: () => true }));
+    const client = captureWithRelativeServerPath();
+    getSharedMcpClient.mockReturnValue(client);
+    vscode.activeTextEditor = fakeEditor();
+    promptAnswers('backoffMs');
+    vscode.showInformationMessage.mockResolvedValue('Open note');
+
+    await runCapture();
+
+    expect(vscode.openTextDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ fsPath: '/home/user/basic-memory/engineering/backoffMs.md' }),
+    );
+  });
+
+  it('reports a capture-preserving, path-naming error when neither store has the note', async () => {
+    vscode.getConfiguration.mockReturnValue({ get: () => '/home/user/work/dogfood-store' });
+    const client = captureWithRelativeServerPath();
+    getSharedMcpClient.mockReturnValue(client);
+    vscode.activeTextEditor = fakeEditor();
+    promptAnswers('backoffMs');
+    vscode.showInformationMessage.mockResolvedValue('Open note');
+
+    await runCapture();
+
+    expect(vscode.openTextDocument).not.toHaveBeenCalled();
+    const shown = vscode.showErrorMessage.mock.calls[0]?.[0] as string;
+    expect(shown).toMatch(/^Brainbag captured the note, but could not open it: the note is not at \//);
+    expect(shown).toContain('different store than brainbag.storePath');
+    expect(shown).not.toContain('capture failed');
+  });
+
+  it('keeps the canonical default-store join for the default configuration', async () => {
+    fs.statSync.mockImplementationOnce(() => ({ isFile: () => true }));
+    const client = captureWithRelativeServerPath();
+    getSharedMcpClient.mockReturnValue(client);
+    vscode.activeTextEditor = fakeEditor();
+    promptAnswers('backoffMs');
+    vscode.showInformationMessage.mockResolvedValue('Open note');
+
+    await runCapture();
+
+    expect(vscode.openTextDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ fsPath: '/home/user/basic-memory/engineering/backoffMs.md' }),
+    );
   });
 });

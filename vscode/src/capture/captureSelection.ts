@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { statSync } from 'node:fs';
 import * as vscode from 'vscode';
 import { DEFAULT_STORE_PATH, StorePaths } from '../store/storePaths';
 import { UvxMissing } from '../store/mcpClient';
@@ -195,27 +196,56 @@ async function confirmAppend(message: string): Promise<boolean> {
 
 async function offerOpenNote(message: string, notePath: string): Promise<void> {
   const choice = await vscode.window.showInformationMessage(message, 'Open note');
-  if (choice === 'Open note') await openNotePath(notePath);
+  if (choice === 'Open note') {
+    try {
+      await openNotePath(notePath);
+    } catch (err) {
+      // The capture itself succeeded — an open failure must not read as
+      // "capture failed". Name the candidate paths so the note is findable.
+      const reason = err instanceof Error ? err.message : String(err);
+      void vscode.window.showErrorMessage(`Brainbag captured the note, but could not open it: ${reason}`);
+    }
+  }
 }
 
 async function openNotePath(notePath: string): Promise<void> {
-  const document = await vscode.workspace.openTextDocument(noteUri(notePath));
+  const document = await vscode.workspace.openTextDocument(resolveNoteUri(notePath));
   await vscode.window.showTextDocument(document);
 }
 
-/** The server usually returns an absolute path; a store-relative one joins the store root. */
-function noteUri(notePath: string): vscode.Uri {
+/**
+ * The server usually returns an absolute path; a store-relative one is
+ * relative to the SERVER's project root (its own basic-memory config), which
+ * can differ from brainbag.storePath — the extension cannot point the server
+ * elsewhere (the spawn is fixed). Prefer the configured store, fall back to
+ * the default one, and fail naming both candidates.
+ */
+function resolveNoteUri(notePath: string): vscode.Uri {
   if (path.isAbsolute(notePath)) return vscode.Uri.file(notePath);
-  try {
-    const setting = vscode.workspace.getConfiguration('brainbag').get<string>('storePath') ?? DEFAULT_STORE_PATH;
-    const storeRoot = new StorePaths({ settingValue: setting }).resolve();
-    return vscode.Uri.file(path.join(storeRoot, notePath));
-  } catch (err) {
-    // An invalid storePath setting must not hide the note — try the path as
-    // given and let openTextDocument report it readably.
-    console.warn('[brainbag] could not resolve the store path for the note:', err);
-    return vscode.Uri.file(notePath);
-  }
+  const setting = vscode.workspace.getConfiguration('brainbag').get<string>('storePath') ?? DEFAULT_STORE_PATH;
+  const roots = [setting, DEFAULT_STORE_PATH]
+    .map((value) => {
+      try {
+        return new StorePaths({ settingValue: value }).resolve();
+      } catch {
+        return undefined; // an invalid storePath must not hide the note
+      }
+    })
+    .filter((root, index, all): root is string => root !== undefined && all.indexOf(root) === index);
+  const candidates = roots.map((root) => path.join(root, notePath));
+  const existing = candidates.find((candidate) => {
+    try {
+      return statSync(candidate).isFile();
+    } catch {
+      return false;
+    }
+  });
+  if (existing !== undefined) return vscode.Uri.file(existing);
+  throw new Error(
+    candidates.length > 0
+      ? `the note is not at ${candidates.join(' and not at ')} — the MCP server may be writing to a different store than brainbag.storePath`
+      : `"${setting}" is not an absolute brainbag.storePath`,
+  );
 }
 
 // -- error rendering ----------------------------------------------------------
