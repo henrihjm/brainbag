@@ -1,0 +1,104 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/henrihjm/brainbag/tree/main/packages/graph/schema/graph.schema.json",
+  "title": "brainbag graph data model",
+  "description": "Entity-relation graph extracted from the basic-memory Markdown store. The dashboard consumes the `export` shape ({nodes, edges}); MCP tools consume `neighborhood`. Mirrors the TypeScript types in packages/graph/src/model.ts.",
+  "definitions": {
+    "entityType": {
+      "type": "string",
+      "enum": ["person", "project", "tool", "decision", "date", "note"]
+    },
+    "mentionSignal": {
+      "type": "string",
+      "enum": ["wikilink", "observation", "relation", "frontmatter", "date-pattern"]
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "name", "aliases", "confidence", "present"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "$ref": "#/definitions/entityType" },
+        "name": { "type": "string", "minLength": 1 },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "present": { "type": "boolean" }
+      }
+    },
+    "mention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entity", "note", "line", "signal", "confidence"],
+      "properties": {
+        "entity": { "type": "string", "minLength": 1 },
+        "note": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "signal": { "$ref": "#/definitions/mentionSignal" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "predicate", "object", "note", "line", "confidence"],
+      "properties": {
+        "subject": { "type": "string", "minLength": 1 },
+        "predicate": { "type": "string", "minLength": 1 },
+        "object": { "type": "string", "minLength": 1 },
+        "note": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "storeInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "builtAt", "noteCount", "entityCount"],
+      "properties": {
+        "path": { "type": "string" },
+        "builtAt": { "type": ["string", "null"] },
+        "noteCount": { "type": "integer", "minimum": 0 },
+        "entityCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "relatedEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["via", "entity", "confidence", "provenance"],
+      "properties": {
+        "via": { "type": "string", "minLength": 1 },
+        "entity": { "$ref": "#/definitions/entity" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "provenance": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "neighborhood": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entity", "depth", "related", "store"],
+      "properties": {
+        "entity": {
+          "oneOf": [{ "$ref": "#/definitions/entity" }, { "type": "null" }]
+        },
+        "depth": { "type": "integer", "minimum": 1, "maximum": 4 },
+        "related": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/relatedEntry" }
+        },
+        "store": { "$ref": "#/definitions/storeInfo" }
+      }
+    },
+    "export": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/definitions/entity" } },
+        "edges": { "type": "array", "items": { "$ref": "#/definitions/relation" } }
+      }
+    }
+  }
+}
