@@ -3,8 +3,8 @@ import {
   ACTIVITY_TYPES,
   LearningEventSchema,
   learningEventId,
-} from "./learning-event";
-import { generateDemoEvents } from "./demo-generator";
+} from "@/lib/events/learning-event";
+import { generateDemoEvents } from "@/lib/events/demo-generator";
 
 const NOW = "2026-09-24T12:00:00.000Z";
 const DEFAULTS = { now: NOW } as const;

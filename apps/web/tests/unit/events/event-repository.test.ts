@@ -2,12 +2,12 @@
 // file, so the IndexedDB implementation runs against a real engine.
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { EventRepository, TimeWindow } from "./event-repository";
-import { EventValidationError } from "./event-repository";
-import { IndexedDbEventRepository } from "./indexeddb-repository";
-import { InMemoryEventRepository } from "./in-memory-repository";
-import { learningEventId, type LearningEvent } from "./learning-event";
-import { makeLearningEvent } from "./testing";
+import type { EventRepository, TimeWindow } from "@/lib/events/event-repository";
+import { EventValidationError } from "@/lib/events/event-repository";
+import { IndexedDbEventRepository } from "@/lib/events/indexeddb-repository";
+import { InMemoryEventRepository } from "@/lib/events/in-memory-repository";
+import { learningEventId, type LearningEvent } from "@/lib/events/learning-event";
+import { makeLearningEvent } from "@/lib/events/testing";
 
 const WINDOW_BASE_MS = Date.UTC(2026, 8, 24, 10, 0, 0);
 

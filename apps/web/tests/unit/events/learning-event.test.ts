@@ -4,8 +4,8 @@ import {
   ACTIVITY_TYPES,
   LearningEventSchema,
   learningEventId,
-} from "./learning-event";
-import { makeLearningEvent } from "./testing";
+} from "@/lib/events/learning-event";
+import { makeLearningEvent } from "@/lib/events/testing";
 
 describe("LearningEventSchema", () => {
   it("accepts a fully valid event", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { ImportableFile, SourceConnector } from "./source-connector";
-import { UnsupportedImportError } from "./source-connector";
-import { ConnectorRegistry, connectorRegistry } from "./connector-registry";
+import type { ImportableFile, SourceConnector } from "@/lib/connectors/source-connector";
+import { UnsupportedImportError } from "@/lib/connectors/source-connector";
+import { ConnectorRegistry, connectorRegistry } from "@/lib/connectors/connector-registry";
 
 function fakeConnector(
   id: string,
