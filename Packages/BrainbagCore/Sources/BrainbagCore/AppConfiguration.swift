@@ -25,6 +25,3 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
     /// `true` when a credential is present, so the onboarding gate can resolve.
     public var isConfigured: Bool { credential != nil }
 }
-
-// DELIBERATE BREAK for CI-gate verification — reverted in the next commit.
-let intentionalBreak = undefinedSymbol
