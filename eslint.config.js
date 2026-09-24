@@ -6,7 +6,10 @@ import tseslint from 'typescript-eslint'
 import { globalIgnores } from 'eslint/config'
 
 export default tseslint.config([
-  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage']),
+  // web/ is the standalone Next.js app with its own ESLint setup (Web CI runs it);
+  // linting it here crashes — root ESLint 10 resolves web's react plugins, whose
+  // context API is incompatible.
+  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'web']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
