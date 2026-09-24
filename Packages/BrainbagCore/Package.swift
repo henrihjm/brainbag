@@ -14,7 +14,10 @@ let package = Package(
         .target(name: "BrainbagCore"),
         .testTarget(
             name: "BrainbagCoreTests",
-            dependencies: ["BrainbagCore"]
+            dependencies: ["BrainbagCore"],
+            resources: [
+                .copy("Fixtures"),
+            ]
         ),
     ]
 )
