@@ -9,7 +9,7 @@
 //! that case because there is nothing to write back.
 
 use proptest::prelude::*;
-use pt_lib::frontmatter::{self, NoteDoc, NoteWrite};
+use brainbag_lib::frontmatter::{self, NoteDoc, NoteWrite};
 
 /// Printable, single-line YAML value bodies. The identity property holds for
 /// any parseable frontmatter (values are spliced, never reserialized), but
