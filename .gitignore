@@ -11,3 +11,6 @@ src-tauri/gen/schemas/
 .DS_Store
 *.local
 *.log
+
+# Rust build directory for the root workspace
+/target/
