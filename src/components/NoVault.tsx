@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { useState } from 'react'
 import { VaultError, type VaultStatus } from '../vault/types'
 

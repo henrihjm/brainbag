@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { invokeMock, listenMock } = vi.hoisted(() => ({

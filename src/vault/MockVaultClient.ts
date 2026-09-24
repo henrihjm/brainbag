@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { VaultError, type Note, type NoteDoc, type SearchHit, type VaultChangedEvent, type VaultStatus } from './types'
 import type { VaultClient } from './VaultClient'
 

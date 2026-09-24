@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // Scaffold core: the greet command stays so the UI scaffold's IPC contract
 // keeps working. The vault engine lands module by module: the frontmatter
 // engine, CRUD, and full-text search are in; the watcher and MCP detection
