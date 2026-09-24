@@ -1,6 +1,6 @@
-import { promises as fs } from 'node:fs'
-import path from 'node:path'
-import { randomBytes } from 'node:crypto'
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 
 /**
  * Atomic file write: content lands in a temp file in the target's own
@@ -16,20 +16,23 @@ export async function atomicWriteFile(
   content: string,
   rename: typeof fs.rename = fs.rename,
 ): Promise<void> {
-  const directory = path.dirname(targetPath)
-  const tempPath = path.join(directory, `.${path.basename(targetPath)}.${randomBytes(6).toString('hex')}.tmp`)
+  const directory = path.dirname(targetPath);
+  const tempPath = path.join(
+    directory,
+    `.${path.basename(targetPath)}.${randomBytes(6).toString('hex')}.tmp`,
+  );
   try {
-    await fs.writeFile(tempPath, content, 'utf8')
-    await rename(tempPath, targetPath)
+    await fs.writeFile(tempPath, content, 'utf8');
+    await rename(tempPath, targetPath);
   } catch (cause) {
-    await cleanupTemp(tempPath)
-    throw cause
+    await cleanupTemp(tempPath);
+    throw cause;
   }
 }
 
 async function cleanupTemp(tempPath: string): Promise<void> {
   try {
-    await fs.unlink(tempPath)
+    await fs.unlink(tempPath);
   } catch {
     // Nothing to clean (write never landed) or already gone — the original
     // failure below is the one that matters.
