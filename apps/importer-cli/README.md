@@ -32,6 +32,33 @@ brainbag-import undo [<import-id>] [--dry-run]   # defaults to the most recent i
   no-op (non-zero). Empty parent dirs left by deleted notes are pruned
   best-effort (`rmdir` cannot touch non-empty dirs).
 
+## Sources
+
+Importers ship one PR at a time. Shipped so far:
+
+| Source | Input | Behavior |
+| ------ | ----- | -------- |
+| `notion` | Notion "Markdown & CSV" export zip | Id-suffixed names stripped; double-wrapped and `Part-N.zip` archives unwrapped; database CSVs skipped and reported |
+
+### notion
+
+```sh
+brainbag-import import notion ~/Downloads/Export-….zip --dry-run   # preview every write
+brainbag-import import notion ~/Downloads/Export-….zip [--folder Notion]
+```
+
+- Every page `.md` becomes a note; subpage folders become store folders
+  (default: the store root, `--folder` to nest under one folder).
+- Notion's ` <32-hex-id>` suffixes are stripped from file and folder names;
+  same-titled pages in one folder get `(1)`, `(2)`… suffixes.
+- Double-wrapped exports (a UUID-named zip inside the zip) and multi-part
+  `Part-N.zip` exports are unpacked automatically; collisions across parts are
+  deduplicated.
+- Database exports are CSVs — skipped and reported with counts (v1 non-goal).
+- `__MACOSX/` and AppleDouble `._` noise entries are skipped; a page that is
+  not valid UTF-8 fails the import with the offending page named, before any
+  write.
+
 ## Layout
 
 - `src/types.ts` — the `Importer` contract (`plan`/`run`, `ProgressSink`, plan/manifest shapes).
