@@ -1,0 +1,501 @@
+# Golden set — 120 question → expected-permalink pairs over the seeded corpus.
+#
+# Categories and required counts (enforced by tests):
+#   exact-title 20 · paraphrase 25 · buried-factoid 25 · tag-scoped 15
+#   near-duplicate-disambiguation 20 · multi-constraint 15
+#
+# Expected answers are permalinks (stable identifiers), never titles, so
+# renaming a note never breaks the set. Every permalink must resolve in the
+# corpus emitted by `bench corpus --seed 20260924`.
+
+# ------------------------------------------------------------ exact-title (20)
+- id: et-001
+  question: "Which note covers the cast iron seasoning routine?"
+  expected_permalink: "notes/cooking/cast-iron-seasoning"
+  category: exact-title
+- id: et-002
+  question: "Where is the V60 pour-over recipe note?"
+  expected_permalink: "notes/cooking/coffee-v60-recipe"
+  category: exact-title
+- id: et-003
+  question: "Which note has the whetstone knife sharpening instructions?"
+  expected_permalink: "notes/cooking/knife-sharpening-whetstone"
+  category: exact-title
+- id: et-004
+  question: "Which note has the weeknight shoyu ramen recipe?"
+  expected_permalink: "notes/cooking/ramen-shoyu-weeknight"
+  category: exact-title
+- id: et-005
+  question: "Which note is about rowing erg thresholds?"
+  expected_permalink: "notes/fitness/rowing-erg-thresholds"
+  category: exact-title
+- id: et-006
+  question: "Which note covers open water swimming?"
+  expected_permalink: "notes/fitness/swimming-open-water"
+  category: exact-title
+- id: et-007
+  question: "Which note is about the allergy shot schedule?"
+  expected_permalink: "notes/health/allergy-shot-schedule"
+  category: exact-title
+- id: et-008
+  question: "Which note covers telescope collimation?"
+  expected_permalink: "notes/hobbies/telescope-collimation"
+  category: exact-title
+- id: et-009
+  question: "Which note is about wet-on-wet watercolor technique?"
+  expected_permalink: "notes/hobbies/watercolor-wet-on-wet"
+  category: exact-title
+- id: et-010
+  question: "Where is the roof and gutter inspection note?"
+  expected_permalink: "notes/home/gutter-inspection"
+  category: exact-title
+- id: et-011
+  question: "Which note covers the chess opening repertoire?"
+  expected_permalink: "notes/hobbies/chess-opening-repertoire"
+  category: exact-title
+- id: et-012
+  question: "Which note has the monthly review template?"
+  expected_permalink: "notes/meta/monthly-review-template"
+  category: exact-title
+- id: et-013
+  question: "Which note covers the severity taxonomy for incidents?"
+  expected_permalink: "notes/work/incident-sev-taxonomy"
+  category: exact-title
+- id: et-014
+  question: "Which note is about the Cedar auth migration?"
+  expected_permalink: "notes/work/cedar-auth-migration"
+  category: exact-title
+- id: et-015
+  question: "Which note is about the New Zealand campervan route?"
+  expected_permalink: "notes/travel/nz-campervan-route"
+  category: exact-title
+- id: et-016
+  question: "Which note covers Inca Trail permits?"
+  expected_permalink: "notes/travel/inca-trail-permits"
+  category: exact-title
+- id: et-017
+  question: "Which note is the Hanoi street food one?"
+  expected_permalink: "notes/travel/vietnam-street-food"
+  category: exact-title
+- id: et-018
+  question: "Which note has the Marrakech riad details?"
+  expected_permalink: "notes/travel/marrakech-riad-notes"
+  category: exact-title
+- id: et-019
+  question: "Which note covers the calendar time blocking setup?"
+  expected_permalink: "notes/tools/calendar-time-blocking"
+  category: exact-title
+- id: et-020
+  question: "Which note is about The Timeless Way of Building?"
+  expected_permalink: "notes/reading/book-timeless-way"
+  category: exact-title
+
+# -------------------------------------------------------------- paraphrase (25)
+- id: pa-001
+  question: "My espresso shots keep running sour and fast — what does that say about the grind?"
+  expected_permalink: "notes/cooking/coffee-espresso-dialing"
+  category: paraphrase
+- id: pa-002
+  question: "Why is my ramen broth cloudy, and is that actually a defect?"
+  expected_permalink: "notes/cooking/ramen-tonkotsu-broth"
+  category: paraphrase
+- id: pa-003
+  question: "How do I get the crackly rice layer to form at the bottom of the paella?"
+  expected_permalink: "notes/cooking/paella-valencia"
+  category: paraphrase
+- id: pa-004
+  question: "What salt percentage and fermentation timeline should the kimchi follow?"
+  expected_permalink: "notes/cooking/kimchi-lacto-batch-3"
+  category: paraphrase
+- id: pa-005
+  question: "Why does my homemade tomato sauce still taste sharp even after a long simmer?"
+  expected_permalink: "notes/cooking/tomato-sauce-marcella"
+  category: paraphrase
+- id: pa-006
+  question: "How can I host a dinner for eight without doing stovetop cooking during the evening?"
+  expected_permalink: "notes/cooking/hosting-dinner-eight"
+  category: paraphrase
+- id: pa-007
+  question: "How do I stop the freezer from filling up with unlabeled mystery bags?"
+  expected_permalink: "notes/cooking/freezer-inventory-system"
+  category: paraphrase
+- id: pa-008
+  question: "How do I get better oven spring and cleaner scoring on my sourdough loaves?"
+  expected_permalink: "notes/cooking/sourdough-country-loaf"
+  category: paraphrase
+- id: pa-009
+  question: "Which desk and chair adjustments stop my wrists from hurting while working from home?"
+  expected_permalink: "notes/work/remote-ergonomics"
+  category: paraphrase
+- id: pa-010
+  question: "What happened when we cut our standing sync meetings down?"
+  expected_permalink: "notes/work/meeting-cadence-experiment"
+  category: paraphrase
+- id: pa-011
+  question: "How do I keep a side project from dying partway through?"
+  expected_permalink: "notes/work/side-project-principles"
+  category: paraphrase
+- id: pa-012
+  question: "What went wrong with the step ordering during the billing incident response?"
+  expected_permalink: "notes/work/orchid-billing-postmortem"
+  category: paraphrase
+- id: pa-013
+  question: "How should I write the impact story for my promotion case so the committee actually reads it?"
+  expected_permalink: "notes/work/perf-review-promo-case"
+  category: paraphrase
+- id: pa-014
+  question: "What kind of talk abstract tends to get accepted, according to my submission notes?"
+  expected_permalink: "notes/work/conference-talk-submission"
+  category: paraphrase
+- id: pa-015
+  question: "What did the written standup experiment surface that voice standups had missed?"
+  expected_permalink: "notes/work/standup-notes-march"
+  category: paraphrase
+- id: pa-016
+  question: "How do we keep tail latency inside budget now that a cross-encoder sits in the search path?"
+  expected_permalink: "notes/work/redwood-search-infra-decision"
+  category: paraphrase
+- id: pa-017
+  question: "How late in the day can I drink coffee without it wrecking my sleep?"
+  expected_permalink: "notes/fitness/caffeine-cutoff-times"
+  category: paraphrase
+- id: pa-018
+  question: "Where should I actually eat lunch in Lisbon — the food market or neighborhood counters?"
+  expected_permalink: "notes/travel/lisbon-food-walks"
+  category: paraphrase
+- id: pa-019
+  question: "Does the sleep tracker tell me anything real about my habits?"
+  expected_permalink: "notes/fitness/sleep-tracking-experiment"
+  category: paraphrase
+- id: pa-020
+  question: "What should I change when my strength program stops progressing?"
+  expected_permalink: "notes/fitness/strength-5x5"
+  category: paraphrase
+- id: pa-021
+  question: "Why does my neck ache by the end of every workday, and what fixed it?"
+  expected_permalink: "notes/fitness/desk-stretching-routine"
+  category: paraphrase
+- id: pa-022
+  question: "How do reading highlights actually become knowledge instead of piling up?"
+  expected_permalink: "notes/reading/highlights-capture-system"
+  category: paraphrase
+- id: pa-023
+  question: "Where can I read up on consistency models and serializability guarantees?"
+  expected_permalink: "notes/reading/book-ddia"
+  category: paraphrase
+- id: pa-024
+  question: "What playback speed should I use for fiction versus nonfiction audiobooks?"
+  expected_permalink: "notes/reading/audiobook-commute-rotation"
+  category: paraphrase
+- id: pa-025
+  question: "What separates tags that survive from tags that rot?"
+  expected_permalink: "notes/reading/zettelkasten-tag-taxonomy"
+  category: paraphrase
+
+# ---------------------------------------------------------- buried-factoid (25)
+- id: bf-001
+  question: "What size furnace filter does the house use and where are the spares kept?"
+  expected_permalink: "notes/home/heater-winterizing"
+  category: buried-factoid
+- id: bf-002
+  question: "What is the part number for the washing machine bearing kit?"
+  expected_permalink: "notes/home/washer-drum-bearing"
+  category: buried-factoid
+- id: bf-003
+  question: "What pH did the lab measure in the vegetable beds?"
+  expected_permalink: "notes/home/soil-test-results"
+  category: buried-factoid
+- id: bf-004
+  question: "What should the boiler's cold pressure gauge read?"
+  expected_permalink: "notes/home/boiler-pressure-diary"
+  category: buried-factoid
+- id: bf-005
+  question: "At what angle were the garage wall cleats ripped?"
+  expected_permalink: "notes/home/french-cleat-shelf"
+  category: buried-factoid
+- id: bf-006
+  question: "How many smoke detectors does the house have, and which type is in the kitchen?"
+  expected_permalink: "notes/home/smoke-detector-batteries"
+  category: buried-factoid
+- id: bf-007
+  question: "What has to be true every month for the credit card rewards setup to work?"
+  expected_permalink: "notes/finance/credit-card-rewards"
+  category: buried-factoid
+- id: bf-008
+  question: "What percentage of gross salary goes into the retirement account, and what does the employer add?"
+  expected_permalink: "notes/finance/retirement-contributions"
+  category: buried-factoid
+- id: bf-009
+  question: "What is the equity, bond, and cash split in the index fund allocation?"
+  expected_permalink: "notes/finance/index-fund-allocation"
+  category: buried-factoid
+- id: bf-010
+  question: "How much did the currency service save over the bank wire on a 1,000 euro transfer?"
+  expected_permalink: "notes/finance/fx-transfer-fees"
+  category: buried-factoid
+- id: bf-011
+  question: "Which ports do the local Postgres and Redis containers run on?"
+  expected_permalink: "notes/tools/docker-compose-local"
+  category: buried-factoid
+- id: bf-012
+  question: "What is the tmux prefix key in my setup?"
+  expected_permalink: "notes/tools/tmux-session-names"
+  category: buried-factoid
+- id: bf-013
+  question: "How many inbox rules are currently auto-labeling my mail?"
+  expected_permalink: "notes/tools/email-inbox-rules"
+  category: buried-factoid
+- id: bf-014
+  question: "What is the leader key in my Neovim configuration?"
+  expected_permalink: "notes/tools/nvim-keymaps"
+  category: buried-factoid
+- id: bf-015
+  question: "What pace does Anni hold on the Tuesday runs?"
+  expected_permalink: "notes/people/tuesday-run-club"
+  category: buried-factoid
+- id: bf-016
+  question: "What are the carpenter's invoice payment terms?"
+  expected_permalink: "notes/people/jonas-weber"
+  category: buried-factoid
+- id: bf-017
+  question: "When does the monthly mentoring session happen and how long is it?"
+  expected_permalink: "notes/people/priya-natarajan"
+  category: buried-factoid
+- id: bf-018
+  question: "How long does Tri-X 400 develop in D-76 1+1 at 20 degrees?"
+  expected_permalink: "notes/hobbies/film-developing-log-2025"
+  category: buried-factoid
+- id: bf-019
+  question: "How often do the heavy-rotation records get a wet clean?"
+  expected_permalink: "notes/hobbies/vinyl-cleaning-routine"
+  category: buried-factoid
+- id: bf-020
+  question: "What paper size works best for teaching origami to eight-year-olds?"
+  expected_permalink: "notes/hobbies/origami-crane-teaching"
+  category: buried-factoid
+- id: bf-021
+  question: "What is the winter vitamin D dose?"
+  expected_permalink: "notes/health/vitamin-d-dosing"
+  category: buried-factoid
+- id: bf-022
+  question: "On what date was the 2024 flu shot given?"
+  expected_permalink: "notes/health/flu-shot-2024"
+  category: buried-factoid
+- id: bf-023
+  question: "How much sodium does a run longer than 90 minutes need per hour?"
+  expected_permalink: "notes/health/electrolytes-long-runs"
+  category: buried-factoid
+- id: bf-024
+  question: "Which categories are allowed on observation lines in this vault?"
+  expected_permalink: "notes/meta/observation-taxonomy"
+  category: buried-factoid
+- id: bf-025
+  question: "What is the hallway paint color called?"
+  expected_permalink: "notes/home/paint-colors"
+  category: buried-factoid
+
+# -------------------------------------------------------------- tag-scoped (15)
+- id: ts-001
+  question: "Which Thai cooking note covers making the curry paste from scratch?"
+  expected_permalink: "notes/cooking/massaman-curry-paste"
+  category: tag-scoped
+- id: ts-002
+  question: "Which mobility note is about opening up tight hips?"
+  expected_permalink: "notes/fitness/yoga-hip-mobility"
+  category: tag-scoped
+- id: ts-003
+  question: "Which recovery note reviews whether the cold plunge was worth it?"
+  expected_permalink: "notes/health/cold-plunge-trial"
+  category: tag-scoped
+- id: ts-004
+  question: "Which photography note covers removing dust from film scans?"
+  expected_permalink: "notes/hobbies/scanner-dust-removal"
+  category: tag-scoped
+- id: ts-005
+  question: "Which someday note applies the one-in-one-out rule to a game shelf?"
+  expected_permalink: "notes/hobbies/board-game-catalog"
+  category: tag-scoped
+- id: ts-006
+  question: "Which note-taking note explains how wikilinks and relation verbs should be used?"
+  expected_permalink: "notes/meta/wikilink-conventions"
+  category: tag-scoped
+- id: ts-007
+  question: "Which investing note is about when the portfolio gets rebalanced?"
+  expected_permalink: "notes/finance/rebalance-calendar"
+  category: tag-scoped
+- id: ts-008
+  question: "Which vendor note covers the DataTalks renewal terms and notice period?"
+  expected_permalink: "notes/work/vendor-datatalks-contract"
+  category: tag-scoped
+- id: ts-009
+  question: "Which mobile note covers the offline sync pilot numbers?"
+  expected_permalink: "notes/work/juniper-mobile-offline"
+  category: tag-scoped
+- id: ts-010
+  question: "Which security note covers cleaning up duplicate password vault entries?"
+  expected_permalink: "notes/tools/password-manager-dedupe"
+  category: tag-scoped
+- id: ts-011
+  question: "Which hiking note tracks the gear wishlist and the next big purchase?"
+  expected_permalink: "notes/fitness/hiking-gear-list"
+  category: tag-scoped
+- id: ts-012
+  question: "Which Japan travel note covers the temple walking route and opening hours?"
+  expected_permalink: "notes/travel/kyoto-temple-notes"
+  category: tag-scoped
+- id: ts-013
+  question: "Which Portugal wine note covers visiting the quintas upstream of Pinhao?"
+  expected_permalink: "notes/travel/douro-valley-quintas"
+  category: tag-scoped
+- id: ts-014
+  question: "Which mentoring note keeps the new-joiner buddy checklist?"
+  expected_permalink: "notes/work/onboarding-buddy-notes"
+  category: tag-scoped
+- id: ts-015
+  question: "Which someday note parks ideas that are not projects yet?"
+  expected_permalink: "notes/meta/someday-parking-lot"
+  category: tag-scoped
+
+# --------------------------------------------- near-duplicate-disambiguation (20)
+- id: nd-001
+  question: "Which note covers the Iceland kayaking trip I took last year?"
+  expected_permalink: "notes/travel/iceland-kayaking-2025"
+  category: near-duplicate-disambiguation
+- id: nd-002
+  question: "Which Iceland kayaking note has the midnight-sun paddle story?"
+  expected_permalink: "notes/travel/iceland-kayaking-2024"
+  category: near-duplicate-disambiguation
+- id: nd-003
+  question: "Which Iceland note is about packing by activity for the campervan?"
+  expected_permalink: "notes/travel/iceland-packing-list"
+  category: near-duplicate-disambiguation
+- id: nd-004
+  question: "Which Lofoten note is about the August cabin week with the faint aurora?"
+  expected_permalink: "notes/travel/lofoten-cabin-2024"
+  category: near-duplicate-disambiguation
+- id: nd-005
+  question: "Which Lofoten note covers the February ski trip booking?"
+  expected_permalink: "notes/travel/lofoten-cabin-2026"
+  category: near-duplicate-disambiguation
+- id: nd-006
+  question: "Which retrospective covers the Redwood launch that ran two months late?"
+  expected_permalink: "notes/work/redwood-launch-retro-2024"
+  category: near-duplicate-disambiguation
+- id: nd-007
+  question: "Which retrospective covers the year of scaling lessons and the 99.97 uptime figure?"
+  expected_permalink: "notes/work/redwood-scale-retro-2025"
+  category: near-duplicate-disambiguation
+- id: nd-008
+  question: "Which tomato note plans to keep Sungold for the yield and give Black Krim another chance?"
+  expected_permalink: "notes/home/tomato-varieties-2025"
+  category: near-duplicate-disambiguation
+- id: nd-009
+  question: "Which tomato note recorded the 14 kilogram total yield?"
+  expected_permalink: "notes/home/tomato-varieties-2024"
+  category: near-duplicate-disambiguation
+- id: nd-010
+  question: "Which tax note is the forward-looking one with the December prepayment move?"
+  expected_permalink: "notes/finance/taxes-filing-2025"
+  category: near-duplicate-disambiguation
+- id: nd-011
+  question: "Which tax note records what was actually claimed on the April filing?"
+  expected_permalink: "notes/finance/taxes-filing-2024"
+  category: near-duplicate-disambiguation
+- id: nd-012
+  question: "Which half marathon note targets sub-1:50 off two tempo sessions a week?"
+  expected_permalink: "notes/fitness/half-marathon-training-2025"
+  category: near-duplicate-disambiguation
+- id: nd-013
+  question: "Which half marathon note ended with a 1:52:37 race result?"
+  expected_permalink: "notes/fitness/half-marathon-training-2024"
+  category: near-duplicate-disambiguation
+- id: nd-014
+  question: "Which film log is the year of D-76 discipline?"
+  expected_permalink: "notes/hobbies/film-developing-log-2024"
+  category: near-duplicate-disambiguation
+- id: nd-015
+  question: "Which vaccination note was booked a week earlier than the year before?"
+  expected_permalink: "notes/health/flu-shot-2025"
+  category: near-duplicate-disambiguation
+- id: nd-016
+  question: "Which billing note is the forward-looking migration plan with the feature flag?"
+  expected_permalink: "notes/work/orchid-billing-migration-plan"
+  category: near-duplicate-disambiguation
+- id: nd-017
+  question: "Which sourdough loaf note calls for extra covered bake time because it holds water longer?"
+  expected_permalink: "notes/cooking/sourdough-rye-loaf"
+  category: near-duplicate-disambiguation
+- id: nd-018
+  question: "Which ML paper note is about the transformer architecture and its attention mechanism?"
+  expected_permalink: "notes/reading/paper-attention-is-all-you-need"
+  category: near-duplicate-disambiguation
+- id: nd-019
+  question: "Which ML paper note covers community summaries for global questions?"
+  expected_permalink: "notes/reading/paper-graphrag-notes"
+  category: near-duplicate-disambiguation
+- id: nd-020
+  question: "Which note tracks the book club hosting rotation and the pick schedule?"
+  expected_permalink: "notes/people/book-club-roster"
+  category: near-duplicate-disambiguation
+
+# --------------------------------------------------------- multi-constraint (15)
+- id: mc-001
+  question: "Which finance note sets a safety number sized for a household with two freelance incomes?"
+  expected_permalink: "notes/finance/emergency-fund-threshold"
+  category: multi-constraint
+- id: mc-002
+  question: "Which garage note combines ceiling storage with a rule about where the anchors must go?"
+  expected_permalink: "notes/home/garage-bike-rack"
+  category: multi-constraint
+- id: mc-003
+  question: "Which work note ties a monitor port choice to a refresh rate limitation?"
+  expected_permalink: "notes/work/laptop-setup"
+  category: multi-constraint
+- id: mc-004
+  question: "Which Japan food note combines a market visit with grilled scallop prices?"
+  expected_permalink: "notes/travel/osaka-food-tour"
+  category: multi-constraint
+- id: mc-005
+  question: "Which Mexican note pairs a cooking class with a specific market start time?"
+  expected_permalink: "notes/travel/oaxaca-cooking-class"
+  category: multi-constraint
+- id: mc-006
+  question: "Which baking note covers both the flour choice for the starter and how fast it peaks on baking day?"
+  expected_permalink: "notes/cooking/sourdough-starter-log"
+  category: multi-constraint
+- id: mc-007
+  question: "Which eye health note combines a break interval rule with an evening screen cutoff?"
+  expected_permalink: "notes/health/eye-screen-breaks"
+  category: multi-constraint
+- id: mc-008
+  question: "Which backup note combines the offsite destination with the nightly schedule and a quarterly drill?"
+  expected_permalink: "notes/tools/backup-321-strategy"
+  category: multi-constraint
+- id: mc-009
+  question: "Which insurance note pairs a deductible increase with the yearly premium saving and a break-even?"
+  expected_permalink: "notes/finance/insurance-deductible-compare"
+  category: multi-constraint
+- id: mc-010
+  question: "Which astro photography note combines exposure length with an interval timer setting?"
+  expected_permalink: "notes/hobbies/star-trail-settings"
+  category: multi-constraint
+- id: mc-011
+  question: "Which electrical note identifies both the kitchen circuit and the garage outlet circuit by breaker?"
+  expected_permalink: "notes/home/breaker-panel-labels"
+  category: multi-constraint
+- id: mc-012
+  question: "Which learning note treats active recall and spacing as two separate mechanisms?"
+  expected_permalink: "notes/reading/paper-spaced-repetition-scheduler"
+  category: multi-constraint
+- id: mc-013
+  question: "Which person note combines a coffee order with a weekly climbing routine?"
+  expected_permalink: "notes/people/maya-chen"
+  category: multi-constraint
+- id: mc-014
+  question: "Which travel planning note combines a rule-checking cadence with document scanning advice?"
+  expected_permalink: "notes/travel/vaccination-entry-tracker"
+  category: multi-constraint
+- id: mc-015
+  question: "Which quarter-planning note pairs a race time goal with a shipping goal?"
+  expected_permalink: "notes/meta/personal-okr-quarter"
+  category: multi-constraint
