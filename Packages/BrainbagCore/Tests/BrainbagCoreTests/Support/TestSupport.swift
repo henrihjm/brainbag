@@ -6,14 +6,17 @@ import XCTest
 /// Loads the captured-shape JSON fixtures from the test bundle.
 enum Fixtures {
     static func data(_ name: String) -> Data {
-        let bundle = Bundle(for: BundleToken.self)
-        let url = bundle.url(
+        // Package.swift declares the Fixtures directory as test-target
+        // resources, so SwiftPM synthesizes `Bundle.module` and copies the
+        // files into a generated resource bundle — one the `.xctest` bundle
+        // reached via `Bundle(for:)` does not contain.
+        let url = Bundle.module.url(
             forResource: name,
             withExtension: "json",
             subdirectory: "Fixtures"
-        ) ?? bundle.url(forResource: name, withExtension: "json")
+        ) ?? Bundle.module.url(forResource: name, withExtension: "json")
         guard let url else {
-            fatalError("Missing fixture: \(name).json")
+            fatalError("Missing fixture: \(name).json in \(Bundle.module.bundlePath)")
         }
         do {
             return try Data(contentsOf: url)
@@ -26,8 +29,6 @@ enum Fixtures {
         try APIDecoding.decoder().decode(type, from: data(name))
     }
 }
-
-private final class BundleToken {}
 
 /// Client factory: the fixture corpus doubles as the second base-URL
 /// configuration the spec's self-hosted criterion demands — the same suite
