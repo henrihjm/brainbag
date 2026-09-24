@@ -1,6 +1,8 @@
-// Scaffold core: the vault engine (frontmatter round-trip, search, watcher,
-// MCP detection) lands in later PRs. The greet command exists so the IPC
-// contract and the test pipeline have something real to exercise.
+// Scaffold core: the greet command stays so the UI scaffold's IPC contract
+// keeps working. The vault engine lands module by module: the frontmatter
+// engine + CRUD in this PR, search, watcher, and MCP detection in later PRs.
+
+pub mod frontmatter;
 
 #[tauri::command]
 fn greet(name: &str) -> String {
