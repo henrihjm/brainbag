@@ -19,12 +19,14 @@ const DOCTOR_DIR = join(import.meta.dirname, "..");
 const SELF = join("testing", "offline-guard.test.ts");
 /** Adapter unit test — constructs the real adapter, always with fixture seams. */
 const ADAPTER_TEST = join("environment", "node.test.ts");
+/** Fake-server driver — the one test file allowed a child_process import, for the Node runtime only. */
+const MCP_DRIVER = join("testing", "mcp-server.test.ts");
 
 /**
  * Patterns that mean a test is reaching past the fixture seam. Each entry
  * pairs the regex with the failure it exists to prevent.
  */
-const FORBIDDEN: { pattern: RegExp; reason: string; /** Skip this pattern for these files. */ except?: string[] }[] = [
+const FORBIDDEN: { pattern: RegExp; reason: string; /** Skip this pattern for these files. */ except?: string[]; /** Apply this pattern ONLY to these files. */ only?: string[] }[] = [
   {
     // Constructing the real adapter directly defaults it to the real machine
     // (real PATH, real home). Tests must go through testing/testEnvironment,
@@ -59,6 +61,15 @@ const FORBIDDEN: { pattern: RegExp; reason: string; /** Skip this pattern for th
     pattern: /\bpypi\.org\b|\bbasicmemory\.com\b/,
     reason: "references a real network host — loopbacks and scripted answers only",
   },
+  {
+    // The fake-server driver may spawn ONLY the Node runtime itself: any
+    // other BARE spawn( target there could reach a real tool. (env.spawn(
+    // through the Environment port is the intended seam, not a violation —
+    // hence the lookbehind excluding receiver-qualified calls.)
+    pattern: /(?<![\w.])spawn\((?!process\.execPath)/,
+    reason: "the fake-server driver may spawn only process.execPath",
+    only: [MCP_DRIVER],
+  },
 ];
 
 async function listTestFiles(dir: string, base: string): Promise<string[]> {
@@ -78,6 +89,7 @@ describe("offline guard — doctor tests never reach the real machine", () => {
     const files = await listTestFiles(DOCTOR_DIR, "");
     expect(files).toContain(SELF);
     expect(files).toContain(ADAPTER_TEST);
+    expect(files).toContain(MCP_DRIVER);
   });
 
   it("holds for every doctor test file", async () => {
@@ -87,9 +99,10 @@ describe("offline guard — doctor tests never reach the real machine", () => {
     const violations: string[] = [];
     for (const file of files) {
       const content = await readFile(join(DOCTOR_DIR, file), "utf8");
-      for (const { pattern, reason, except } of FORBIDDEN) {
+      for (const { pattern, reason, except, only } of FORBIDDEN) {
         if (!pattern.test(content)) continue;
         if (except?.includes(file)) continue;
+        if (only !== undefined && !only.includes(file)) continue;
         violations.push(`${file}: ${reason} (matches ${pattern.source})`);
       }
     }

@@ -13,6 +13,7 @@ import {
   type ClientVariant,
 } from "../clients.ts";
 import type { Environment, Platform } from "../types.ts";
+import { writeMcpServerUvx, type McpServerVariant } from "./mcp-server.ts";
 import { createTestEnvironment, type TestEnvironmentOptions } from "./testEnvironment.ts";
 
 /** A store note, verbatim — path relative to ~/basic-memory, content written byte-exact. */
@@ -33,6 +34,12 @@ export interface WithHomeOptions {
   clients?: Partial<Record<ClientName, ClientVariant>>;
   /** Fake executables to place on the fake PATH. Default: none. */
   tools?: Partial<Record<FakeTool, "fake">>;
+  /**
+   * When set, the fixture's `uvx` runs this scripted fake MCP server instead
+   * of a placeholder (spec fixtures) — `uvx --prerelease=allow basic-memory
+   * mcp` spawns the baked variant. Overrides a `tools.uvx` placeholder.
+   */
+  mcpServer?: McpServerVariant;
   /** Scripted network/disk answers for the fixture Environment. */
   env?: Omit<TestEnvironmentOptions, "home" | "pathEnv" | "platform">;
 }
@@ -42,6 +49,8 @@ export interface FixtureHome {
   home: string;
   /** The fake PATH directory (inside home) the fixture Environment searches. */
   fakeBin: string;
+  /** The scripted fake MCP server laid down as `uvx`, when requested. */
+  mcpServer: { path: string; variant: McpServerVariant } | null;
   /** Environment port bound to this fixture — the same object checks receive. */
   env: Environment;
   /** Remove the whole fixture tree. */
@@ -55,6 +64,9 @@ export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHo
   const platform = options.platform ?? "linux";
   const home = await mkdtemp(join(tmpdir(), "doctor-home-"));
   const fakeBin = join(home, FAKE_BIN);
+  const requestedServer = options.mcpServer === undefined ? null : { variant: options.mcpServer };
+  /** Script path when the fake MCP server was requested; null otherwise. */
+  let serverPath: string | null = null;
 
   try {
     if (options.store !== undefined) {
@@ -86,6 +98,10 @@ export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHo
     for (const [tool, state] of Object.entries(options.tools ?? {}) as [FakeTool, "fake"][]) {
       if (state === "fake") await writeFakeExecutable(fakeBin, tool);
     }
+
+    // The scripted fake server replaces any placeholder uvx — mcpServer wins
+    // so handshake tests get the variant they asked for.
+    if (requestedServer !== null) serverPath = await writeMcpServerUvx(fakeBin, requestedServer.variant);
   } catch (err) {
     // Never leak the half-built tree — the caller has no handle to dispose yet.
     await rm(home, { recursive: true, force: true });
@@ -102,6 +118,7 @@ export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHo
   return {
     home,
     fakeBin,
+    mcpServer: requestedServer === null || serverPath === null ? null : { path: serverPath, variant: requestedServer.variant },
     env,
     dispose: () => rm(home, { recursive: true, force: true }),
   };
