@@ -149,6 +149,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "brainbag"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
+ "vault-core",
+]
+
+[[package]]
 name = "brotli"
 version = "8.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

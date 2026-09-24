@@ -11,7 +11,12 @@
 //! `src/vault/types.ts` (`NoteDoc`).
 
 pub mod frontmatter;
+pub mod merge;
 mod note_io;
 
 pub use frontmatter::{parse, render, split, FrontmatterError, NoteDoc, NoteWrite, RawNote};
+pub use merge::{
+    has_pending_markers, merge_note, Conflict, ConflictKind, MergedNote, IDENTITY_KEYS,
+    KEEP_BOTH_BEGIN, KEEP_BOTH_END, KEEP_BOTH_SPLIT,
+};
 pub use note_io::{read_raw, write_note_file, NoteIoError};

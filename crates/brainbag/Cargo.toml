@@ -1,0 +1,15 @@
+[package]
+name = "brainbag"
+version = "0.1.0"
+edition = "2021"
+description = "Git-native sync engine for the brainbag knowledge store"
+
+[[bin]]
+name = "brainbag"
+path = "src/main.rs"
+
+[dependencies]
+vault-core = { path = "../vault-core", version = "0.1.0" }
+
+[dev-dependencies]
+tempfile = "3"
