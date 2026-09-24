@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  classifyLine,
+  NoteParseError,
+  parseNote,
   renderNote,
   slugifyPermalink,
   type BodyLine,
+  type NoteLike,
 } from "../src/grammar.js";
 
 function renderLines(lines: BodyLine[]): string {
@@ -157,5 +161,132 @@ describe("renderNote — body lines", () => {
   it("renders an observation with no text without a trailing space", () => {
     expect(renderLines([{ kind: "observation", category: "context", text: "" }]))
       .toContain("- [context]");
+  });
+});
+
+const SPEC_NOTE = [
+  "---",
+  "title: Defer semantic recall to v2",
+  "type: decision",
+  "permalink: defer-semantic-recall-to-v2",
+  "tags: [brainbag-mcp]",
+  "---",
+  "",
+  "- [decision] recall ships lexical-only (tf-idf + title boost) in v1.",
+  "- relates_to [[brainbag-mcp recall ranking]]",
+  "",
+].join("\n");
+
+describe("classifyLine", () => {
+  it("classifies observations, relations, bare links, and prose", () => {
+    expect(classifyLine("- [decision] ships lexical-only")).toEqual({
+      kind: "observation",
+      category: "decision",
+      text: "ships lexical-only",
+    });
+    expect(classifyLine("- relates_to [[Other note]]")).toEqual({
+      kind: "relation",
+      relation: "relates_to",
+      target: "Other note",
+    });
+    expect(classifyLine('- "caused by" [[Root cause]]')).toEqual({
+      kind: "relation",
+      relation: "caused by",
+      target: "Root cause",
+    });
+    expect(classifyLine("- [[Plain target]]")).toEqual({
+      kind: "relation",
+      relation: "links_to",
+      target: "Plain target",
+    });
+    expect(classifyLine("## Heading")).toEqual({
+      kind: "other",
+      text: "## Heading",
+    });
+    expect(classifyLine("- [unclosed")).toEqual({
+      kind: "other",
+      text: "- [unclosed",
+    });
+  });
+});
+
+describe("parseNote", () => {
+  it("parses the spec example's grammar elements", () => {
+    const note = parseNote(SPEC_NOTE);
+    expect(note.frontmatter).toEqual({
+      title: "Defer semantic recall to v2",
+      type: "decision",
+      permalink: "defer-semantic-recall-to-v2",
+      tags: ["brainbag-mcp"],
+    });
+    expect(note.lines).toEqual([
+      {
+        kind: "observation",
+        category: "decision",
+        text: "recall ships lexical-only (tf-idf + title boost) in v1.",
+      },
+      {
+        kind: "relation",
+        relation: "relates_to",
+        target: "brainbag-mcp recall ranking",
+      },
+    ]);
+  });
+
+  it("treats a missing frontmatter block as empty defaults, body verbatim", () => {
+    const note = parseNote("# Just prose\n\n- [[someone else's note]]\n");
+    expect(note.frontmatter).toEqual({ title: "", permalink: "", tags: [] });
+    expect(note.extraFrontmatter).toBeUndefined();
+    expect(note.lines).toEqual([
+      { kind: "other", text: "# Just prose" },
+      { kind: "other", text: "" },
+      { kind: "relation", relation: "links_to", target: "someone else's note" },
+    ]);
+  });
+
+  it("preserves extra frontmatter keys for the round-trip", () => {
+    const note = parseNote(
+      "---\ntitle: T\npermalink: t\nsource: claude-code\n---\nbody",
+    );
+    expect(note.extraFrontmatter).toEqual({ source: "claude-code" });
+    expect(note.lines).toEqual([{ kind: "other", text: "body" }]);
+  });
+
+  it("rejects malformed YAML frontmatter instead of guessing", () => {
+    expect(() => parseNote("---\n: : :\n---\n")).toThrow(NoteParseError);
+  });
+});
+
+describe("round-trip: render → parse", () => {
+  it("recovers every grammar element of a full note", () => {
+    const original: NoteLike = {
+      frontmatter: {
+        title: "Store model",
+        type: "decision",
+        permalink: "store-model",
+        tags: ["brainbag", "store"],
+      },
+      extraFrontmatter: { source: "test" },
+      lines: [
+        { kind: "observation", category: "decision", text: "hybrid store" },
+        { kind: "other", text: "" },
+        { kind: "other", text: "Free prose survives untouched." },
+        { kind: "relation", relation: "relates_to", target: "Hybrid" },
+        { kind: "relation", relation: "links_to", target: "Bare" },
+        {
+          kind: "relation",
+          relation: "caused by",
+          target: "Root cause",
+        },
+      ],
+    };
+    const parsed = parseNote(renderNote(original));
+    expect(parsed.frontmatter).toEqual(original.frontmatter);
+    expect(parsed.extraFrontmatter).toEqual(original.extraFrontmatter);
+    expect(parsed.lines).toEqual(original.lines);
+  });
+
+  it("re-renders the spec example byte-stably", () => {
+    expect(renderNote(parseNote(SPEC_NOTE))).toBe(SPEC_NOTE);
   });
 });

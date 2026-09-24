@@ -1,4 +1,4 @@
-import { stringify as yamlStringify } from "yaml";
+import { parse as yamlParse, stringify as yamlStringify } from "yaml";
 
 /**
  * The upstream Basic Memory Markdown grammar, rendered and parsed here as a
@@ -135,3 +135,138 @@ export function renderNote(note: NoteLike): string {
   }
   return `${out.join("\n")}\n\n${note.lines.map(renderLine).join("\n")}\n`;
 }
+
+/** Thrown when note text is not valid enough upstream grammar. */
+export class NoteParseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NoteParseError";
+  }
+}
+
+const OBSERVATION = /^- \[([^\]]*)\](?: (.*))?$/;
+const BARE_WIKILINK = /^- \[\[([^\]]+)\]\]$/;
+const TYPED_RELATION = /^- ("([^"]+)"|[A-Za-z][\w-]*) \[\[([^\]]+)\]\]$/;
+
+/**
+ * Classify one body line: an observation, a relation, or anything else. The
+ * fallback is deliberate — the grammar coexists with arbitrary Markdown
+ * (headings, prose, code fences), so unknown lines are preserved verbatim
+ * rather than rejected.
+ */
+export function classifyLine(line: string): BodyLine {
+  const observation = OBSERVATION.exec(line);
+  if (observation !== null) {
+    return {
+      kind: "observation",
+      category: observation[1]?.trim() ?? "",
+      text: observation[2]?.trim() ?? "",
+    };
+  }
+  const bare = BARE_WIKILINK.exec(line);
+  if (bare !== null) {
+    return { kind: "relation", relation: "links_to", target: bare[1] ?? "" };
+  }
+  const typed = TYPED_RELATION.exec(line);
+  if (typed !== null) {
+    const token = typed[1] ?? "";
+    return {
+      kind: "relation",
+      relation: token.startsWith('"') ? (typed[2] ?? token) : token,
+      target: typed[3] ?? "",
+    };
+  }
+  return { kind: "other", text: line };
+}
+
+/**
+ * Parse note text into a NoteLike. A missing or empty frontmatter block
+ * yields empty defaults — the renderer supplies them on the next write —
+ * while a malformed YAML block is a NoteParseError, not a silent fallback.
+ */
+export function parseNote(content: string): NoteLike {
+  const text = content.startsWith("﻿")
+    ? content.slice(1)
+    : content;
+
+  let body = text;
+  let frontmatter: NoteFrontmatter = { title: "", permalink: "", tags: [] };
+  let extraFrontmatter: Record<string, unknown> | undefined;
+  if (text.startsWith("---\n")) {
+    const end = text.indexOf("\n---", 4);
+    if (end !== -1) {
+      const block = text.slice(4, end);
+      body = text.slice(end + 4).replace(/^\r?\n/, "");
+      let parsed: unknown;
+      try {
+        parsed = yamlParse(block);
+      } catch (error) {
+        throw new NoteParseError(
+          `invalid YAML frontmatter: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+      if (parsed === null || parsed === undefined) {
+        // An empty frontmatter block is still a block.
+        parsed = {};
+      }
+      if (typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new NoteParseError(
+          "frontmatter must be a mapping, not a list or scalar",
+        );
+      }
+      const map = parsed as Record<string, unknown>;
+      const title = map["title"];
+      const noteType = map["type"];
+      const permalink = map["permalink"];
+      const tags = map["tags"];
+      if (
+        title !== undefined && typeof title !== "string" ||
+        permalink !== undefined && typeof permalink !== "string" ||
+        noteType !== undefined && typeof noteType !== "string"
+      ) {
+        throw new NoteParseError(
+          "frontmatter keys title, type, and permalink must be strings",
+        );
+      }
+      if (tags !== undefined && !isStringArray(tags)) {
+        throw new NoteParseError(
+          "frontmatter key tags must be a list of strings",
+        );
+      }
+      frontmatter = {
+        title: title ?? "",
+        permalink: permalink ?? "",
+        tags: tags ?? [],
+        ...(noteType !== undefined ? { type: noteType } : {}),
+      };
+      extraFrontmatter = Object.fromEntries(
+        Object.entries(map).filter(
+          ([key]) => !["title", "type", "permalink", "tags"].includes(key),
+        ),
+      );
+    }
+  }
+
+  const rawLines = body
+    .split("\n")
+    .map((line) => line.replace(/\r$/, ""));
+  // The blank separator between the frontmatter fence and the body is
+  // scaffolding the renderer owns, not body content; and a single trailing
+  // empty element is the final-newline artifact. Canonicalize both away so
+  // parse(render(note)) recovers the note's lines exactly.
+  while (rawLines.length > 0 && rawLines[0] === "") {
+    rawLines.shift();
+  }
+  if (rawLines.length > 0 && rawLines[rawLines.length - 1] === "") {
+    rawLines.pop();
+  }
+  const lines: BodyLine[] = rawLines.map((line) => classifyLine(line));
+  return { frontmatter, extraFrontmatter, lines };
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+

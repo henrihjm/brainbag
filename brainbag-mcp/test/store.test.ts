@@ -1,9 +1,11 @@
-import { mkdir, mkdtemp, readFile, readdir } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderNote, type NoteLike } from "../src/grammar.js";
 import {
+  listNotes,
+  readNote,
   resolveStorePath,
   StoreError,
   writeNote,
@@ -105,5 +107,55 @@ describe("writeNoteText / writeNote", () => {
     const store = await tempStore();
     const written = await writeNoteText(store, "raw.md", "---\ntitle: R\n");
     expect(await readFile(written, "utf8")).toBe("---\ntitle: R\n");
+  });
+});
+
+
+describe("readNote", () => {
+  it("reads back a written note with rel and absolute paths", async () => {
+    const store = await tempStore();
+    await writeNote(store, "watcher-lag.md", SAMPLE_NOTE);
+    const stored = await readNote(store, "watcher-lag.md");
+    expect(stored).not.toBeNull();
+    expect(stored?.relPath).toBe("watcher-lag.md");
+    expect(stored?.absolutePath).toBe(path.resolve(store, "watcher-lag.md"));
+    expect(stored?.note.frontmatter.title).toBe("Watcher lag");
+    expect(stored?.note.lines).toEqual([
+      { kind: "observation", category: "learning", text: "watchers lag writes" },
+      { kind: "relation", relation: "relates_to", target: "Store" },
+    ]);
+  });
+
+  it("returns null for a missing note", async () => {
+    const store = await tempStore();
+    expect(await readNote(store, "ghost.md")).toBeNull();
+  });
+
+  it("refuses unsafe paths like the writer", async () => {
+    const store = await tempStore();
+    await expect(readNote(store, "../escape.md")).rejects.toThrow(StoreError);
+  });
+});
+
+describe("listNotes", () => {
+  it("lists notes recursively and skips hidden segments and non-notes", async () => {
+    const store = await tempStore();
+    await writeNote(store, "b-second.md", SAMPLE_NOTE);
+    await writeNote(store, "a-first.md", SAMPLE_NOTE);
+    await writeNote(store, "topics/nested/note.md", SAMPLE_NOTE);
+    await writeFile(path.join(store, "stray.txt"), "not a note", "utf8");
+    await mkdir(path.join(store, ".obsidian"), { recursive: true });
+    await writeFile(path.join(store, ".obsidian", "config.md"), "hidden", "utf8");
+
+    expect(await listNotes(store)).toEqual([
+      "a-first.md",
+      "b-second.md",
+      "topics/nested/note.md",
+    ]);
+  });
+
+  it("returns an empty list for an empty store", async () => {
+    const store = await tempStore();
+    expect(await listNotes(store)).toEqual([]);
   });
 });

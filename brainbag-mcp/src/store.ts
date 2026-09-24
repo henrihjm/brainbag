@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { renderNote, type NoteLike } from "./grammar.js";
+import {
+  NoteParseError,
+  parseNote,
+  renderNote,
+  type NoteLike,
+} from "./grammar.js";
 
 /**
  * File IO against the shared store (BRAINBAG_STORE). Everything in the store
@@ -97,6 +102,87 @@ export async function writeNoteText(
     );
   }
   return target;
+}
+
+/** Render a note to upstream grammar and write it atomically into the store. */
+/** A note read back from the store, with the paths that locate it. */
+export interface StoredNote {
+  /** Path relative to the store root. */
+  relPath: string;
+  absolutePath: string;
+  note: ReturnType<typeof parseNote>;
+}
+
+/**
+ * Read and parse a store-relative note. Returns `null` when the note does
+ * not exist (callers decide what "missing" means for their workflow); any
+ * other IO failure or a grammar violation throws with the path in context.
+ */
+export async function readNote(
+  storeDir: string,
+  relPath: string,
+): Promise<StoredNote | null> {
+  const absolutePath = resolveStorePath(storeDir, relPath);
+  let content: string;
+  try {
+    content = await readFile(absolutePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return null;
+    }
+    throw new StoreError(
+      `cannot read ${JSON.stringify(relPath)} in store ${storeDir}: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+  try {
+    return { relPath, absolutePath, note: parseNote(content) };
+  } catch (error) {
+    if (error instanceof NoteParseError) {
+      throw new NoteParseError(`${JSON.stringify(relPath)}: ${error.message}`);
+    }
+    throw error;
+  }
+}
+
+/**
+ * List every note in the store as a store-relative path (sorted, recursive).
+ * Hidden segments and non-`.md` files are skipped: the store contract is
+ * "everything visible is an upstream-grammar Markdown note", and hidden
+ * names are tool droppings (`.obsidian`, brainbag's own temp writes) —
+ * never notes.
+ */
+export async function listNotes(storeDir: string): Promise<string[]> {
+  const storeRoot = path.resolve(storeDir);
+  const notes: string[] = [];
+
+  async function walk(dir: string): Promise<void> {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch (error) {
+      throw new StoreError(
+        `cannot read store directory ${dir}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) {
+        continue;
+      }
+      const absolute = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(absolute);
+      } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) {
+        notes.push(path.relative(storeRoot, absolute));
+      }
+    }
+  }
+
+  await walk(storeRoot);
+  return notes.sort();
 }
 
 /** Render a note to upstream grammar and write it atomically into the store. */
