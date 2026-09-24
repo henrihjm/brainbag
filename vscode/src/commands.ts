@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { WIRE_COMMAND_ID, registerWireWorkspace } from './wiring/wireWorkspace';
 
 import { StorePaths } from './store/storePaths';
 import { runSearchStore } from './store/searchCommand';
@@ -6,7 +7,7 @@ import { getStoreTreeFilter, refreshStoreTree, setStoreTreeFilter } from './tree
 
 export const COMMAND_IDS = {
   captureSelection: 'brainbag.captureSelection',
-  wireWorkspace: 'brainbag.wireWorkspace',
+  wireWorkspace: WIRE_COMMAND_ID,
   searchStore: 'brainbag.searchStore',
   refreshStore: 'brainbag.refreshStore',
   filterStore: 'brainbag.filterStore',
@@ -19,13 +20,14 @@ export function wiredUpMessage(commandId: string): string {
   return `Brainbag: \`${commandId}\` is being wired up — the full implementation lands in a follow-up PR.`;
 }
 
-/** Sibling-PR seams: capture and wiring fill these bodies in their own PRs. */
-const SIBLING_PLACEHOLDERS: string[] = [COMMAND_IDS.captureSelection, COMMAND_IDS.wireWorkspace];
+/** Sibling-PR seams: capture fills this body in its own PR; wiring is real. */
+const SIBLING_PLACEHOLDERS: string[] = [COMMAND_IDS.captureSelection];
 
 /**
- * Registration seam for the store commands. Search, refresh, and the
- * tree-support commands are implemented here; every handler runs guarded so
- * an unexpected failure surfaces as a calm message, not a broken command.
+ * Registration seam for the store and wiring commands. Search, refresh, and
+ * the tree-support commands are implemented here; every handler runs guarded
+ * so an unexpected failure surfaces as a calm message, not a broken command.
+ * Wiring has its real body (./wiring) and guards its own errors.
  */
 export function registerCommands(context: vscode.ExtensionContext): void {
   const register = (commandId: string, handler: (...args: unknown[]) => unknown): void => {
@@ -53,6 +55,7 @@ export function registerCommands(context: vscode.ExtensionContext): void {
   register(COMMAND_IDS.filterStore, (arg?: unknown) => filterStoreCommand(arg));
   register(COMMAND_IDS.openStoreSettings, (arg?: unknown) => openStoreSettings(arg));
   register(COMMAND_IDS.openStoreFolder, (arg?: unknown) => openStoreFolder(arg));
+  registerWireWorkspace(context);
 }
 
 /**
