@@ -61,6 +61,21 @@ ambiguous. This is the entire point of the layer: knowledge that transfers.
 - The user may also just paste Markdown into `~/basic-memory` — it counts.
 - At session end, capture anything the next session would regret losing.
 
+## The second server — brainbag (workflow tools)
+
+When the `brainbag` MCP server is wired alongside `basic-memory` (see the
+kit's `configs/brainbag-*.md`), prefer its workflow tools over raw
+equivalents: `remember` captures through a template (decision, learning,
+preference, context) so notes stay well-formed — use it instead of
+improvising with `write_note`; `forget` moves a note to a restorable
+tombstone with an audit trail instead of deleting it; `link` maintains
+`relates_to` relations without hand-editing Markdown. **Brief first:** at
+session start call `brief` (optionally with a `topic`) — it returns a
+path-cited digest of recent changes and hub notes — and only fall back to
+`search_notes` + `recent_activity` when the server is not wired. Both
+servers read and write the same store; brainbag's outputs are ordinary
+basic-memory notes.
+
 ## Hygiene
 
 - Re-check before re-writing: if a note with the same permalink exists,

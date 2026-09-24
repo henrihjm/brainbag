@@ -23,6 +23,7 @@ can read, edit, and grep.
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
 | `README.md` | This manual |
+| `brainbag-mcp/` | brainbag's own MCP server (TypeScript, run from checkout): the workflow tools — `remember`, `recall`, `forget`, `link`, `timeline`, `brief` — beside `basic-memory`; CI in `.github/workflows/mcp.yml` |
 | `src-tauri/` + `src/` | Desktop app scaffold (Tauri 2: React/TypeScript UI in `src/`, Rust shell in `src-tauri/`) |
 | `apps/web/` | Web app scaffold (Next.js app shell with auth redirect; CI in `.github/workflows/app-ci.yml`) |
 | `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
@@ -40,7 +41,7 @@ cd brainbag
 ./install.sh
 ```
 
-The installer runs five idempotent steps — every one checks before acting, so
+The installer runs idempotent steps — every one checks before acting, so
 re-running is safe:
 
 1. **uv** — found on PATH, or installed via the official
@@ -55,6 +56,11 @@ re-running is safe:
 4. **Remaining clients** — prints pointers to `configs/`.
 5. **Seed note** — suggests creating `~/basic-memory/about-me.md` so your
    tools have something to recall.
+6. **Team space pointer** — optional shared-store scaffolding (`space/`).
+7. **brainbag demo launcher** — installs `bin/brainbag` (see Demo mode).
+8. **brainbag-mcp** — builds the second MCP server from this checkout and
+   wires it into Claude Code when the `claude` CLI is present (see
+   [Wiring brainbag-mcp](#wiring-brainbag-mcp-the-second-server)).
 
 Then paste the remaining client configs from `configs/` — each file states
 where it lives on disk. Two minutes total; the store needs no server process,
@@ -103,12 +109,12 @@ launcher and its corpus, so `brainbag demo` works right after `./install.sh`.
 
 | Tool | Wiring | Capture | Recall | Day one? |
 |---|---|---|---|---|
-| Claude Code | `claude mcp add` (installer does it) + plugin add-on | AI writes notes; `/basic-memory:remember`; pre-compaction checkpoints | Session-start briefing pulls your context in | Yes |
-| Claude Desktop | `claude_desktop_config.json` | AI writes notes as you talk | Semantic + full-text search via MCP tools | Yes |
-| Cursor | `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global) | Agent writes notes during tasks | Same MCP tools | Yes |
-| Codex CLI | `~/.codex/config.toml` | Agent writes notes during tasks | Same MCP tools | Yes |
-| VS Code | `mcp.json` (`"servers"` key) | Agent writes notes during tasks | Same MCP tools | Yes |
-| ChatGPT | Connector to Basic Memory Cloud (see below) | Ask it to remember a note | Same store via `search`/`fetch` | Yes, via cloud |
+| Claude Code | `claude mcp add` (installer does it) + plugin add-on; + `brainbag` (installer) | AI writes notes; `/basic-memory:remember`; pre-compaction checkpoints | Session-start briefing pulls your context in | Yes |
+| Claude Desktop | `claude_desktop_config.json` — both servers, two keys | AI writes notes as you talk | Semantic + full-text search via MCP tools | Yes |
+| Cursor | `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global) — both servers | Agent writes notes during tasks | Same MCP tools | Yes |
+| Codex CLI | `~/.codex/config.toml` — both servers | Agent writes notes during tasks | Same MCP tools | Yes |
+| VS Code | `mcp.json` (`"servers"` key) — both servers | Agent writes notes during tasks | Same MCP tools | Yes |
+| ChatGPT | Connector to Basic Memory Cloud (see below); `brainbag` is local-only — invisible to ChatGPT | Ask it to remember a note | Same store via `search`/`fetch` | Yes, via cloud |
 | You (no AI) | Editor, Obsidian, git | Edit the Markdown directly | Grep it, graph it, read it | Yes |
 | Raycast | `extensions/raycast/` — run from source (`npm ci && npm run dev`) or take `brainbag.rayext` from [Releases](#releases) | `Capture Note` hotkey: type the thought, ⌘↩ files it via `bm tool write-note` | `Search Notes` hotkey: live `bm tool search-notes` list, ↩ opens the note | From source, yes; Store pending a license call |
 | Alfred | `extensions/alfred/` — download `brainbag.alfredworkflow` from [Releases](#releases) and import (running workflows needs the [Powerpack](https://www.alfredapp.com/powerpack/)) | `bb` keyword: the query is the note text; ↩ writes it and confirms with the permalink | `bbs` keyword: live search list; ↩ opens the note | Yes |
@@ -116,6 +122,124 @@ launcher and its corpus, so `brainbag demo` works right after `./install.sh`.
 A client with no MCP support and no connector gets nothing, silently — the
 table is the checklist. Without the plugin, Claude Code still reads and writes
 the store; it just skips the briefings and checkpoints.
+
+## Wiring brainbag-mcp (the second server)
+
+This repo also ships its own MCP server, [`brainbag-mcp`](brainbag-mcp/) —
+the workflow tools Basic Memory lacks: `remember` (template-driven capture),
+`recall` (ranked hits that cite their source file), `forget` (a restorable
+tombstone plus audit trail, never a silent delete), `link`, `timeline`, and
+`brief`. It writes ordinary Basic Memory Markdown into the same store, so the
+one-brain promise holds; its private state (audit trail, templates) lives in
+`~/brainbag` and never touches the store. Status: the server handshakes today
+with an empty tool registry — the six tools land in follow-up work — so wiring
+it now is safe.
+
+### Which server to wire, and why
+
+**Default answer: wire both.** They are complementary: `basic-memory` owns
+storage-faithful access to the store (search, edits, graph context), while
+`brainbag` owns the capture-and-cleanup workflow on top of it. Stdio servers
+are spawned by the client on demand — nothing listens, so the two cannot
+conflict — and Claude Code namespaces each server's tools
+(`mcp__brainbag__recall`), so they cannot shadow each other.
+
+**Exception path:** if a client's model visibly degrades under tool bloat,
+drop `brainbag` first — `basic-memory` keeps storage fidelity on its own —
+and add it back when capture workflow matters more than tool count.
+ChatGPT has no choice to make: it reaches only HTTPS connectors, so the
+local-only `brainbag` server is invisible to it.
+
+Every snippet below wires both servers, key `brainbag` beside `basic-memory`.
+Replace `<repo>` with the absolute path of this checkout and build once —
+`cd <repo>/brainbag-mcp && npm install && npm run build` — or let
+`./install.sh` do it (it wires Claude Code automatically). Full templates:
+`configs/brainbag-*.md`.
+
+**Claude Code** ([template](configs/brainbag-claude-code.md)):
+
+```bash
+claude mcp add brainbag -- node <repo>/brainbag-mcp/dist/index.js
+```
+
+**Claude Desktop** ([template](configs/brainbag-claude-desktop.md)) — the
+same `mcpServers` shape Cursor and Claude Code's raw JSON use:
+
+```json
+{
+  "mcpServers": {
+    "basic-memory": {
+      "command": "uvx",
+      "args": ["--prerelease=allow", "basic-memory", "mcp"]
+    },
+    "brainbag": {
+      "command": "node",
+      "args": ["<repo>/brainbag-mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+**Cursor** ([template](configs/brainbag-cursor.md)) — same `mcpServers`
+block as Claude Desktop above.
+
+**VS Code** ([template](configs/brainbag-vscode.md)):
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "basic-memory": {
+        "command": "uvx",
+        "args": ["--prerelease=allow", "basic-memory", "mcp"]
+      },
+      "brainbag": {
+        "command": "node",
+        "args": ["<repo>/brainbag-mcp/dist/index.js"]
+      }
+    }
+  }
+}
+```
+
+**Codex CLI** ([template](configs/brainbag-codex.md)):
+
+```toml
+[mcp_servers.basic-memory]
+command = "uvx"
+args = ["--prerelease=allow", "basic-memory", "mcp"]
+
+[mcp_servers.brainbag]
+command = "node"
+args = ["<repo>/brainbag-mcp/dist/index.js"]
+```
+
+Optional, to pre-approve brainbag's non-destructive calls (destructive tools
+like `forget` still prompt):
+
+```toml
+[mcp_servers.brainbag]
+command = "node"
+args = ["<repo>/brainbag-mcp/dist/index.js"]
+default_tools_approval_mode = "approve"
+```
+
+### Manual wiring checklist (tier 3)
+
+Automated conformance runs client-agnostically on every PR: a raw stdio
+handshake plus `tools/list` assertions against the built server — see
+`.github/workflows/mcp.yml`. What only a human can confirm is that the
+client's own UI surfaces and runs the server:
+
+- **Claude Code** — `claude mcp list` shows brainbag as connected.
+- **Claude Desktop** — save the config, fully restart Claude Desktop, and
+  confirm brainbag's tools appear. It has no headless surface, so this check
+  is the only live evidence.
+- **Cursor** — open chat and confirm brainbag's tools are offered; for
+  connection problems check `MCP Logs` in the Output panel.
+- **VS Code** — Command Palette → `MCP: List Servers` shows brainbag running;
+  accept the trust dialog on first start.
+- **Codex CLI** — `/mcp` in the TUI lists brainbag.
 
 ## Semantic search
 
@@ -315,9 +439,11 @@ CI runs `shellcheck` and `bash -n` over `install.sh` and every script under
 `scripts/` and `space/` on each change. The launcher extensions get their own
 jobs: Raycast (ESLint + Prettier, typecheck, vitest, build) and Alfred (bundle
 build with plistlib validation + the `node --test` contract suite), plus a
-hygiene job that keeps legacy `pt` naming out of manifests and workflows. The
-snippets in `configs/` are kept diffed against the official basic-memory
-README (fetched 2026-09-24); an MCP handshake spot-check (`basic-memory mcp`
+hygiene job that keeps legacy `pt` naming out of manifests and workflows. CI
+also runs `scripts/verify_snippets.py`: the basic-memory snippets in
+`configs/` are diffed against the official upstream README (fetched
+2026-09-24), while the `brainbag-*` snippets are self-checked against this
+README and parsed as JSON/TOML. An MCP handshake spot-check (`basic-memory mcp`
 answers an `initialize` request) was run against the same release, 0.23.2.
 
 The real acceptance test is yours: run `./install.sh` locally, seed a note in
