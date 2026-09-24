@@ -12,9 +12,13 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "better-auth": "^1.7.6",
+    "drizzle-orm": "^0.45.3",
     "next": "15.5.26",
+    "pg": "^8.23.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "resend": "^6.29.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -22,6 +26,7 @@
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
