@@ -1,26 +1,57 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { toolDefinitions, type ToolContext } from "./tools/registry.js";
 
 /** Server identity reported during the MCP initialize handshake. */
 export const SERVER_NAME = "brainbag-mcp";
 export const SERVER_VERSION = "0.1.0";
 
+function jsonResult(result: unknown) {
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+  };
+}
+
 /**
- * Assemble the brainbag-mcp server.
- *
- * The tool registry is intentionally empty in the scaffold — the six workflow
- * tools (remember, recall, forget, link, timeline, brief) land in follow-up
- * tasks. The low-level Server is deliberate: the high-level McpServer only
- * installs its tools/list handler with the first registered tool, so an empty
- * McpServer answers tools/list with -32601 instead of an empty registry. This
- * must answer { tools: [] }. Migrating to McpServer.registerTool belongs to
- * the first tool PR.
+ * Tool failures are isError results, not protocol errors — the calling model
+ * reads the message (e.g. the available template set) and corrects its next
+ * call, instead of the client surfacing a transport-level failure.
  */
-export function createServer(): Server {
-  const server = new Server(
+function errorResult(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    content: [{ type: "text" as const, text: message }],
+    isError: true,
+  };
+}
+
+/**
+ * Assemble the brainbag-mcp server from the tool registry (McpServer, since
+ * the first tool landed): every definition registers with its zod input
+ * schema and annotation hints, and results come back as pretty-printed JSON
+ * text content.
+ */
+export function createServer(context: ToolContext): McpServer {
+  const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { capabilities: { tools: {} } },
   );
-  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: [] }));
+  for (const tool of toolDefinitions) {
+    server.registerTool(
+      tool.name,
+      {
+        title: tool.title,
+        description: tool.description,
+        inputSchema: tool.inputSchema,
+        annotations: tool.annotations,
+      },
+      async (args) => {
+        try {
+          return jsonResult(await tool.run(args, context));
+        } catch (error) {
+          return errorResult(error);
+        }
+      },
+    );
+  }
   return server;
 }
