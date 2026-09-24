@@ -2,10 +2,12 @@ import { mkdirSync, statSync, type Stats } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
+import { resolveStorePath } from "./store.js";
 
 const EnvSchema = z.object({
   BRAINBAG_STORE: z.string().min(1).optional(),
   BRAINBAG_STATE: z.string().min(1).optional(),
+  BRAINBAG_NOTES_DIR: z.string().optional(),
 });
 
 /** Resolved startup configuration. */
@@ -14,6 +16,12 @@ export interface BrainbagConfig {
   storeDir: string;
   /** brainbag-private state: audit trail, templates (default `~/brainbag`). */
   stateDir: string;
+  /**
+   * Store-relative directory new notes land in ("" = store root),
+   * `BRAINBAG_NOTES_DIR`-overridable. Always inside the store: a note
+   * outside it would leave the one shared graph.
+   */
+  notesDir: string;
 }
 
 /**
@@ -47,6 +55,34 @@ function statOrNull(target: string): Stats | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Resolve `BRAINBAG_NOTES_DIR` to a normalized store-relative directory
+ * ("" = store root). Must stay inside the store — absolute paths, `..`
+ * escapes, and hidden segments are refused at startup, naming the var and
+ * the fix.
+ */
+function resolveNotesDir(raw: string | undefined, storeDir: string): string {
+  if (raw === undefined) {
+    return "";
+  }
+  const normalized = path
+    .posix.normalize(raw.trim().replaceAll("\\", "/"))
+    .replace(/\/+$/, "");
+  if (normalized === ".") {
+    return "";
+  }
+  try {
+    resolveStorePath(storeDir, `${normalized}/probe.md`);
+  } catch (error) {
+    throw new ConfigError(
+      `brainbag-mcp: BRAINBAG_NOTES_DIR must be a directory inside the store, got ${JSON.stringify(raw)}: ` +
+        `${error instanceof Error ? error.message : String(error)}. ` +
+        `Fix: set BRAINBAG_NOTES_DIR to a store-relative directory (e.g. "notes") or unset it to write notes at the store root.`,
+    );
+  }
+  return normalized;
 }
 
 /**
@@ -84,6 +120,10 @@ export function loadConfig(
     );
   }
 
+  // Pure validation first, side effects last: a bad BRAINBAG_NOTES_DIR must
+  // fail before the state directory is created.
+  const notesDir = resolveNotesDir(parsed.data.BRAINBAG_NOTES_DIR, storeDir);
+
   try {
     // brainbag owns its state directory: create it when missing, including
     // nested paths. A file at the path surfaces here as the underlying error.
@@ -96,5 +136,5 @@ export function loadConfig(
     );
   }
 
-  return { storeDir, stateDir };
+  return { storeDir, stateDir, notesDir };
 }

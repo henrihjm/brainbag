@@ -82,4 +82,55 @@ describe("loadConfig", () => {
     expect(config.stateDir).toBe(state);
     expect(existsSync(state)).toBe(true);
   });
+
+  it("defaults notesDir to the store root", () => {
+    const store = tempDir("brainbag-store-");
+    const state = tempDir("brainbag-state-");
+
+    const config = loadConfig(
+      { BRAINBAG_STORE: store, BRAINBAG_STATE: state },
+      "/home/henri",
+    );
+
+    expect(config.notesDir).toBe("");
+  });
+
+  it("normalizes BRAINBAG_NOTES_DIR to a store-relative directory", () => {
+    const store = tempDir("brainbag-store-");
+    const state = tempDir("brainbag-state-");
+
+    const config = loadConfig(
+      { BRAINBAG_STORE: store, BRAINBAG_STATE: state, BRAINBAG_NOTES_DIR: "notes/inbox/" },
+      "/home/henri",
+    );
+
+    expect(config.notesDir).toBe("notes/inbox");
+  });
+
+  it("treats a root reference as the store root", () => {
+    const store = tempDir("brainbag-store-");
+    const state = tempDir("brainbag-state-");
+
+    for (const raw of [".", "  "] as const) {
+      const config = loadConfig(
+        { BRAINBAG_STORE: store, BRAINBAG_STATE: state, BRAINBAG_NOTES_DIR: raw },
+        "/home/henri",
+      );
+      expect(config.notesDir).toBe("");
+    }
+  });
+
+  it("refuses a notes dir that escapes the store, naming the var", () => {
+    const store = tempDir("brainbag-store-");
+    const state = tempDir("brainbag-state-");
+
+    for (const raw of ["../outside", "/etc", ".hidden"]) {
+      expect(() =>
+        loadConfig(
+          { BRAINBAG_STORE: store, BRAINBAG_STATE: state, BRAINBAG_NOTES_DIR: raw },
+          "/home/henri",
+        ),
+      ).toThrow(/BRAINBAG_NOTES_DIR/);
+    }
+  });
 });

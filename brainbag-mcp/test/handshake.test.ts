@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
@@ -132,7 +133,7 @@ class StdioClient {
 }
 
 describe("stdio handshake conformance", () => {
-  it("initializes, reports its identity, and lists an empty tool registry", async () => {
+  it("initializes, reports its identity, and lists the remember tool", async () => {
     const client = new StdioClient(requireDist(), fixtureEnv());
     try {
       const init = await client.request(1, {
@@ -156,7 +157,154 @@ describe("stdio handshake conformance", () => {
       const tools = await client.request(2, { method: "tools/list" });
 
       expect(tools.error).toBeUndefined();
-      expect((tools.result as { tools: unknown[] }).tools).toEqual([]);
+      const listed = (tools.result as { tools: Array<Record<string, unknown>> })
+        .tools;
+      expect(listed.map((tool) => tool.name)).toEqual(["remember"]);
+
+      const remember = listed[0] as {
+        title: string;
+        description: string;
+        inputSchema: {
+          type: string;
+          properties: Record<string, unknown>;
+          required: string[];
+        };
+        annotations: Record<string, boolean>;
+      };
+      expect(remember.title).toBe("Remember a note");
+      expect(Object.keys(remember.inputSchema.properties).sort()).toEqual([
+        "content",
+        "links",
+        "tags",
+        "template",
+        "title",
+      ]);
+      expect(remember.inputSchema.required).toEqual(["content"]);
+      // The template enum is part of the published schema, so clients see
+      // the four AGENTS.md capture categories.
+      expect(remember.inputSchema.properties.template).toMatchObject({
+        type: "string",
+        enum: ["decision", "learning", "preference", "context"],
+      });
+      expect(remember.annotations).toMatchObject({
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      });
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("captures through tools/call and writes the note into the store", async () => {
+    const env = fixtureEnv();
+    const client = new StdioClient(requireDist(), env);
+    try {
+      await client.request(1, {
+        method: "initialize",
+        params: {
+          protocolVersion: LATEST_PROTOCOL_VERSION,
+          capabilities: {},
+          clientInfo: { name: "brainbag-mcp-conformance", version: "0.0.0" },
+        },
+      });
+      client.notify({ method: "notifications/initialized", params: {} });
+
+      const call = await client.request(2, {
+        method: "tools/call",
+        params: {
+          name: "remember",
+          arguments: {
+            content:
+              "Store writes go through the grammar renderer, not hand-rolled YAML.",
+            template: "learning",
+            title: "Grammar renderer is the write path",
+            tags: ["brainbag-mcp"],
+            links: [{ target: "brainbag-mcp store layer" }],
+          },
+        },
+      });
+
+      expect(call.error).toBeUndefined();
+      const {
+        content: [first],
+        isError,
+      } = call.result as {
+        content: Array<{ type: string; text: string }>;
+        isError?: boolean;
+      };
+      expect(first?.type).toBe("text");
+      expect(isError).toBeUndefined();
+
+      const result = JSON.parse(first?.text ?? "{}") as {
+        permalink: string;
+        path: string;
+        template_used: string;
+        title: string;
+        next_hint: string;
+      };
+      expect(result.permalink).toBe("grammar-renderer-is-the-write-path");
+      expect(result.template_used).toBe("learning");
+      expect(result.title).toBe("Grammar renderer is the write path");
+      expect(result.next_hint).toMatch(/recall/i);
+      expect(result.path).toBe(
+        path.join(
+          env.BRAINBAG_STORE ?? "",
+          "grammar-renderer-is-the-write-path.md",
+        ),
+      );
+
+      // The captured note is really on disk, in upstream grammar.
+      const note = await readFile(result.path, "utf8");
+      expect(note).toContain("title: Grammar renderer is the write path");
+      expect(note).toContain("type: learning");
+      expect(note).toContain(
+        "- [learning] Store writes go through the grammar renderer, not hand-rolled YAML.",
+      );
+      expect(note).toContain("- relates_to [[brainbag-mcp store layer]]");
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("rejects an unknown template over the protocol, listing the available set", async () => {
+    const client = new StdioClient(requireDist(), fixtureEnv());
+    try {
+      await client.request(1, {
+        method: "initialize",
+        params: {
+          protocolVersion: LATEST_PROTOCOL_VERSION,
+          capabilities: {},
+          clientInfo: { name: "brainbag-mcp-conformance", version: "0.0.0" },
+        },
+      });
+      client.notify({ method: "notifications/initialized", params: {} });
+
+      const call = await client.request(2, {
+        method: "tools/call",
+        params: {
+          name: "remember",
+          arguments: { content: "test", template: "meeting" },
+        },
+      });
+
+      // Tool failures are isError results, not protocol errors (see
+      // server.ts): the calling model reads the message — which enumerates
+      // the available templates — and corrects its next call.
+      expect(call.error).toBeUndefined();
+      const result = call.result as
+        | { isError?: boolean; content?: ReadonlyArray<{ text: string }> }
+        | undefined;
+      expect(result?.isError).toBe(true);
+      const text = JSON.stringify(result?.content ?? []);
+      for (const name of [
+        "decision",
+        "learning",
+        "preference",
+        "context",
+      ]) {
+        expect(text).toContain(name);
+      }
     } finally {
       await client.close();
     }
