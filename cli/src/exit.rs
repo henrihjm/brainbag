@@ -10,9 +10,6 @@ pub enum ExitCode {
     /// 0 — the command succeeded: clean store, migration applied, or nothing to do.
     Success,
     /// 1 — the command reported findings at or above the `--error-on` threshold.
-    /// Not produced by the scaffold stubs; the lint rule catalog lands in a
-    /// later subtask.
-    #[allow(dead_code)]
     Findings,
     /// 2 — usage, IO, or tool error.
     ToolError,

@@ -1,8 +1,8 @@
-//! Smoke tests for the scaffolded `brainbag` binary.
+//! Smoke tests for the `brainbag` binary.
 //!
-//! Pins the CLI surface (help exits 0) and the stub exit-code behavior:
-//! lint/migrate on a readable store exit 0 with a not-implemented notice on
-//! stderr, and an unreadable store path is a tool error (exit 2).
+//! Pins the CLI surface (help exits 0), the lint exit-code semantics on a
+//! readable store, and the stub migrate behavior. The full conformance suite
+//! over the fixture corpus lives in `conformance.rs`.
 
 use std::path::PathBuf;
 
@@ -40,14 +40,9 @@ fn migrate_help_exits_zero() {
 }
 
 #[test]
-fn lint_stub_exits_zero_on_readable_store() {
+fn lint_exits_zero_on_empty_store() {
     let store = empty_store("brainbag-smoke-lint");
-    brainbag()
-        .arg("lint")
-        .arg(&store)
-        .assert()
-        .stderr(contains("not implemented"))
-        .success();
+    brainbag().arg("lint").arg(&store).assert().success();
     discard(&store);
 }
 

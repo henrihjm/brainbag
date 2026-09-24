@@ -1,11 +1,12 @@
 //! Command-line surface of the `brainbag` binary (clap derive).
 //!
-//! Flags are parsed and validated here; their behavior lands in the engine
-//! and migration modules. The contract is specified in the brainbag store
-//! format spec v1.
+//! Flags are parsed and validated here; the lint behavior lives in the
+//! `engine` module and the migration registry lands in `migrate`. The
+//! contract is specified in the brainbag store format spec v1.
 
 use std::path::PathBuf;
 
+use crate::engine::Severity;
 use clap::{Parser, Subcommand, ValueEnum};
 
 /// Store-contract tooling for the brainbag Markdown store: lint and migrate.
