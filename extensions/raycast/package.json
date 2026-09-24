@@ -1,0 +1,68 @@
+{
+  "$schema": "http://raycast.com/schemas/extension.json",
+  "name": "brainbag",
+  "title": "brainbag",
+  "description": "One-keystroke capture and recall for your basic-memory store",
+  "icon": "icon.png",
+  "author": "henrihjm",
+  "license": "MIT",
+  "categories": ["Productivity", "Developer Tools"],
+  "preferences": [
+    {
+      "name": "bmPath",
+      "title": "bm binary path",
+      "description": "Leave empty to auto-detect (~/.local/bin → Homebrew → /usr/local)",
+      "type": "file",
+      "required": false
+    },
+    {
+      "name": "defaultFolder",
+      "title": "Default folder",
+      "description": "Folder new captures are filed into",
+      "type": "textfield",
+      "default": "inbox",
+      "required": false
+    },
+    {
+      "name": "project",
+      "title": "basic-memory project",
+      "description": "The basic-memory project the store lives in",
+      "type": "textfield",
+      "default": "main",
+      "required": false
+    }
+  ],
+  "commands": [
+    {
+      "name": "capture",
+      "title": "Capture Note",
+      "description": "File a thought into your basic-memory store",
+      "mode": "view"
+    },
+    {
+      "name": "search",
+      "title": "Search Notes",
+      "description": "Search your basic-memory store and open notes",
+      "mode": "view"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.5.1"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.0",
+    "eslint": "^10.11.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.1"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "publish": "ray publish"
+  }
+}
