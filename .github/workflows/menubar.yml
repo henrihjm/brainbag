@@ -1,9 +1,12 @@
-# Menubar companion CI — PR 1: the BrainbagCore package test gate.
+# Menubar companion CI.
 #
-# The shared package is pure Foundation with zero dependencies, so a plain
-# `swift test` on a macos-14 runner (Xcode 15.4 toolchain) is the whole gate
-# for this PR — no xcodegen, no app target yet. Later menubar PRs extend this
-# file with the app build/test (xcodegen) and the tag-triggered release jobs.
+# Two PR gates, both on macos-14 (Xcode 15.4 is that image's default):
+#   - package: `swift test` over the zero-dependency BrainbagCore package.
+#   - app: xcodegen generates the project fresh every run, then xcodebuild
+#     builds the menu bar app and runs its hosted unit tests. The final step
+#     asserts the built Info.plist has no SUFeedURL — the updater must stay
+#     dormant in unsigned v1.
+# Later menubar PRs extend this file with the tag-triggered release jobs.
 name: Menubar CI
 
 on:
@@ -28,3 +31,49 @@ jobs:
           set -o pipefail
           cd Packages/BrainbagCore
           swift test 2>&1 | tee test.log
+
+  app:
+    name: Menubar app · xcodegen + xcodebuild (macos-14)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project from project.yml
+        run: |
+          cd menubar
+          xcodegen generate
+
+      - name: Build app (macOS)
+        run: |
+          set -o pipefail
+          cd menubar
+          xcodebuild build \
+            -project Brainbag.xcodeproj \
+            -scheme BrainbagMenubar \
+            -destination 'platform=macOS' \
+            -derivedDataPath build \
+            2>&1 | tee build.log
+
+      - name: Unit tests (macOS)
+        run: |
+          set -o pipefail
+          cd menubar
+          xcodebuild test \
+            -project Brainbag.xcodeproj \
+            -scheme BrainbagMenubar \
+            -destination 'platform=macOS' \
+            -derivedDataPath build \
+            2>&1 | tee test.log
+
+      - name: Updater must stay dormant (no SUFeedURL in the built Info.plist)
+        run: |
+          PLIST="menubar/build/Build/Products/Debug/Brainbag.app/Contents/Info.plist"
+          if plutil -p "$PLIST" | grep -q SUFeedURL; then
+            echo "::error::SUFeedURL found in built Info.plist — the updater must stay dormant in unsigned v1"
+            exit 1
+          else
+            echo "OK: no SUFeedURL — updater dormant"
+          fi
