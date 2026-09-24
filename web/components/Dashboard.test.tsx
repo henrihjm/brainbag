@@ -1,9 +1,11 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../lib/api";
 import Dashboard from "./Dashboard";
 
 const listNotes = vi.fn();
+const getNote = vi.fn();
 const exchangeSession = vi.fn();
 
 vi.mock("../lib/api", async (importOriginal) => {
@@ -17,7 +19,7 @@ vi.mock("../lib/api", async (importOriginal) => {
       getGraph: vi.fn(),
       getTimeline: vi.fn(),
       getHealth: vi.fn(),
-      getNote: vi.fn(),
+      getNote: (...args: unknown[]) => getNote(...args),
       saveNote: vi.fn(),
       captureNote: vi.fn(),
     },
@@ -54,5 +56,46 @@ describe("Dashboard", () => {
     expect(await screen.findByRole("list", { name: "Notes" })).toBeInTheDocument();
     expect(screen.getByText("Alpha")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Sections" })).toBeInTheDocument();
+  });
+
+  it("returns to the notes list from the editor's Close editor button", async () => {
+    listNotes.mockResolvedValue({
+      notes: [
+        {
+          path: "notes/a.md",
+          title: "Alpha",
+          permalink: "alpha",
+          tags: [],
+          mtime: 1,
+          wordCount: 1,
+          snippet: null,
+        },
+      ],
+    });
+    getNote.mockResolvedValue({
+      path: "notes/a.md",
+      title: "Alpha",
+      permalink: "alpha",
+      noteType: null,
+      tags: [],
+      frontmatter: {},
+      body: "original body",
+      mtime: 1,
+      created: null,
+      backlinks: [],
+      baseHash: "base-1",
+    });
+    const user = userEvent.setup();
+    render(<Dashboard />);
+
+    await user.click(await screen.findByRole("button", { name: /Alpha/ }));
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("region", { name: "Note editor" })).toBeInTheDocument();
+
+    // Regression: Close editor used to be wired to setEditing(true) — a no-op
+    // that left the keyboard-only user stranded in the editor.
+    await user.click(screen.getByRole("button", { name: "Close editor" }));
+    expect(await screen.findByRole("list", { name: "Notes" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Note editor" })).not.toBeInTheDocument();
   });
 });
