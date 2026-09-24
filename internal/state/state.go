@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // Package state owns brainbag's version state: which channel is selected and
 // which versions of brainbag and basic-memory are installed (and were, before
 // the last upgrade — rollback reads the previous fields).

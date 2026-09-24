@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { ConnectorRegistry, connectorRegistry } from "./connector-registry";
 import { ChatGptExportConnector } from "./chatgpt-export-connector";
 import { ClaudeExportConnector } from "./claude-export-connector";

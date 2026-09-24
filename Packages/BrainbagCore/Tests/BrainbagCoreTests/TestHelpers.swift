@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import Foundation
 
 /// Shared helpers for temp-dir fixtures — each test gets a fresh unique

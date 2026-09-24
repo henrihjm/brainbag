@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // Package wiring defines the one place the client launch line is constructed
 // (spec: "Wiring enforcement — the pin that clients actually run") and the
 // transitions that keep managed wiring in lockstep with the pinned

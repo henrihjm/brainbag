@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Pure ranking and latency metrics over ranked hit lists.
 
 All functions are side-effect free. Degenerate inputs (no questions, no latency

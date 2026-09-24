@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Parser behavior: canonical `modified`, deprecated `updated`, never-fabricated dates."""
 
 from __future__ import annotations

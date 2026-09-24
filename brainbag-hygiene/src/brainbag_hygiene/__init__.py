@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """brainbag-hygiene: memory hygiene engine for the basic-memory Markdown store."""
 
 from __future__ import annotations

@@ -2,6 +2,7 @@
 name = "brainbag-bench"
 version = "0.1.0"
 description = "Recall quality harness for Brainbag: deterministic corpus, golden set, search adapters, metrics, and CI gates."
+license = { text = "Apache-2.0" }
 requires-python = ">=3.12"
 dependencies = [
     "basic-memory==0.23.2",

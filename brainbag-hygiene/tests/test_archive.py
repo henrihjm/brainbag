@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Archive flow: dry-run default, reversible roundtrip, idempotency.
 
 Archive mutates notes in place, so these tests build throwaway stores with

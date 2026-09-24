@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import Foundation
 
 /// Resolves and validates the location of the local basic-memory store.

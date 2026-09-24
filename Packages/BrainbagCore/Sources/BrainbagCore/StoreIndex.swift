@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import Foundation
 
 /// Snapshot statistics over the Markdown store — everything the menu panel's

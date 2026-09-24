@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { defineConfig } from "prisma/config";
 
 // Single-node v1 uses a local SQLite file, so the URL is a literal rather than

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import type { ProgressSink } from './types.js'
 
 export const silentSink: ProgressSink = {

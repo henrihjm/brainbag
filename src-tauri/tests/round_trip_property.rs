@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! Round-trip property tests — the spec's acceptance criterion #1.
 //!
 //! Files are the source of truth: parse → write must reproduce the original

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! The frontmatter engine — the product's integrity layer.
 //!
 //! Files are the source of truth. basic-memory (and Henri, in any editor)

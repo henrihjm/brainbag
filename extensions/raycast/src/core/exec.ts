@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { BmCommandError } from "./errors";

@@ -136,11 +136,23 @@ or package (row 4), each item is mandatory before the release:
 ## Enforcement
 
 - `scripts/check_license.sh` + the `license` CI job: every in-scope source
-  file (`src/**/*.{ts,tsx}`, `src-tauri/src/**/*.rs`, `web/**/*.{ts,tsx}`,
-  `server/**/*.{ts,tsx}`, `scripts/*.py`, `install.sh`) carries the two-line
-  SPDX/copyright header; `LICENSE` exists; manifests declare `Apache-2.0`.
-  Globs are repo-wide by pattern, so a surface that does not exist yet is
-  covered the moment it lands.
+  file carries the two-line SPDX/copyright header. Scope is repo-wide by
+  pattern — `src/`, `apps/`, `server/`, the launcher extensions and MCP
+  server package (`extensions/`, `brainbag-mcp/`, including `*.js` config
+  sources), root config sources (`*.ts`, `*.mjs`, `*.js` at the repo root),
+  both Rust crates (`src-tauri/`, `cli/`, including `build.rs` and
+  integration tests), the Go module (`cmd/`, `internal/`), Python
+  (`scripts/`, `tests/`, `store-format/`, `bench/`, `brainbag-hygiene/`),
+  the Swift package sources (`Packages/` — `Package.swift` itself is a
+  toolchain manifest and stays unheadered, like icons and lockfiles), and
+  shell (`install.sh`, `bin/brainbag`, `scripts/*.sh`, `space/*.sh`,
+  `tests/*.sh`) — so a surface that does not exist yet is covered the
+  moment it lands. `LICENSE` must exist, and every manifest that supports
+  a license field (all `package.json`, `Cargo.toml`, and PEP 621
+  `pyproject.toml` manifests) must declare `Apache-2.0` — including the
+  Raycast extension, whose manifest originally said MIT. Go modules
+  (`go.mod`) and SwiftPM (`Package.swift`) carry no license field, so the
+  repo `LICENSE` is their conveyance.
 - Integration policy: rows 7–9 of the trigger table are blocked at review.
   A PR that imports, vendors, or links basic-memory code must either be
   rejected or supersede this ADR with a recorded relicensing decision.

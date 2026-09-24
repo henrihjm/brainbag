@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { BmContractError } from "./errors";
 import { defaultExecFile, toBmCommandError, type ExecFileFn } from "./exec";
 

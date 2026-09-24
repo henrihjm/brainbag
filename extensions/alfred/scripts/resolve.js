@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 'use strict';
 
 // Shared bm-binary resolution — the Alfred twin of the Raycast core resolver

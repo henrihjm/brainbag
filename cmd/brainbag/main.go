@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // Command brainbag is the upgrade and version manager for the brainbag
 // knowledge layer: stable/edge channels, pinned basic-memory, rollback,
 // changelog, and a post-upgrade smoke test (spec: "A Go CLI, a state file,

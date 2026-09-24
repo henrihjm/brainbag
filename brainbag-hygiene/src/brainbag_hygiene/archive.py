@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Reversible archive flow: frontmatter flags, never file moves.
 
 Archiving writes two frontmatter fields (``status: archived`` and

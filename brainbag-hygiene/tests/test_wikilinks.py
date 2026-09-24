@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Inbound [[wikilink]] counting across files."""
 
 from __future__ import annotations

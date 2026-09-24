@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // fake-indexeddb installs a spec-compliant `indexedDB` global for this test
 // file, so the IndexedDB implementation runs against a real engine.
 import "fake-indexeddb/auto";

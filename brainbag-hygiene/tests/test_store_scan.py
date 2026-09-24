@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Whole-store scan behavior against the committed fixture stores."""
 
 from __future__ import annotations

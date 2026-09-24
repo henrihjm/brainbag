@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Read the basic-memory Markdown store directly.
 
 Lenient by design: a note the parser cannot fully trust is reported in

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Shared test fixtures: fixture-store paths and a note factory."""
 
 from __future__ import annotations

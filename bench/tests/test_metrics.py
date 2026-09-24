@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Hand-computed cases: perfect, mid-rank, ties, zero hits, boundaries, errors."""
 
 import pytest

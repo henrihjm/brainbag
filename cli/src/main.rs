@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! `brainbag` — store-contract tooling for the brainbag Markdown store.
 //!
 //! Scaffold: the clap surface and the exit-code contract are wired here; the
