@@ -626,6 +626,9 @@ Usage:
   brainbag --help            This help
   brainbag --version         Print the version
 
+Other subcommands (demo, version) belong to the kit launcher (bin/brainbag);
+this wizard delegates to it when found — e.g. 'brainbag demo' still works.
+
 Options for 'brainbag init':
   --yes                      Accept all defaults — zero prompts (this is what CI runs)
   --clients LIST             Comma-separated from: $CLIENT_DESTINATIONS; or 'none'
@@ -779,6 +782,31 @@ cmd_init() {
   print_summary
 }
 
+# The kit's bin/brainbag launcher owns the other product subcommands (demo,
+# version). This wizard owns the installed `brainbag` entrypoint, so anything
+# we don't handle delegates to the launcher — looked up next to us, in the
+# installed share dir, then via install.sh's kit-dir stamp.
+forward_to_launcher() { # CMD ARGS...
+  local cmd=$1
+  shift
+  local here candidate
+  here=$(cd "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+  for candidate in \
+    "$here/bin/brainbag" \
+    "$HOME/.local/share/brainbag/bin/brainbag"; do
+    if [ -f "$candidate" ]; then
+      exec "$candidate" "$cmd" "$@"
+    fi
+  done
+  if [ -f "$HOME/.local/share/brainbag/kit-dir" ]; then
+    candidate="$(head -n1 "$HOME/.local/share/brainbag/kit-dir")/bin/brainbag"
+    if [ -f "$candidate" ]; then
+      exec "$candidate" "$cmd" "$@"
+    fi
+  fi
+  die "unknown command: $cmd — this brainbag handles 'init'; install the kit launcher with: ./install.sh"
+}
+
 main() {
   if [ $# -eq 0 ]; then
     usage >&2
@@ -788,7 +816,7 @@ main() {
     init) shift; cmd_init "$@" ;;
     --help|-h|help) usage; return 0 ;;
     --version|-V) printf 'brainbag %s\n' "$VERSION" ;;
-    *) usage >&2; die "unknown command: $1 (try 'brainbag init' or 'brainbag --help')" ;;
+    *) forward_to_launcher "$@" ;;
   esac
 }
 
