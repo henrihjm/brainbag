@@ -4,8 +4,27 @@ brainbag's own MCP server — a local stdio server that adds the workflow tools
 Basic Memory lacks (`remember`, `recall`, `forget`, `link`, `timeline`,
 `brief`). It runs **alongside** upstream `basic-memory`, never instead of it.
 
-Status: **scaffold**. The server starts, handshakes, and reports an empty tool
-registry; the six tools land in follow-up tasks.
+Status: **store layer landed**. The server starts, handshakes, and reports an
+empty tool registry; the six tools land in follow-up tasks on top of the store
+layer (`src/grammar.ts`, `src/store.ts`, `src/watcher.ts`).
+
+## Store layer
+
+- `src/grammar.ts` — the upstream Basic Memory Markdown grammar as a
+  file-format contract: YAML frontmatter (`title`, `type`, `permalink`,
+  `tags`), `- [category] text` observations, `- relates_to [[Target]]`
+  relations (bare `- [[Target]]` is the `links_to` relation), plus verbatim
+  body lines. `renderNote` and `parseNote` round-trip; unknown frontmatter
+  keys and prose survive untouched.
+- `src/store.ts` — safe file IO against `BRAINBAG_STORE`: store-relative
+  `.md` paths only (no absolute paths, no `..` escapes, no hidden segments),
+  atomic writes via hidden temp file + rename, `readNote` (null on missing),
+  and a recursive `listNotes` that skips hidden segments and non-notes.
+- `src/watcher.ts` — `StoreWatcher` init for index refresh: chokidar (no
+  native builds) coalesces file events into one debounced refresh signal;
+  `awaitWriteFinish` keeps editor-style partial writes out of the index.
+- `fixtures/store/` — the conformance corpus: canonical upstream-grammar
+  notes the tests parse and re-render byte-identically.
 
 ## Layout — two directories, two contracts
 
