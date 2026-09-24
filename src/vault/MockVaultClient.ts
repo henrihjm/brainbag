@@ -30,6 +30,11 @@ export class MockVaultClient implements VaultClient {
     if (path.trim() === '') {
       return Promise.reject(new VaultError('invalid_input', 'Vault path is empty.'))
     }
+    // Mirrors the real contract: pickVault rejects anything that is not an
+    // absolute folder path.
+    if (!path.startsWith('/')) {
+      return Promise.reject(new VaultError('invalid_input', `Not a folder: ${path}`))
+    }
     this.vaultPath = path
     return this.vaultStatus()
   }
@@ -73,7 +78,8 @@ export class MockVaultClient implements VaultClient {
         .filter(
           (note) =>
             note.title.toLowerCase().includes(needle) ||
-            note.body.toLowerCase().includes(needle),
+            note.body.toLowerCase().includes(needle) ||
+            note.tags.some((tag) => tag.toLowerCase().includes(needle)),
         )
         .map((note) => ({ path: note.path, title: note.title })),
     )
