@@ -8,12 +8,14 @@ import { globalIgnores } from 'eslint/config'
 export default tseslint.config([
   // apps/web/ (web app), apps/admin/ (admin dashboard), server/ (service),
   // brainbag-mcp/ (MCP server), extensions/raycast/ (Raycast extension),
+  // apps/web/ (web app), apps/admin/ (admin dashboard), server/ (service),
+  // brainbag-mcp/ (MCP server), extensions/raycast/ (Raycast extension),
   // bench/ (Python recall harness — linted by ruff, no ESLint config of its
-  // own), and apps/importer-cli/ (brainbag-import) are standalone apps with
-  // their own ESLint setups (their CI workflows run them); linting them here
-  // crashes — root ESLint 10 resolves their nested configs, whose imports
-  // don't exist in the root install.
-  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'server', 'apps/web', 'apps/admin', 'brainbag-mcp', 'extensions/raycast', 'bench', 'apps/importer-cli']),
+  // own), apps/importer-cli/ (brainbag-import), and local-api/ (loopback
+  // note API) are standalone apps with their own setups (their CI workflows
+  // run them); linting them here crashes — root ESLint 10 resolves their
+  // nested configs, whose imports don't exist in the root install.
+  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'server', 'apps/web', 'apps/admin', 'brainbag-mcp', 'extensions/raycast', 'bench', 'apps/importer-cli', 'local-api']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
