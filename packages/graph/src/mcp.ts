@@ -9,6 +9,7 @@ import { join } from 'node:path'
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
 
@@ -193,6 +194,8 @@ export interface GraphMcpServerHandle {
 /** Open the index, wire the two tools, and serve over stdio until disconnect. */
 export async function startGraphMcpServer(options: {
   dbPath: string
+  /** DI seam for tests; defaults to the real stdio transport. */
+  transport?: Transport
 }): Promise<GraphMcpServerHandle> {
   const store = new SqliteGraphStore({ dbPath: options.dbPath })
   const server = createGraphMcpServer(store)
@@ -201,7 +204,7 @@ export async function startGraphMcpServer(options: {
     server.server.onclose = () => resolve()
   })
   try {
-    await server.connect(new StdioServerTransport())
+    await server.connect(options.transport ?? new StdioServerTransport())
   } catch (cause) {
     store.close()
     throw cause
