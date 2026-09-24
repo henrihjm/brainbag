@@ -79,7 +79,13 @@ export function FilterBar({
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 w-20 font-mono text-[11px] uppercase tracking-widest text-muted">Tags</span>
         {facets.tags.map((t) => (
-          <TagChip key={t.value} tag={t.value} count={t.count} active={current.tag === t.value} />
+          <TagChip
+            key={t.value}
+            tag={t.value}
+            count={t.count}
+            active={current.tag === t.value}
+            href={current.tag === t.value ? notesUrl(current, { tag: undefined }) : undefined}
+          />
         ))}
       </div>
     </div>
