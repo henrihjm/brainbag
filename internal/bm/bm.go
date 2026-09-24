@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/henrihjm/brainbag/internal/uvtool"
 )
@@ -84,6 +85,50 @@ func (c *CLI) ProjectListJSON(ctx context.Context) (json.RawMessage, error) {
 		return nil, err
 	}
 	return rawJSON(out)
+}
+
+// ProjectAdd registers a project by name and path. Re-adding an existing
+// project succeeds as a no-op upstream in 0.23.2, so init can run this
+// unconditionally — a fresh config registers zero projects and `bm status`
+// fails with "Project not found: 'main'" until one exists.
+func (c *CLI) ProjectAdd(ctx context.Context, name, path string) (string, error) {
+	return c.run(ctx, nil, "project", "add", name, path)
+}
+
+// BootstrapStore initializes a fresh basic-memory installation by starting
+// the stdio MCP server briefly and polling `bm status` until it answers
+// (then killing the server). Verified live against 0.23.2: on a virgin
+// config, the auto-created config.json already lists `main`, so
+// `project add` refuses with "already exists" while every pure-CLI command
+// reports "Project not found: 'main'" — the database row is only created by
+// the MCP server's startup lifespan (~6s). There is no lighter CLI path:
+// `bm status --wait` and `bm reset` (interactive) do not initialize.
+func (c *CLI) BootstrapStore(ctx context.Context, pollFor time.Duration) error {
+	serverCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	cmd := exec.CommandContext(serverCtx, c.Bin, "mcp") //nolint:gosec // c.Bin is the resolved basic-memory binary
+	cmd.Stdin = nil
+	cmd.Stdout = nil
+	cmd.Stderr = nil
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("start bm mcp for first-run initialization: %w", err)
+	}
+	// Kill the server no matter how the polling ends.
+	defer func() {
+		cancel()
+		_ = cmd.Wait()
+	}()
+
+	deadline := time.Now().Add(pollFor)
+	for {
+		if _, err := c.StatusJSON(ctx); err == nil {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("bm status never answered within %s — the store did not initialize; run `bm mcp` once manually and retry", pollFor)
+		}
+		time.Sleep(2 * time.Second)
+	}
 }
 
 // DoctorText runs `doctor` — no JSON mode upstream in 0.23.2 — and returns
@@ -168,6 +213,11 @@ type WriteResult struct {
 	Action   string `json:"action"` // created | updated | conflict
 }
 
+// defaultFolder is passed as --folder when a caller leaves it empty —
+// 0.23.2's `tool write-note` marks --folder REQUIRED (verified live with
+// `bm tool write-note --help`), so the wrapper never omits it.
+const defaultFolder = "notes"
+
 // WriteNote runs `tool write-note` and parses its JSON return. Content
 // rides on --content for short notes or stdin for the --stdin flow.
 func (c *CLI) WriteNote(ctx context.Context, o WriteOptions) (*WriteResult, error) {
@@ -176,9 +226,11 @@ func (c *CLI) WriteNote(ctx context.Context, o WriteOptions) (*WriteResult, erro
 	if o.Title != "" {
 		args = append(args, "--title", o.Title)
 	}
-	if o.Folder != "" {
-		args = append(args, "--folder", o.Folder)
+	folder := o.Folder
+	if folder == "" {
+		folder = defaultFolder
 	}
+	args = append(args, "--folder", folder)
 	if len(o.Tags) > 0 {
 		args = append(args, "--tags", strings.Join(o.Tags, ","))
 	}
@@ -281,6 +333,15 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n] + "…"
+}
+
+// tailTruncate keeps the last n runes — the tail is where CLI errors state
+// their cause.
+func tailTruncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return "…" + s[len(s)-n:]
 }
 
 func firstNonEmpty(vals ...string) string {

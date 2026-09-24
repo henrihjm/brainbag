@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/henrihjm/brainbag/internal/jsonout"
 	"github.com/henrihjm/brainbag/internal/store"
@@ -69,13 +70,40 @@ func newInitCommand(o *options) *cobra.Command {
 				}
 			}
 
-			// Smoke check: the uv lane must answer a first `bm status`.
+			// Attempt to register the default project. Upstream REFUSES
+			// re-adds ("Project 'main' already exists") even when the
+			// database has no row — the auto-created config always lists
+			// main — so an add error is the expected fresh-config case,
+			// not a failure. The authoritative check is the status smoke
+			// test below.
 			bmcli, err := resolveBM(cmd, o)
 			if err != nil {
 				return err
 			}
+			if _, err := bmcli.ProjectAdd(cmd.Context(), "main", root); err != nil {
+				step("project", "skip", "already registered (upstream refuses re-add)")
+				if human {
+					fmt.Fprintf(out, "==> project main already registered — skipping\n")
+				}
+			} else {
+				step("project", "ok", "main -> "+root)
+				if human {
+					fmt.Fprintf(out, "==> registered project main -> %s\n", root)
+				}
+			}
+
+			// Smoke check: the uv lane must answer `bm status`. On a first
+			// run the database has no project row yet — verified live: no
+			// pure-CLI command creates it (`status --wait` and interactive
+			// `reset` do not) — but the stdio MCP server's startup lifespan
+			// does, in seconds. Bootstrap once, then re-check.
 			if _, err := bmcli.StatusJSON(cmd.Context()); err != nil {
-				return failJSON(cmd, "smoke_failed", err, "the uv lane could not answer `bm status` — run `brainbag install`")
+				if human {
+					fmt.Fprintf(out, "==> first run: initializing the store via the basic-memory server (a few seconds)…\n")
+				}
+				if err := bmcli.BootstrapStore(cmd.Context(), 90*time.Second); err != nil {
+					return failJSON(cmd, "smoke_failed", err, "the uv lane could not answer `bm status` — run `brainbag install` and retry")
+				}
 			}
 			step("smoke", "ok", "bm status answered")
 

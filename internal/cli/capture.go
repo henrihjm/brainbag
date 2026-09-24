@@ -69,7 +69,7 @@ func newCaptureCommand(o *options) *cobra.Command {
 		},
 	}
 	cmd.Flags().String("title", "", "note title (required upstream)")
-	cmd.Flags().String("folder", "", "target folder inside the store")
+	cmd.Flags().String("folder", "", "target folder inside the store (default: notes — required upstream, supplied automatically)")
 	cmd.Flags().String("tags", "", "comma-separated tags")
 	cmd.Flags().Bool("overwrite", false, "replace an existing note")
 	cmd.Flags().String("project", "", "target basic-memory project")
