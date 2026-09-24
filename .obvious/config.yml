@@ -1,0 +1,7 @@
+# obvious repo policy — henrihjm/PT
+# Auto-detected from GitHub repo settings: default branch = main,
+# merge methods allowed = merge, squash, rebase.
+branches:
+  default: main
+merge:
+  method: squash
