@@ -1,7 +1,7 @@
 import { watch, type FSWatcher, type ChokidarOptions } from 'chokidar';
 import MiniSearch, { type SearchResult } from 'minisearch';
 import type { Note, SearchHit } from '../types/vault.js';
-import type { NoteStore } from '../store/noteStore.js';
+import { NoteNotFoundError, type NoteStore } from '../store/noteStore.js';
 import { makeSnippet } from './snippet.js';
 
 /**
@@ -22,6 +22,17 @@ export interface SearchIndexOptions {
   /** Override watcher options in tests (e.g. short polling intervals). */
   watchOptions?: ChokidarOptions;
   /** Cap on hits returned per query. */
+  limit?: number;
+}
+
+/** Per-call overrides for {@link SearchIndex.search}.
+ *
+ * `filter` restricts hits by note path BEFORE the cap is applied — folder
+ * scoping filters during the scan, so hits from other folders can't crowd
+ * a scoped query's top results out.
+ */
+export interface SearchCallOptions {
+  filter?: (notePath: string) => boolean;
   limit?: number;
 }
 
@@ -95,17 +106,33 @@ export class SearchIndex {
     return index;
   }
 
-  /** Search the store; hits carry path, title, snippet, and relevance score. */
-  async search(query: string): Promise<ScoredHit[]> {
+  /**
+   * Search the store; hits carry path, title, snippet, and relevance score.
+   * An optional per-call filter scopes the query (the command core scopes
+   * /recall to the channel's folder this way).
+   */
+  async search(
+    query: string,
+    options: SearchCallOptions = {},
+  ): Promise<ScoredHit[]> {
     const trimmed = query.trim();
     if (trimmed === '') return [];
+    const limit = options.limit ?? this.limit;
+    const filter = options.filter;
     const results: SearchResult[] = this.mini.search(trimmed, {
       prefix: true,
       fuzzy: 0.2,
     });
     const hits: ScoredHit[] = [];
     for (const result of results) {
-      if (hits.length >= this.limit) break;
+      if (hits.length >= limit) break;
+      const resultPath = result['path'];
+      if (
+        filter !== undefined &&
+        (typeof resultPath !== 'string' || !filter(resultPath))
+      ) {
+        continue;
+      }
       const note = await this.readIndexedNote(result);
       if (note === null) continue;
       hits.push({
@@ -116,6 +143,21 @@ export class SearchIndex {
       });
     }
     return hits;
+  }
+
+  /**
+   * Index one note right now, ahead of the watcher. The command core calls
+   * this after a /remember write so an immediate /recall sees the new note
+   * without racing chokidar's notification latency; the watcher re-fires on
+   * the same file afterwards and upserts idempotently.
+   */
+  async reindex(relativePath: string): Promise<void> {
+    const note = await this.store.read(relativePath).catch((cause: unknown) => {
+      if (cause instanceof NoteNotFoundError) return null;
+      throw cause;
+    });
+    if (note === null) return;
+    this.indexNote(note);
   }
 
   /** Stop the watcher; safe to call twice. */

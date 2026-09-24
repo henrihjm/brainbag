@@ -10,15 +10,16 @@ import { parse as parseYaml } from 'yaml';
  * byte-for-byte — the permission doc cross-checks documented keys against this
  * interface, so any rename here must land in the doc (and vice versa).
  *
- * The `slack`, `discord`, `allowlist`, and `channels` sections are validated
- * here but consumed by later PRs (adapters, command core, scheduler). Only
- * `store_path` and the `api` section gate this PR's boot.
+ * The `slack` and `discord` sections are validated here but consumed by the
+ * adapter PRs. `allowlist`, `channels`, `recall`, and `cross_channel_recall`
+ * drive the command core's permission gate.
  */
 
 export const DEFAULT_CONFIG_PATH = '~/.config/brainbag-bot/config.yaml';
 export const DEFAULT_TOKEN_FILE = '~/.config/brainbag-bot/api-token';
 const DEFAULT_BIND = '127.0.0.1';
 const DEFAULT_PORT = 8422;
+export const DEFAULT_RECALL_TOP_N = 5;
 
 /** Loopback addresses the API may ever bind to; anything else refuses to start. */
 const LOOPBACK_BINDS = new Set(['127.0.0.1', '::1']);
@@ -63,6 +64,14 @@ export interface BotConfig {
   discord?: { bot_token: string };
   allowlist?: { slack_user_ids: string[]; discord_role_ids: string[] };
   channels?: ChannelConfig[];
+  /** /recall tuning: hits shown per reply. Default DEFAULT_RECALL_TOP_N. */
+  recall?: { top_n: number };
+  /**
+   * When true, /recall searches the whole store instead of only the channel's
+   * mapped folder. Default false — the folder map is the access control (spec
+   * permission table).
+   */
+  cross_channel_recall?: boolean;
 }
 
 export class ConfigError extends Error {
@@ -174,6 +183,8 @@ export function validateConfig(
     'discord',
     'allowlist',
     'channels',
+    'recall',
+    'cross_channel_recall',
   ];
   rejectUnknownKeys(source, knownTop, 'config');
   const storePath = requireNonEmptyString(source, 'store_path');
@@ -190,6 +201,11 @@ export function validateConfig(
     discord: validateDiscordSection(source['discord'], deps.env),
     allowlist: validateAllowlistSection(source['allowlist']),
     channels: validateChannelsSection(source['channels']),
+    recall: validateRecallSection(source['recall']),
+    cross_channel_recall: validateBooleanField(
+      source['cross_channel_recall'],
+      'cross_channel_recall',
+    ),
   };
 }
 
@@ -291,6 +307,12 @@ function validateChannelsSection(raw: unknown): BotConfig['channels'] {
       ['platform', 'id', 'folder', 'digest'],
       `channels[${index}]`,
     );
+    const folder = requireNonEmptyString(
+      source,
+      'folder',
+      `channels[${index}].folder`,
+    );
+    assertStoreRelativeFolder(folder, `channels[${index}].folder`);
     const platform = requireNonEmptyString(
       source,
       'platform',
@@ -304,14 +326,51 @@ function validateChannelsSection(raw: unknown): BotConfig['channels'] {
     return {
       platform,
       id: requireNonEmptyString(source, 'id', `channels[${index}].id`),
-      folder: requireNonEmptyString(
-        source,
-        'folder',
-        `channels[${index}].folder`,
-      ),
+      folder,
       digest: validateDigest(source['digest'], `channels[${index}].digest`),
     };
   });
+}
+
+/**
+ * The channel→folder map is the bot's access control, so a folder pointing
+ * outside the store is refused at boot — before it can surprise anyone.
+ */
+function assertStoreRelativeFolder(folder: string, label: string): void {
+  if (
+    folder.startsWith('/') ||
+    /^[A-Za-z]:[\\/]/.test(folder) ||
+    folder.split(/[\\/]/).includes('..')
+  ) {
+    throw new ConfigError(
+      `"${label}" must stay inside the store (got "${folder}"). ` +
+        `Use a store-relative folder like "team/incidents".`,
+    );
+  }
+}
+
+function validateRecallSection(raw: unknown): BotConfig['recall'] {
+  if (raw === undefined) return undefined;
+  const source = requireRecord(raw, 'recall');
+  rejectUnknownKeys(source, ['top_n'], 'recall');
+  const topN = source['top_n'] ?? DEFAULT_RECALL_TOP_N;
+  if (typeof topN !== 'number' || !Number.isInteger(topN) || topN < 1) {
+    throw new ConfigError(
+      `recall.top_n must be an integer of 1 or more, got ${String(topN)}.`,
+    );
+  }
+  return { top_n: topN };
+}
+
+function validateBooleanField(
+  value: unknown,
+  label: string,
+): boolean | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'boolean') {
+    throw new ConfigError(`"${label}" must be true or false.`);
+  }
+  return value;
 }
 
 function validateDigest(raw: unknown, label: string): DigestConfig | undefined {
