@@ -1,0 +1,855 @@
+#!/usr/bin/env bash
+#
+# brainbag — the portable knowledge layer, one command away.
+#
+#   brainbag init    Run the onboarding wizard: pick AI clients, choose the
+#                    store location, seed Who-I-Am / Active-Projects /
+#                    Preferences notes, optionally import existing material,
+#                    then watch a live recall demo query the store about you.
+#
+# Every prompt has a flag and a BRAINBAG_* env override, and `--yes` accepts
+# all defaults — so the wizard runs headless (CI runs it without a TTY, and a
+# missing TTY forces the flag path: a stray prompt can never hang a pipeline).
+# Every step times itself into a local summary; when the total exceeds 60
+# seconds the wizard exits non-zero so the "zero to memory in 60 seconds"
+# claim fails loudly instead of rotting quietly.
+#
+# No telemetry: nothing you enter, and nothing the wizard measures, ever
+# leaves the machine.
+#
+# Idempotent: safe to re-run any time you want to (re)personalize the store.
+
+set -euo pipefail
+
+VERSION="0.1.0"
+BUDGET_MS=60000
+KNOWN_CLIENTS="claude-code claude-desktop cursor codex vscode chatgpt"
+CLIENT_DESTINATIONS="claude-code claude-desktop cursor codex vscode chatgpt"
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+# Where the kit's configs/ templates live: next to this script when run from
+# a clone, else the path install.sh stamped into ~/.local/share/brainbag/.
+kit_dir() {
+  if [ -d "$SCRIPT_DIR/configs" ]; then
+    printf '%s' "$SCRIPT_DIR"
+    return 0
+  fi
+  local marker="$HOME/.local/share/brainbag/kit-dir"
+  if [ -f "$marker" ]; then
+    local d
+    d=$(<"$marker")
+    if [ -d "$d/configs" ]; then
+      printf '%s' "$d"
+      return 0
+    fi
+  fi
+  printf ''
+}
+
+KIT_DIR=$(kit_dir)
+
+step() { printf '\n==> %s\n' "$1"; }
+say()  { printf '    %s\n' "$1"; }
+warn() { printf '    warning: %s\n' "$1" >&2; }
+
+die() {
+  printf 'error: %s\n' "$1" >&2
+  exit 1
+}
+
+# --- timing ------------------------------------------------------------------
+#
+# Milliseconds, portable: $EPOCHREALTIME on bash 5 (Linux CI, Homebrew bash),
+# GNU date's %N next, whole seconds as the last resort (macOS's BSD date has
+# no %N — the summary just gets coarser, never wrong).
+
+now_ms() {
+  if [ -n "${EPOCHREALTIME:-}" ]; then
+    local us=${EPOCHREALTIME/./}
+    echo $(( (us + 500) / 1000 ))
+  else
+    local ns
+    ns=$(date +%s%N 2>/dev/null || true)
+    case $ns in
+      ''|*[!0-9]*) ns="$(date +%s)000" ;;
+    esac
+    echo $(( ns / 1000000 ))
+  fi
+}
+
+fmt_s() { # ms -> "34.1s" (one decimal)
+  local ms=$1
+  printf '%d.%ds' $(( ms / 1000 )) $(( (ms % 1000) / 100 ))
+}
+
+STEP_LABELS=()
+STEP_MS=()
+
+# t_step LABEL CMD... — run CMD, record its wall time, preserve its exit code.
+t_step() {
+  local label=$1
+  shift
+  local t0 rc=0
+  t0=$(now_ms)
+  "$@" || rc=$?
+  STEP_LABELS+=("$label")
+  STEP_MS+=("$(( $(now_ms) - t0 ))")
+  return $rc
+}
+
+print_summary() {
+  local total=0 i label ms
+  printf '\n== timing summary ==\n'
+  for i in ${STEP_LABELS[@]+"${!STEP_LABELS[@]}"}; do
+    label=${STEP_LABELS[$i]}
+    ms=${STEP_MS[$i]}
+    total=$(( total + ms ))
+    printf '  %-10s %7s\n' "$label" "$(fmt_s "$ms")"
+  done
+  printf '  %-10s %7s\n' "total" "$(fmt_s "$total")"
+  printf '\nzero to memory in %s\n' "$(fmt_s "$total")"
+  if [ "$total" -gt "$BUDGET_MS" ]; then
+    warn "OVER BUDGET: $(fmt_s "$total") > 60s — the 60-second claim failed this run."
+    warn "See the table above for the slow step, then re-run 'brainbag init'."
+    exit 1
+  fi
+}
+
+# --- small helpers -----------------------------------------------------------
+
+trim() { # trim leading/trailing whitespace
+  local s=$1
+  s=${s#"${s%%[![:space:]]*}"}
+  s=${s%"${s##*[![:space:]]}"}
+  printf '%s' "$s"
+}
+
+sanitize_project_name() { # basename -> basic-memory project name
+  local s
+  s=$(printf '%s' "$1" | tr -cs 'a-zA-Z0-9-' '-' | sed -e 's/^-*//' -e 's/-*$//')
+  [ -n "$s" ] || s="store"
+  printf '%s' "$s"
+}
+
+expand_tilde() { # ~ and ~/ prefixes -> $HOME
+  local p=$1
+  case $p in
+    '~') printf '%s' "$HOME" ;;
+    '~'/*) printf '%s' "$HOME/${p#'~'/}" ;;
+    *) printf '%s' "$p" ;;
+  esac
+}
+
+# JSON reading: jq when present, python3 as fallback (both ship everywhere the
+# kit installs; neither is a new dependency). Without either, the recall demo
+# degrades to printing raw JSON rather than failing the run.
+JSON_TOOL=""
+detect_json_tool() {
+  if command -v jq >/dev/null 2>&1; then
+    JSON_TOOL="jq"
+  elif command -v python3 >/dev/null 2>&1; then
+    JSON_TOOL="python3"
+  else
+    JSON_TOOL=""
+  fi
+}
+
+PY_SEARCH_HITS='
+import json, sys
+d = json.load(sys.stdin)
+for r in d.get("results", [])[:3]:
+    print("- %s -- %s" % (r.get("title", ""), (r.get("matched_chunk") or "").strip()))
+'
+PY_NOTE_SUMMARY='
+import json, sys
+d = json.load(sys.stdin)
+c = (d.get("content") or "").strip()
+print("- %s: %s" % (d.get("title", ""), c.splitlines()[0] if c else "(empty note)"))
+'
+
+print_search_hits() { # search-notes JSON on stdin -> up to 3 "title — chunk" lines
+  case $JSON_TOOL in
+    jq)      jq -r '.results[:3][] | "• \(.title) — \(.matched_chunk)"' ;;
+    python3) python3 -c "$PY_SEARCH_HITS" ;;
+    *)       cat ;;
+  esac
+}
+
+print_note_summary() { # read-note JSON on stdin -> one summary line
+  case $JSON_TOOL in
+    jq)      jq -r '"• \(.title): \(.content | split("\n")[0])"' ;;
+    python3) python3 -c "$PY_NOTE_SUMMARY" ;;
+    *)       cat ;;
+  esac
+}
+
+# --- step 1: precheck --------------------------------------------------------
+
+precheck_usage_line="git clone https://github.com/henrihjm/brainbag.git && cd brainbag && ./install.sh"
+
+run_precheck() {
+  step "Precheck"
+  local missing=""
+  command -v uv >/dev/null 2>&1 || missing="uv"
+  if command -v basic-memory >/dev/null 2>&1; then
+    say "basic-memory $(basic-memory --version 2>/dev/null | awk '{print $NF}') present"
+  else
+    missing="basic-memory"
+  fi
+  if [ -n "$missing" ]; then
+    if [ "$INTERACTIVE" -eq 1 ]; then
+      warn "$missing is missing — the kit installer sets it up."
+      local ans=""
+      read -r -p "    Run install.sh from the kit now? [Y/n] " ans
+      case $ans in
+        n*|N*) die "$missing is required — install it first: $precheck_usage_line" ;;
+        *)
+          local installer=""
+          if [ -n "$KIT_DIR" ] && [ -f "$KIT_DIR/install.sh" ]; then
+            installer="$KIT_DIR/install.sh"
+          fi
+          if [ -z "$installer" ]; then
+            die "install.sh not found — run it from the kit clone: $precheck_usage_line"
+          fi
+          bash "$installer" || die "install.sh failed — fix the error above, then re-run 'brainbag init'"
+          command -v basic-memory >/dev/null 2>&1 || \
+            die "install.sh finished but basic-memory is still not on PATH — re-open your shell and re-run 'brainbag init'"
+          say "basic-memory installed"
+          ;;
+      esac
+    else
+      die "$missing is required — install it first: $precheck_usage_line"
+    fi
+  fi
+  detect_json_tool
+  if [ -z "$JSON_TOOL" ]; then
+    warn "neither jq nor python3 found — the recall demo will print raw JSON"
+  fi
+}
+
+# --- step 2: clients ---------------------------------------------------------
+#
+# Interactive multi-select: a hand-rolled checkbox (the kit carries no prompt
+# library). Space toggles, arrows/j/k move, enter confirms, Ctrl-C cancels.
+
+pick_clients_widget() { # fills SELECTED_CLIENTS
+  local -a opts marked
+  local -a sel=(1 0 0 0 0 0) # claude-code preselected
+  opts=(claude-code claude-desktop cursor codex vscode chatgpt)
+  local cur=0 i key seq n=${#opts[@]}
+
+  local stty_save
+  stty_save=$(stty -g) || die "could not read terminal settings — run 'brainbag init --yes' for the headless path"
+
+  _bb_draw_clients() {
+    for i in "${!opts[@]}"; do
+      marked="[ ]"
+      if [ "${sel[$i]}" -eq 1 ]; then marked="[x]"; fi
+      if [ "$i" -eq "$cur" ]; then
+        printf '> %s %s\033[K\n' "$marked" "${opts[$i]}"
+      else
+        printf '  %s %s\033[K\n' "$marked" "${opts[$i]}"
+      fi
+    done
+  }
+
+  printf '%s\n' "Wire which AI clients? (arrows or j/k to move, space to toggle, enter to confirm)"
+  _bb_draw_clients
+  if ! stty raw -echo 2>/dev/null; then
+    die "could not switch the terminal to raw mode — run 'brainbag init --yes' for the headless path"
+  fi
+  while :; do
+    if ! IFS= read -rsn1 key; then # EOF behaves like enter
+      break
+    fi
+    case $key in
+      $'\x1b') # escape sequence: read the rest of the arrow key
+        IFS= read -rsn2 seq || seq=""
+        case $seq in
+          '[A'|'D') cur=$(( (cur - 1 + n) % n )) ;;
+          '[B'|'C') cur=$(( (cur + 1) % n )) ;;
+          *) : ;;
+        esac
+        ;;
+      'j') cur=$(( (cur + 1) % n )) ;;
+      'k') cur=$(( (cur - 1 + n) % n )) ;;
+      ' ') if [ "${sel[cur]}" -eq 1 ]; then sel[cur]=0; else sel[cur]=1; fi ;;
+      ''|$'\r') break ;;
+      $'\x03') stty "$stty_save" 2>/dev/null || true; printf '\n'; die "cancelled" ;;
+      *) : ;;
+    esac
+    printf '\033[%dA' "$n"
+    _bb_draw_clients
+  done
+  stty "$stty_save"
+
+  SELECTED_CLIENTS=()
+  for i in "${!opts[@]}"; do
+    if [ "${sel[$i]}" -eq 1 ]; then
+      SELECTED_CLIENTS+=("${opts[$i]}")
+    fi
+  done
+}
+
+print_client_template() { # print a configs/ template — never edit it
+  local c=$1
+  local rel="configs/$c.md"
+  if [ -n "$KIT_DIR" ] && [ -f "$KIT_DIR/$rel" ]; then
+    say "→ $c — exact wiring (from $rel):"
+    sed 's/^/        /' "$KIT_DIR/$rel"
+  else
+    say "→ $c: open $rel in the brainbag repo — its header says where the snippet lands."
+    say "   Every client starts the same server: uvx --prerelease=allow basic-memory mcp"
+  fi
+}
+
+run_clients() {
+  step "Wiring AI clients"
+  if [ "${#SELECTED_CLIENTS[@]}" -eq 0 ]; then
+    say "No clients selected — the store works standalone; wire clients later from configs/."
+    return 0
+  fi
+  local c
+  for c in "${SELECTED_CLIENTS[@]}"; do
+    case $c in
+      claude-code)
+        if command -v claude >/dev/null 2>&1; then
+          if claude mcp get basic-memory >/dev/null 2>&1; then
+            say "claude-code: basic-memory already registered — skipping"
+          else
+            claude mcp add basic-memory -- uvx --prerelease=allow basic-memory mcp
+            say "claude-code: registered the MCP server (check with: claude mcp list)"
+          fi
+        else
+          say "claude-code: 'claude' CLI not found — skipping; see configs/claude-code.md to wire it later"
+        fi
+        ;;
+      chatgpt)
+        say "→ chatgpt — cloud path (ChatGPT cannot join stdio wiring):"
+        print_client_template "$c"
+        ;;
+      *)
+        print_client_template "$c"
+        ;;
+    esac
+  done
+}
+
+# --- step 3: store -----------------------------------------------------------
+
+# True when INFO (a `project info` dump) names STORE — matching either display
+# form (~/x or the absolute path; fresh and registered configs differ).
+store_path_ok() { # INFO STORE
+  local t=${2/#"$HOME"/'~'}
+  printf '%s\n' "$1" | grep -qF -e "$t" -e "$2"
+}
+
+# A fresh config declares `main` in config.json but leaves it unregistered in
+# the DB; `project add` refuses pre-declared names, and only the MCP server's
+# startup lifespan registers them. Start a short-lived server, poll for
+# registration, then kill it precisely by PID (never pkill — the user may have
+# a long-running MCP server of their own).
+register_config_projects() { # PROJECT
+  local pid i
+  basic-memory mcp </dev/null >/dev/null 2>&1 &
+  pid=$!
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
+    sleep 0.5
+    if basic-memory project info "$1" >/dev/null 2>&1; then
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      return 0
+    fi
+  done
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  return 1
+}
+
+run_store() {
+  step "Store location"
+  say "Store: $STORE"
+  mkdir -p "$STORE"
+  local pname info t
+  if [ "$STORE" = "$HOME/basic-memory" ]; then
+    pname="main"
+  else
+    pname=$(sanitize_project_name "$(basename "$STORE")")
+  fi
+  if ! info=$(basic-memory project info "$pname" 2>/dev/null); then
+    # Not registered: a new name registers via add; a name the config already
+    # declares (fresh `main`) is refused by add, so bootstrap the lifespan.
+    local add_out
+    add_out=$(basic-memory project add "$pname" "$STORE" 2>&1) || true
+    if ! info=$(basic-memory project info "$pname" 2>/dev/null); then
+      register_config_projects "$pname" || \
+        die "could not register the store: ${add_out:-no output} — run manually: basic-memory project add $pname \"$STORE\""
+      info=$(basic-memory project info "$pname" 2>/dev/null) || \
+        die "registered the store but cannot read it back — inspect with: basic-memory project info $pname"
+    fi
+  fi
+  t=${STORE/#"$HOME"/'~'}
+  # Refuse to silently move a registered project pointing elsewhere.
+  if ! store_path_ok "$info" "$STORE"; then
+    die "project '$pname' points somewhere else — repoint it yourself (don't want to move your notes silently): basic-memory project add $pname \"$STORE\", then basic-memory project default $pname"
+  fi
+  # Guarantee the default project — skip the call when info already reports it.
+  if ! printf '%s\n' "$info" | grep -qF "default: $pname"; then
+    basic-memory project default "$pname" >/dev/null || \
+      die "could not set the default project — run manually: basic-memory project default $pname"
+  fi
+  say "Confirmed: project '$pname' → $STORE (default)"
+}
+
+# --- step 4: seed ------------------------------------------------------------
+
+# Seeding drops plain Markdown files and runs one reindex. `tool write-note`
+# costs ~8s of per-call overhead — three calls pushed a measured fresh run
+# past the 60-second budget, so this is the spec's approved fallback (same
+# notes, cheaper mechanism). Re-runs overwrite the same files: still idempotent.
+seed_note() { # FILENAME CONTENT
+  printf '%s\n' "$2" > "$STORE/$1.md"
+  say "wrote \"$1\""
+}
+
+run_seed() {
+  step "Seeding your memory"
+  local who projects prefs line
+  who=$(printf -- '- [person] Name: %s\n- [person] Role: %s\n- [focus] Current focus: %s' \
+    "$NAME" "${ROLE:-(add later)}" "${FOCUS:-(add later)}")
+  if [ "${#PROJECT_LINES[@]}" -eq 0 ]; then
+    projects="- [project] (none captured yet — tell your agent about your active projects)"
+  else
+    projects=""
+    for line in "${PROJECT_LINES[@]}"; do
+      projects+="- [project] $line"$'\n'
+    done
+    projects=${projects%$'\n'}
+  fi
+  prefs=""
+  while IFS= read -r line; do
+    line=$(trim "$line")
+    if [ -n "$line" ]; then
+      prefs+="- [preference] $line"$'\n'
+    fi
+  done <<< "$PREFERENCES"
+  prefs=${prefs%$'\n'}
+
+  # A re-run must never regress a note the user already has: a value only
+  # overwrites an existing note when it was explicitly given (flag, env, or a
+  # typed prompt answer) — defaults (placeholders, $USER, AGENTS.md
+  # conventions) never clobber existing content.
+  local wrote=0
+  if [ -n "${FLAG_NAME:-}" ] || [ -n "${BRAINBAG_NAME:-}" ] \
+    || [ -n "${FLAG_ROLE:-}" ] || [ -n "${BRAINBAG_ROLE:-}" ] \
+    || [ -n "${FLAG_FOCUS:-}" ] || [ -n "${BRAINBAG_FOCUS:-}" ] \
+    || [ ! -f "$STORE/Who I Am.md" ]; then
+    seed_note "Who I Am" "$who"
+    wrote=1
+  else
+    say "kept \"Who I Am\" (pass --name/--role/--focus to change it)"
+  fi
+  if [ -n "${FLAG_PROJECTS:-}" ] || [ -n "${BRAINBAG_PROJECTS:-}" ] \
+    || [ ! -f "$STORE/Active Projects.md" ]; then
+    seed_note "Active Projects" "$projects"
+    wrote=1
+  else
+    say "kept \"Active Projects\" (pass --projects to change it)"
+  fi
+  if [ -n "${FLAG_PREFERENCES:-}" ] || [ -n "${BRAINBAG_PREFERENCES:-}" ] \
+    || [ ! -f "$STORE/Preferences.md" ]; then
+    seed_note "Preferences" "$prefs"
+    wrote=1
+  else
+    say "kept \"Preferences\" (pass --preferences to change it)"
+  fi
+  if [ "$wrote" -eq 1 ]; then
+    say "Indexing your notes…"
+    basic-memory reindex >/dev/null
+  fi
+}
+
+# --- step 5: import ----------------------------------------------------------
+
+import_md_folder() { # copy a folder of .md files into the store, then reindex
+  local src=$1
+  say "Importing .md files from $src"
+  (cd "$src" && find . -type f -name '*.md' -print | tar -T - -cf -) | (cd "$STORE" && tar -xf -)
+  basic-memory reindex >/dev/null
+  say "Copied and reindexed — your existing notes are searchable"
+}
+
+import_export() { # chatgpt|claude FILE — the verified import subcommands
+  local tool=$1 file=$2
+  case $tool in
+    chatgpt) basic-memory import chatgpt "$file" >/dev/null ;;
+    claude)  basic-memory import claude conversations "$file" >/dev/null ;;
+  esac
+  say "Imported $tool export from $file"
+}
+
+validate_import_source() { # mode value — interactive re-prompts, headless hard-errors
+  local mode=$1 val=$2 tries=0 prompt
+  case $mode in
+    dir)     prompt="Folder of .md files to import" ;;
+    chatgpt) prompt="Path to the ChatGPT conversations.json export" ;;
+    claude)  prompt="Path to the Claude conversations.json export" ;;
+  esac
+  while :; do
+    local ok=0
+    if [ "$mode" = "dir" ]; then
+      if [ -d "$val" ] && [ -n "$(find "$val" -type f -name '*.md' -print -quit)" ]; then
+        ok=1
+      fi
+    elif [ -f "$val" ]; then
+      ok=1
+    fi
+    if [ "$ok" -eq 1 ]; then
+      break
+    fi
+    if [ "$INTERACTIVE" -eq 1 ]; then
+      tries=$(( tries + 1 ))
+      if [ "$tries" -ge 3 ]; then
+        die "gave up after 3 tries — fix the path and re-run 'brainbag init'"
+      fi
+      warn "not a valid import source: $val"
+      read -r -e -p "    $prompt: " val
+      val=$(expand_tilde "$val")
+    else
+      die "import source not found: $val (checked a folder of .md files / an export JSON)"
+    fi
+  done
+  printf '%s' "$val"
+}
+
+pick_import_widget() { # interactive import menu — sets IMPORT_MODE / IMPORT_VALUE
+  local choice=""
+  printf '%s\n' "Import existing notes?"
+  printf '%s\n' "  1) skip (default)"
+  printf '%s\n' "  2) a folder of .md files"
+  printf '%s\n' "  3) a ChatGPT export (conversations.json)"
+  printf '%s\n' "  4) a Claude export (conversations.json)"
+  read -r -p "    Choice [1]: " choice
+  case ${choice:-1} in
+    1) IMPORT_MODE="skip" ;;
+    2) IMPORT_MODE="dir" ;;
+    3) IMPORT_MODE="chatgpt" ;;
+    4) IMPORT_MODE="claude" ;;
+    *) warn "invalid choice: $choice — skipping import"; IMPORT_MODE="skip" ;;
+  esac
+  if [ "$IMPORT_MODE" != "skip" ]; then
+    local val=""
+    read -r -e -p "    Path: " val
+    IMPORT_VALUE=$(validate_import_source "$IMPORT_MODE" "$(expand_tilde "${val:-}")")
+  fi
+}
+
+run_import() {
+  step "Bringing old context over (optional import)"
+  case $IMPORT_MODE in
+    skip)
+      say "Skipped — vendor memories don't migrate wholesale; see README (Bringing old context over)."
+      ;;
+    dir)
+      import_md_folder "$IMPORT_VALUE"
+      ;;
+    chatgpt|claude)
+      import_export "$IMPORT_MODE" "$IMPORT_VALUE"
+      ;;
+  esac
+}
+
+# --- step 6: recall demo -----------------------------------------------------
+
+run_recall() {
+  step "Recall demo"
+  local q="What is $NAME working on?"
+  say "Asking your memory: $q"
+  local raw hits=""
+  raw=$(basic-memory tool search-notes "$q")
+  if [ -n "$JSON_TOOL" ]; then
+    hits=$(printf '%s\n' "$raw" | print_search_hits)
+  fi
+  if [ -n "$hits" ]; then
+    printf '%s\n' "$hits"
+  elif [ -n "$JSON_TOOL" ]; then
+    say "Search came back empty — reading the seeded notes directly:"
+    local t
+    for t in "Who I Am" "Active Projects" "Preferences"; do
+      basic-memory tool read-note "$t" | print_note_summary || \
+        die "could not read seeded note '$t' — re-run 'brainbag init' (safe to re-run)"
+    done
+  else
+    printf '%s\n' "$raw"
+  fi
+  local doc
+  if ! doc=$(basic-memory doctor 2>&1); then
+    printf '%s\n' "$doc" >&2
+    die "basic-memory doctor failed — fix the store (output above), then re-run 'brainbag init'"
+  fi
+  say "doctor: all checks passed"
+}
+
+# --- interactive resolution (untimed — human time is not on the clock) -------
+
+ask_rest() {
+  if [ "$INTERACTIVE" -eq 0 ]; then
+    return 0
+  fi
+  # A flag or env var overrides just its own prompt — skipped when present.
+  if [ -z "$FLAG_CLIENTS" ] && [ -z "${BRAINBAG_CLIENTS:-}" ]; then
+    pick_clients_widget
+  fi
+  local d=""
+  if [ -z "$FLAG_STORE" ] && [ -z "${BRAINBAG_STORE:-}" ]; then
+    printf '\n'
+    read -r -e -p "Store location [$STORE]: " d
+    STORE=$(expand_tilde "${d:-$STORE}")
+  fi
+  if [ -z "$FLAG_NAME" ] && [ -z "${BRAINBAG_NAME:-}" ]; then
+    d=""
+    read -r -e -p "What's your name? [$NAME]: " d
+    NAME=${d:-$NAME}
+    [ -n "$d" ] && FLAG_NAME=$d
+  fi
+  if [ -z "$FLAG_ROLE" ] && [ -z "${BRAINBAG_ROLE:-}" ]; then
+    d=""
+    read -r -e -p "Your role? (e.g. Engineering) [$ROLE]: " d
+    ROLE=$(trim "${d:-$ROLE}")
+    [ -n "$d" ] && FLAG_ROLE=$ROLE
+  fi
+  if [ -z "$FLAG_FOCUS" ] && [ -z "${BRAINBAG_FOCUS:-}" ]; then
+    d=""
+    read -r -e -p "Your current focus? [$FOCUS]: " d
+    FOCUS=$(trim "${d:-$FOCUS}")
+    [ -n "$d" ] && FLAG_FOCUS=$FOCUS
+  fi
+  if [ -z "$FLAG_PROJECTS" ] && [ -z "${BRAINBAG_PROJECTS:-}" ]; then
+    printf '%s\n' "Active projects — one per line as 'name: one-liner'; empty line to finish:"
+    local p p0=${#PROJECT_LINES[@]}
+    while :; do
+      read -r -p "    project (empty to finish): " p
+      p=$(trim "${p:-}")
+      [ -n "$p" ] || break
+      PROJECT_LINES+=("$p")
+    done
+    [ "${#PROJECT_LINES[@]}" -gt "$p0" ] && FLAG_PROJECTS="typed"
+  fi
+  if [ -z "$FLAG_PREFERENCES" ] && [ -z "${BRAINBAG_PREFERENCES:-}" ]; then
+    d=""
+    read -r -e -p "Preferences — how should notes be captured? [$PREFERENCES]: " d
+    PREFERENCES=${d:-$PREFERENCES}
+    [ -n "$d" ] && FLAG_PREFERENCES=$PREFERENCES
+  fi
+  if [ "$NO_IMPORT" -eq 0 ] && [ "$IMPORT_MODE" = "skip" ]; then
+    pick_import_widget
+  fi
+}
+
+# --- usage -------------------------------------------------------------------
+
+usage() {
+  cat <<EOF
+brainbag $VERSION — zero to memory in 60 seconds
+
+Usage:
+  brainbag init [options]    Run the onboarding wizard
+  brainbag --help            This help
+  brainbag --version         Print the version
+
+Other subcommands (demo, version) belong to the kit launcher (bin/brainbag);
+this wizard delegates to it when found — e.g. 'brainbag demo' still works.
+
+Options for 'brainbag init':
+  --yes                      Accept all defaults — zero prompts (this is what CI runs)
+  --clients LIST             Comma-separated from: $CLIENT_DESTINATIONS; or 'none'
+                             (default: claude-code when the 'claude' CLI is present, else none)
+  --store PATH               Store location (default: ~/basic-memory)
+  --name "Full Name"         Seeded into "Who I Am" (default: your username)
+  --role "..."               Seeded into "Who I Am" (default: "(add later)")
+  --focus "..."              Seeded into "Who I Am" (default: "(add later)")
+  --projects "A: x; B: y"    Semicolon-separated "name: one-liner" (default: none yet)
+  --preferences "..."        How you like notes captured (default: AGENTS.md conventions)
+  --import-dir PATH          Import a folder of .md files (copied into the store + reindexed)
+  --import-chatgpt PATH      Import a ChatGPT conversations.json export
+  --import-claude PATH       Import a Claude conversations.json export
+  --no-import                Skip import even when a path flag is given
+  --help                     This help
+
+Every prompt also honors a BRAINBAG_* environment variable of the same name
+(BRAINBAG_CLIENTS, BRAINBAG_STORE, BRAINBAG_NAME, BRAINBAG_ROLE, BRAINBAG_FOCUS,
+BRAINBAG_PROJECTS, BRAINBAG_PREFERENCES, BRAINBAG_IMPORT_DIR,
+BRAINBAG_IMPORT_CHATGPT, BRAINBAG_IMPORT_CLAUDE). Without a TTY the wizard
+never prompts: flags, env, and defaults only.
+
+No telemetry: nothing you enter or the wizard measures leaves this machine.
+EOF
+}
+
+# --- init --------------------------------------------------------------------
+
+cmd_init() {
+  local FLAG_CLIENTS="" FLAG_STORE="" FLAG_NAME="" FLAG_ROLE="" FLAG_FOCUS=""
+  local FLAG_PROJECTS="" FLAG_PREFERENCES=""
+  local FLAG_IMPORT_DIR="" FLAG_IMPORT_CHATGPT="" FLAG_IMPORT_CLAUDE=""
+  local YES=0 NO_IMPORT=0
+  local arg val
+
+  while [ $# -gt 0 ]; do
+    arg=$1
+    case $arg in
+      --yes) YES=1 ;;
+      --no-import) NO_IMPORT=1 ;;
+      --clients|--store|--name|--role|--focus|--projects|--preferences|--import-dir|--import-chatgpt|--import-claude)
+        [ $# -ge 2 ] || die "$arg needs a value (see 'brainbag init --help')"
+        val=$2
+        shift
+        case $arg in
+          --clients)          FLAG_CLIENTS=$val ;;
+          --store)            FLAG_STORE=$val ;;
+          --name)             FLAG_NAME=$val ;;
+          --role)             FLAG_ROLE=$val ;;
+          --focus)            FLAG_FOCUS=$val ;;
+          --projects)         FLAG_PROJECTS=$val ;;
+          --preferences)      FLAG_PREFERENCES=$val ;;
+          --import-dir)       FLAG_IMPORT_DIR=$val ;;
+          --import-chatgpt)   FLAG_IMPORT_CHATGPT=$val ;;
+          --import-claude)    FLAG_IMPORT_CLAUDE=$val ;;
+        esac
+        ;;
+      --help|-h) usage; return 0 ;;
+      *) die "unknown option: $arg (see 'brainbag init --help')" ;;
+    esac
+    shift
+  done
+
+  # Resolve every input: flag > env > default. No prompt has a third path.
+  STORE=$(expand_tilde "${FLAG_STORE:-${BRAINBAG_STORE:-$HOME/basic-memory}}")
+  NAME=${FLAG_NAME:-${BRAINBAG_NAME:-${USER:-$(id -un)}}}
+  ROLE=${FLAG_ROLE:-${BRAINBAG_ROLE:-}}
+  FOCUS=${FLAG_FOCUS:-${BRAINBAG_FOCUS:-}}
+  PREFERENCES=${FLAG_PREFERENCES:-${BRAINBAG_PREFERENCES:-short plain-Markdown notes; capture decisions with their why; link related notes with [[wikilinks]]}}
+
+  PROJECT_LINES=()
+  local raw_projects=${FLAG_PROJECTS:-${BRAINBAG_PROJECTS:-}}
+  local parts part
+  if [ -n "$raw_projects" ]; then
+    IFS=';' read -r -a parts <<< "$raw_projects"
+    for part in "${parts[@]}"; do
+      part=$(trim "$part")
+      if [ -n "$part" ]; then
+        PROJECT_LINES+=("$part")
+      fi
+    done
+  fi
+
+  # Imports: at most one source; --no-import wins over everything.
+  IMPORT_MODE="skip"
+  IMPORT_VALUE=""
+  local sources=0
+  local v_dir=${FLAG_IMPORT_DIR:-${BRAINBAG_IMPORT_DIR:-}}
+  local v_gpt=${FLAG_IMPORT_CHATGPT:-${BRAINBAG_IMPORT_CHATGPT:-}}
+  local v_claude=${FLAG_IMPORT_CLAUDE:-${BRAINBAG_IMPORT_CLAUDE:-}}
+  if [ -n "$v_dir" ]; then sources=$(( sources + 1 )); fi
+  if [ -n "$v_gpt" ]; then sources=$(( sources + 1 )); fi
+  if [ -n "$v_claude" ]; then sources=$(( sources + 1 )); fi
+  if [ "$sources" -gt 1 ]; then
+    die "choose at most one import source (--import-dir / --import-chatgpt / --import-claude)"
+  fi
+  if [ "$NO_IMPORT" -eq 0 ]; then
+    if [ -n "$v_dir" ]; then
+      IMPORT_MODE="dir"; IMPORT_VALUE=$(expand_tilde "$v_dir")
+    elif [ -n "$v_gpt" ]; then
+      IMPORT_MODE="chatgpt"; IMPORT_VALUE=$(expand_tilde "$v_gpt")
+    elif [ -n "$v_claude" ]; then
+      IMPORT_MODE="claude"; IMPORT_VALUE=$(expand_tilde "$v_claude")
+    fi
+  fi
+
+  # Client selection.
+  SELECTED_CLIENTS=()
+  local raw_clients=${FLAG_CLIENTS:-${BRAINBAG_CLIENTS:-}}
+  if [ -z "$raw_clients" ] && [ "$YES" -eq 1 ]; then
+    if command -v claude >/dev/null 2>&1; then raw_clients="claude-code"; else raw_clients="none"; fi
+  fi
+  if [ "$raw_clients" != "none" ] && [ -n "$raw_clients" ]; then
+    IFS=',' read -r -a parts <<< "$raw_clients"
+    for part in "${parts[@]}"; do
+      part=$(trim "$part")
+      if [ -z "$part" ]; then
+        continue
+      fi
+      case " $KNOWN_CLIENTS " in
+        *" $part "*) SELECTED_CLIENTS+=("$part") ;;
+        *) die "unknown client: '$part' (choose from: $KNOWN_CLIENTS, or 'none')" ;;
+      esac
+    done
+  fi
+
+  # Non-TTY forces the headless path: a stray prompt can never hang a pipeline.
+  INTERACTIVE=1
+  if [ "$YES" -eq 1 ] || ! [ -t 0 ]; then
+    INTERACTIVE=0
+  fi
+
+  printf 'brainbag init — zero to memory in 60 seconds\n'
+
+  t_step "precheck" run_precheck || die "precheck failed — fix the error above, then re-run 'brainbag init'"
+
+  ask_rest # interactive pickers — human time, untimed
+
+  # Validate the import source in both modes: interactive re-prompts, headless
+  # hard-errors naming the path.
+  if [ "$IMPORT_MODE" != "skip" ]; then
+    IMPORT_VALUE=$(validate_import_source "$IMPORT_MODE" "$IMPORT_VALUE")
+  fi
+
+  t_step "clients" run_clients || die "client wiring failed — see the error above; re-run 'brainbag init' (safe to re-run)"
+  t_step "store" run_store || die "store setup failed — see the error above; re-run 'brainbag init' (safe to re-run)"
+  t_step "seed" run_seed || die "seeding failed — see the error above; re-run 'brainbag init' (safe to re-run)"
+  t_step "import" run_import || die "import failed — see the error above; already-seeded notes are untouched"
+  t_step "recall" run_recall || die "recall demo failed — check 'basic-memory doctor'; the store may need attention"
+
+  print_summary
+}
+
+# The kit's bin/brainbag launcher owns the other product subcommands (demo,
+# version). This wizard owns the installed `brainbag` entrypoint, so anything
+# we don't handle delegates to the launcher — looked up next to us, in the
+# installed share dir, then via install.sh's kit-dir stamp.
+forward_to_launcher() { # CMD ARGS...
+  local cmd=$1
+  shift
+  local here candidate
+  here=$(cd "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+  for candidate in \
+    "$here/bin/brainbag" \
+    "$HOME/.local/share/brainbag/bin/brainbag"; do
+    if [ -f "$candidate" ]; then
+      exec "$candidate" "$cmd" "$@"
+    fi
+  done
+  if [ -f "$HOME/.local/share/brainbag/kit-dir" ]; then
+    candidate="$(head -n1 "$HOME/.local/share/brainbag/kit-dir")/bin/brainbag"
+    if [ -f "$candidate" ]; then
+      exec "$candidate" "$cmd" "$@"
+    fi
+  fi
+  die "unknown command: $cmd — this brainbag handles 'init'; install the kit launcher with: ./install.sh"
+}
+
+main() {
+  if [ $# -eq 0 ]; then
+    usage >&2
+    exit 1
+  fi
+  case $1 in
+    init) shift; cmd_init "$@" ;;
+    --help|-h|help) usage; return 0 ;;
+    --version|-V) printf 'brainbag %s\n' "$VERSION" ;;
+    *) forward_to_launcher "$@" ;;
+  esac
+}
+
+main "$@"

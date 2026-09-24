@@ -8,6 +8,24 @@ next. The store is [basic-memory](https://github.com/basicmachines-co/basic-memo
 `search`/`fetch` tools. This repo is the setup kit that makes installing and
 wiring it reproducible on a new machine with one command.
 
+**Zero to memory in 60 seconds.** One guided command takes a fresh machine to a
+personalized, searchable store that answers a question about you — seeded notes,
+wired clients, and a live recall demo, timed locally end to end:
+
+```bash
+git clone https://github.com/henrihjm/brainbag.git
+cd brainbag
+./install.sh        # idempotent: uv, basic-memory, and the brainbag wizard
+brainbag init       # pick clients, seed your memory, watch it recall you
+```
+
+The 60-second number is measured in CI, not asserted by marketing: the
+[`init-e2e` job](.github/workflows/ci.yml) runs `brainbag init --yes` on a
+fresh, uncached GitHub-hosted runner and the wizard itself exits non-zero when
+a run exceeds 60 seconds — so the claim can't quietly rot. See
+[What the 60 seconds measures](#what-the-60-seconds-measures) for exactly what
+is and isn't on the clock.
+
 Why: your context lives trapped inside each tool — Claude's memory, ChatGPT
 Memory, Cursor's rules — and none of them export to the others. basic-memory
 replaces those silos with files you own: any MCP-speaking client shares the one
@@ -19,7 +37,8 @@ can read, edit, and grep.
 
 | File | Purpose |
 |---|---|
-| `install.sh` | Idempotent installer: uv, basic-memory, Claude Code wiring |
+| `brainbag` | The onboarding wizard: `brainbag init` (below) |
+| `install.sh` | Idempotent installer: uv, basic-memory, Claude Code wiring, the wizard |
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
 | `README.md` | This manual |
@@ -30,35 +49,105 @@ can read, edit, and grep.
 
 > Naming: these docs standardize on **brainbag** — manifests use the `brainbag` name.
 
-## 5-minute setup
+## Setup: two commands
 
 On macOS or Linux (Windows untested — see Limitations):
 
 ```bash
-git clone https://github.com/henrihjm/brainbag.git
-cd brainbag
 ./install.sh
 ```
 
-The installer runs five idempotent steps — every one checks before acting, so
-re-running is safe:
+The installer runs idempotent steps — every one checks before acting, so
+re-running is safe: **uv** (found or installed via the official
+[astral.sh/uv](https://docs.astral.sh/uv/) script), **basic-memory**
+(`uv tool install basic-memory --prerelease=allow`; binaries land in
+`~/.local/bin` — make sure that directory is on your PATH), **Claude Code
+wiring** (`claude mcp add basic-memory -- uvx --prerelease=allow basic-memory
+mcp` when the `claude` CLI is present, otherwise prints that exact command to
+paste later), pointers to `configs/` for the remaining clients, a suggested
+starter note, a team-space pointer, and finally it **installs the `brainbag`
+wizard** to `~/.local/bin`.
 
-1. **uv** — found on PATH, or installed via the official
-   [astral.sh/uv](https://docs.astral.sh/uv/) script.
-2. **basic-memory** — `uv tool install basic-memory --prerelease=allow`
-   (skipped if already installed). Binaries land in `~/.local/bin` — make sure
-   that directory is on your PATH (re-open your shell if unsure).
-3. **Claude Code** — wires the MCP server automatically via
-   `claude mcp add basic-memory -- uvx --prerelease=allow basic-memory mcp`
-   when the `claude` CLI is present; otherwise prints that exact command for
-   you to paste later.
-4. **Remaining clients** — prints pointers to `configs/`.
-5. **Seed note** — suggests creating `~/basic-memory/about-me.md` so your
-   tools have something to recall.
+Then personalize — this is the guided part:
 
-Then paste the remaining client configs from `configs/` — each file states
-where it lives on disk. Two minutes total; the store needs no server process,
-each client spawns the MCP server on demand.
+```bash
+brainbag init
+```
+
+The store needs no server process; each client spawns the MCP server on demand.
+
+## `brainbag init`
+
+One command from a fresh machine to a store that remembers you. It walks
+through:
+
+1. **Precheck** — verifies uv + basic-memory; missing? It offers to run
+   `install.sh` (or, headless, prints the one-liner).
+2. **Clients** — multi-select from the `configs/` set. `claude-code` is wired
+   automatically when the `claude` CLI exists and skipped gracefully (with a
+   pointer to the template) when it doesn't; the other clients print the exact
+   snippet and where it lands; `chatgpt` prints the cloud path.
+3. **Store location** — defaults to `~/basic-memory`; a custom path is
+   registered with `basic-memory project add` + `project default` and verified
+   with `project info`.
+4. **Guided Q&A** — three notes seeded per `AGENTS.md` conventions:
+   *Who you are* (name, role, focus), *Active projects*, *Preferences* —
+   dropped as plain Markdown files and indexed with one `reindex`. Re-runs
+   rewrite only the notes you explicitly re-answer (by flag or prompt) and
+   leave the rest untouched — existing content is never regressed to a
+   placeholder, and there are no duplicates.
+5. **Import (optional)** — a folder of `.md` files (copied into the store +
+   reindexed), or a ChatGPT / Claude export JSON via `basic-memory import`.
+6. **Recall demo** — the wizard asks your memory *"what is \<name> working
+   on?"* and prints the top hits; if search comes back empty it reads the
+   seeded notes directly, then runs `basic-memory doctor`.
+7. **Timing summary** — every step times itself into a per-step table ending
+   with the headline line. Instrumentation is local-only: nothing you enter
+   and nothing the wizard measures leaves the machine — no telemetry, full
+   stop.
+
+### Flags
+
+Every prompt has a flag, so the whole run can be scripted:
+
+| Flag | What it does | Default |
+|---|---|---|
+| `--yes` | Accept all defaults — zero prompts (this is what CI runs) | off |
+| `--clients LIST` | Comma-separated from `claude-code, claude-desktop, cursor, codex, vscode, chatgpt` — or `none` | `claude-code` when the `claude` CLI is present, else `none` |
+| `--store PATH` | Store location | `~/basic-memory` |
+| `--name "Full Name"` | Seeded into *Who I Am* | your username |
+| `--role "..."` | Seeded into *Who I Am* | `(add later)` |
+| `--focus "..."` | Seeded into *Who I Am* | `(add later)` |
+| `--projects "A: x; B: y"` | Semicolon-separated `name: one-liner` | none yet |
+| `--preferences "..."` | How you like notes captured | `AGENTS.md` conventions |
+| `--import-dir PATH` | Import a folder of `.md` files (copied into the store + reindexed) | skip |
+| `--import-chatgpt PATH` | Import a ChatGPT `conversations.json` export | skip |
+| `--import-claude PATH` | Import a Claude `conversations.json` export | skip |
+| `--no-import` | Skip import even when a path flag is given | — |
+
+Each prompt also honors a `BRAINBAG_*` environment variable of the same name
+(`BRAINBAG_CLIENTS`, `BRAINBAG_STORE`, `BRAINBAG_NAME`, `BRAINBAG_ROLE`,
+`BRAINBAG_FOCUS`, `BRAINBAG_PROJECTS`, `BRAINBAG_PREFERENCES`,
+`BRAINBAG_IMPORT_DIR`, `BRAINBAG_IMPORT_CHATGPT`, `BRAINBAG_IMPORT_CLAUDE`).
+Without a TTY the wizard never prompts: flags, env, and defaults only — a
+stray prompt can never hang a pipeline.
+
+### What the 60 seconds measures
+
+**Included:** the wizard's own steps — precheck, client wiring, store
+configuration, the three seeded notes, first indexing, and the first recall
+search — on a fresh machine, timed headless (`--yes`), as measured by the
+`init-e2e` CI job on a fresh GitHub-hosted ubuntu runner. **Excluded:** OS
+setup, installing the `claude` CLI itself (CI runs without it, matching the
+graceful-skip path), and human time answering prompts — interactive time isn't
+on the clock; `--yes` is what CI proves. **Slow-network note:** the semantic
+embedding model downloads on first search (~8s) inside the recall step;
+`BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED=false` skips that download (full-text
+search still works) — a documented escape hatch, never the default.
+
+The wizard exits non-zero when its measured total exceeds 60 seconds, and the
+CI job inherits that: a slow run fails loudly with the number printed, rather
+than the claim silently drifting.
 
 ## Demo mode
 
@@ -175,8 +264,12 @@ the working path until a newer release ships it.
 Vendor-native memories don't migrate themselves — there is no live sync from
 Claude's or ChatGPT's built-in memory. What exists:
 
-- `bm import claude` — imports conversations from a Claude JSON export.
-- `bm import chatgpt` — imports conversations from a ChatGPT JSON export.
+- `brainbag init --import-dir ~/old-notes` — copies a folder of Markdown into
+  the store and reindexes.
+- `bm import claude` — imports conversations from a Claude JSON export
+  (`brainbag init --import-claude <file>` runs it during onboarding).
+- `bm import chatgpt` — imports conversations from a ChatGPT JSON export
+  (`brainbag init --import-chatgpt <file>`).
 
 Otherwise, seed the store as you go: new decisions and learnings go into
 notes, and old context gets re-captured when it next matters.
@@ -237,9 +330,11 @@ protection blocks it, and the etiquette in `AGENTS.md` forbids it for agents.
   dependency resolution silently ages out.
 - **Windows untested.** The installer targets macOS/Linux. uv itself supports
   Windows, but paths in `configs/` are shown in macOS/Linux form — flag it if
-  you need Windows wiring.
+  you need Windows wiring. (The `brainbag` wizard is likewise bash.)
 - **First-use model downloads.** Semantic search and reranking download their
-  models on first use; disable both for a strictly offline start.
+  models on first use; disable both for a strictly offline start. On a slow
+  network the first `brainbag init` recall demo eats the ~8s embedding-model
+  download — see the escape hatch under *What the 60 seconds measures*.
 - **Silent no-op clients.** A tool with neither MCP nor the ChatGPT connector
   simply has no memory — nothing errors; check the table above.
 
@@ -311,15 +406,27 @@ PATH and config changes don't apply until restart.
 
 ## Verification
 
-CI runs `shellcheck` and `bash -n` over `install.sh` and every script under
-`scripts/` and `space/` on each change. The launcher extensions get their own
-jobs: Raycast (ESLint + Prettier, typecheck, vitest, build) and Alfred (bundle
-build with plistlib validation + the `node --test` contract suite), plus a
-hygiene job that keeps legacy `pt` naming out of manifests and workflows. The
-snippets in `configs/` are kept diffed against the official basic-memory
-README (fetched 2026-09-24); an MCP handshake spot-check (`basic-memory mcp`
-answers an `initialize` request) was run against the same release, 0.23.2.
+CI checks three things on every change to the kit:
 
-The real acceptance test is yours: run `./install.sh` locally, seed a note in
-`~/basic-memory`, open Claude Code, and ask *"what do you know about me?"* —
-your context should come back at you.
+- **Shell hygiene** — `shellcheck` and `bash -n` over `install.sh`, the
+  `brainbag` wizard, and every script under `scripts/` and `space/`. The
+  launcher extensions get their own jobs: Raycast (ESLint + Prettier,
+  typecheck, vitest, build) and Alfred (bundle build with plistlib
+  validation + the `node --test` contract suite), plus a hygiene job that
+  keeps legacy `pt` naming out of manifests and workflows.
+
+- **Provenance** — `scripts/verify_snippets.py` diffs the `configs/` snippets
+  and README claims against the official basic-memory README (fetched
+  2026-09-24); an MCP handshake spot-check (`basic-memory mcp` answers an
+  `initialize` request) was run against the same release, 0.23.2.
+- **The headline claim** — the `init-e2e` job installs the kit on a fresh,
+  uncached ubuntu runner, runs `brainbag init --yes` twice, asserts the
+  seeded notes are findable via `tool search-notes` both times, and asserts
+  the timing summary and headline line print. The second run proves
+  idempotence: still exactly three seeded notes, and the seeded project line
+  preserved — re-runs rewrite only notes you explicitly re-answer. The
+  60-second budget is enforced by the wizard's own exit code.
+
+The real acceptance test is yours: run `./install.sh && brainbag init`, answer
+the questions, and watch the recall demo answer *"what is \<you> working on?"*
+with your own words.
