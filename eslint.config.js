@@ -7,11 +7,11 @@ import { globalIgnores } from 'eslint/config'
 
 export default tseslint.config([
   // apps/web/ (web app), apps/admin/ (admin dashboard), server/ (service),
-  // and brainbag-mcp/ (MCP server) are standalone apps with their own ESLint
-  // setups (their CI workflows run them); linting them here crashes — root
-  // ESLint 10 resolves their nested configs, whose imports don't exist in
-  // the root install.
-  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'server', 'apps/web', 'apps/admin', 'brainbag-mcp']),
+  // brainbag-mcp/ (MCP server), and extensions/raycast/ (Raycast extension)
+  // are standalone apps with their own ESLint setups (their CI workflows run
+  // them); linting them here crashes — root ESLint 10 resolves their nested
+  // configs, whose imports don't exist in the root install.
+  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'server', 'apps/web', 'apps/admin', 'brainbag-mcp', 'extensions/raycast']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
