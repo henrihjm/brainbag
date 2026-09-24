@@ -66,7 +66,7 @@ public struct URLSessionBasicMemoryClient: BasicMemoryClient {
             for: configuration.baseURL,
             path: "/api/v2/projects/\(projectID)/knowledge/entities"
         )
-        let request = makeRequest(.post, url, body: try encoder.encode(draft))
+        let request = makeRequest(.post, url, body: try Self.encodeBody(draft))
         return try await send(request)
     }
 
@@ -79,7 +79,7 @@ public struct URLSessionBasicMemoryClient: BasicMemoryClient {
             for: configuration.baseURL,
             path: "/api/v2/projects/\(projectID)/knowledge/entities/\(id)"
         )
-        let request = makeRequest(.put, url, body: try encoder.encode(draft))
+        let request = makeRequest(.put, url, body: try Self.encodeBody(draft))
         return try await send(request)
     }
 
@@ -101,7 +101,7 @@ public struct URLSessionBasicMemoryClient: BasicMemoryClient {
                 URLQueryItem(name: "page_size", value: String(Self.searchPageSize)),
             ]
         )
-        let request = makeRequest(.post, url, body: try encoder.encode(SearchRequestBody(text: text)))
+        let request = makeRequest(.post, url, body: try Self.encodeBody(SearchRequestBody(text: text)))
         let payload: SearchResponsePayload = try await send(request)
         return SearchPage(payload: payload)
     }
@@ -128,9 +128,17 @@ public struct URLSessionBasicMemoryClient: BasicMemoryClient {
 
     // MARK: - Transport
 
-    private func makeRequest(_ method: String, _ url: URL, body: Data? = nil) -> URLRequest {
+    /// Wire method names for the v2 surface.
+    private enum HTTPMethod: String {
+        case get = "GET"
+        case post = "POST"
+        case put = "PUT"
+        case delete = "DELETE"
+    }
+
+    private func makeRequest(_ method: HTTPMethod, _ url: URL, body: Data? = nil) -> URLRequest {
         var request = URLRequest(url: url)
-        request.httpMethod = method
+        request.httpMethod = method.rawValue
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let credential = configuration.credential {
