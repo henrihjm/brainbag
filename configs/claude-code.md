@@ -2,9 +2,13 @@
 
 **Where this lives:** registered by the `claude` CLI (user scope by default); the
 raw JSON equivalent goes in `~/.claude.json` under the `"mcpServers"` key, or in
-a project's `.mcp.json` to share the wiring with a team.
+a project's `.mcp.json` to share the wiring with a team. On Windows, `~` resolves
+to `%USERPROFILE%` — the user file is `C:\Users\<name>\.claude.json` — and the
+`claude mcp add` command below is identical (Claude Code runs natively on
+Windows 10 1809+; see code.claude.com/docs/en/setup).
 
-Run (`./install.sh` does this for you when the `claude` CLI is on PATH):
+Run (the repo installer does this for you when the `claude` CLI is on PATH —
+`./install.sh` on macOS/Linux, `.\install.ps1` on Windows):
 
 ```bash
 claude mcp add basic-memory -- uvx --prerelease=allow basic-memory mcp
