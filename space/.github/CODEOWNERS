@@ -1,0 +1,12 @@
+# Topic ownership — last matching line wins.
+# Owners are individual @usernames (a personal-account repo has no teams);
+# every owner must have write access to this repo.
+# Replace the example owners below before the first merge.
+#
+# Per-topic owners — one line per topic folder:
+/topics/product/**  @space-owner @teammate-a
+/topics/infra/**    @teammate-b
+#
+# Catch-all: nothing under topics/ is unowned. An unowned path silently
+# needs no code-owner review — do not delete this line.
+/topics/**          @space-owner
