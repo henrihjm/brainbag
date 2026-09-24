@@ -136,3 +136,26 @@ if [ -f bin/brainbag ]; then
 else
   say "bin/brainbag not found in this checkout — skipping launcher install"
 fi
+
+# --- [8/8] brainbag init wizard ----------------------------------------------------
+# Same additive pattern: appended after [7/7]. The wizard owns the installed
+# `brainbag` entrypoint and delegates every other subcommand (demo, version)
+# to the kit launcher, which this step also installs under
+# ~/.local/share/brainbag/bin so `brainbag demo` keeps working after install.
+
+step "[8/8] Installing the brainbag init wizard"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SHARE_DIR="$HOME/.local/share/brainbag"
+mkdir -p "$HOME/.local/bin" "$SHARE_DIR/bin"
+if [ -f "$SCRIPT_DIR/brainbag" ]; then
+  install -m 0755 "$SCRIPT_DIR/brainbag" "$HOME/.local/bin/brainbag"
+  if [ -f "$SCRIPT_DIR/bin/brainbag" ]; then
+    install -m 0755 "$SCRIPT_DIR/bin/brainbag" "$SHARE_DIR/bin/brainbag"
+  fi
+  printf '%s\n' "$SCRIPT_DIR" > "$SHARE_DIR/kit-dir"
+  say "Installed: $HOME/.local/bin/brainbag"
+  say "Next: run 'brainbag init' — pick clients, seed your memory, watch it recall."
+  say "(Other subcommands — demo, version — delegate to the kit launcher.)"
+else
+  say "brainbag script not found next to install.sh — skipping (run it from the repo clone: ./brainbag init)"
+fi
