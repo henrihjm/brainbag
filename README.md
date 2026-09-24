@@ -55,6 +55,45 @@ Then paste the remaining client configs from `configs/` — each file states
 where it lives on disk. Two minutes total; the store needs no server process,
 each client spawns the MCP server on demand.
 
+## Demo mode
+
+Docs pages, screenshots, and tests deserve a store that looks like months of
+real use — not hand-mocked content that decays and drifts. The brainbag
+launcher seeds one:
+
+```bash
+./bin/brainbag demo               # seeds into ~/basic-memory-demo
+./bin/brainbag demo --dest DIR    # explicit destination
+./bin/brainbag demo --force       # replace a non-empty destination
+```
+
+`brainbag version` prints the semver, `brainbag help` the full usage. Exit
+codes are tool-like: 0 seeded, 1 usage error, 2 refused (non-empty
+destination without `--force`).
+
+What you get: 18 plain-Markdown notes for a plausible solo founder — 3
+projects (a software launch, a side iOS app, a house renovation), 4 people,
+6 decisions, 3 weekly digests, plus `about-me` and an index note linking
+every other note. Notes follow the [AGENTS.md](AGENTS.md) conventions:
+kebab-case permalinks, `[[wikilinks]]` that all resolve, categorized
+observations, `relates_to` relations — a small graph that reads like the
+product works.
+
+**Determinism guarantee:** seeding copies static templates from
+`demo/corpus/` verbatim — fixed dates, no clock reads, no randomness — so
+two runs on two machines are byte-identical. `tests/test-demo.sh` enforces
+that in CI, along with the corpus invariants (six required frontmatter
+fields, unique permalinks, no dangling wikilinks).
+
+**Screenshot workflow:** seed fresh (`brainbag demo --force` resets the
+store), point any basic-memory client at the directory, capture, reseed —
+you get the exact same store back every time.
+
+The real `~/basic-memory` is never touched by default: the destination is
+`~/basic-memory-demo`, and only an explicit `--dest` redirects it (a
+non-empty target still demands `--force`). The installer installs the
+launcher and its corpus, so `brainbag demo` works right after `./install.sh`.
+
 ## Per-tool integration
 
 | Tool | Wiring | Capture | Recall | Day one? |
