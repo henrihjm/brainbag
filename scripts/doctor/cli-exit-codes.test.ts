@@ -226,12 +226,32 @@ describe("main — help", () => {
 });
 
 describe("bin shim — real process spawn", () => {
-  it("runs under plain node and exits 0 on a healthy run", async () => {
-    // The registry is empty here (the mock applies only in-process), so the
-    // spawned CLI exits 0 with the scaffold's honest "no findings" report.
+  it("boots the tsx registration chain under plain node: --json stdout is one JSON object, exit never 3", async () => {
+    // The spawned CLI runs the real registry against the real machine, so the
+    // exact findings depend on the host (clients installed or not — spec: CI
+    // needs nothing real). What must hold everywhere: the chain boots, stdout
+    // is exactly one JSON object (purity), no check crashed (exit 3 would mean
+    // the doctor itself failed). --no-network keeps the spawn offline-honest
+    // (spec D4): no real endpoint probe.
     const binDir = dirname(fileURLToPath(import.meta.url));
-    const result = await execFileAsync(process.execPath, ["bin.mjs"], { cwd: binDir });
-    expect(result.stdout).toContain("no findings");
-    expect(result.stderr).toBe("");
+    let result: { code: number | undefined; stdout: string };
+    try {
+      result = await execFileAsync(process.execPath, ["bin.mjs", "--json", "--no-network"], { cwd: binDir });
+    } catch (err) {
+      // Non-zero exits (0 healthy / 1 errors / 2 warn-info) reject the
+      // promise — the code rides on the error object.
+      const failure = err as { code: number | undefined; stdout: string };
+      result = { code: failure.code, stdout: failure.stdout };
+    }
+    expect([0, 1, 2]).toContain(result.code);
+    expect(() => JSON.parse(result.stdout)).not.toThrow();
+    const report = JSON.parse(result.stdout) as {
+      generatedAt: string;
+      summary: { error: number; warn: number; info: number; skipped: number };
+      findings: unknown[];
+    };
+    expect(report.generatedAt).toBeTruthy();
+    expect(typeof report.summary.error).toBe("number");
+    expect(Array.isArray(report.findings)).toBe(true);
   }, 30_000);
 });

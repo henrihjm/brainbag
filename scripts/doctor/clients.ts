@@ -12,6 +12,30 @@ import type { Platform } from "./types.ts";
 /** The five stdio clients the doctor audits with local config files. */
 export type ClientName = "claude-desktop" | "claude-code" | "cursor" | "codex" | "vscode";
 
+/** Human names as the configs/ templates and matrix titles use them. */
+export const CLIENT_DISPLAY_NAMES: Readonly<Record<ClientName, string>> = {
+  "claude-desktop": "Claude Desktop",
+  "claude-code": "Claude Code",
+  cursor: "Cursor",
+  codex: "Codex CLI",
+  vscode: "VS Code",
+};
+
+/** The server name every client config registers the canonical entry under. */
+export const SERVER_NAME = "basic-memory";
+
+/**
+ * What the user must do after the doctor (or its --fix) writes a client
+ * config, so the finding can say it — clients read MCP config at startup.
+ */
+export const RESTART_HINTS: Readonly<Record<ClientName, string>> = {
+  "claude-desktop": "restart Claude Desktop to pick up the new config",
+  "claude-code": "restart the Claude Code session to pick up the new config",
+  cursor: "restart Cursor (or reload its window) to pick up the new config",
+  codex: "restart the Codex CLI to pick up the new config",
+  vscode: "reload the VS Code window to pick up the new config",
+};
+
 export const CLIENT_NAMES: readonly ClientName[] = [
   "claude-desktop",
   "claude-code",

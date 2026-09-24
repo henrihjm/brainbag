@@ -9,11 +9,12 @@
 // skipped-with-reason stubs — visible in every report, never fake findings.
 
 import { loadAuditMatrix, type AuditMatrixRow } from "./matrix.ts";
+import { mcpCheckDeclarations } from "./mcp/index.ts";
 import { registerCheck, type CheckDeclaration } from "./registry.ts";
 import type { CheckResult } from "./types.ts";
 
 /** Real checks by matrix row id; family waves replace stubs here. */
-const implemented = new Map<string, CheckDeclaration>();
+const implemented = new Map<string, CheckDeclaration>(mcpCheckDeclarations().map((d) => [d.id, d]));
 
 /** Stand-in for a row whose family wave has not landed: skipped, never fake findings. */
 function notImplemented(row: AuditMatrixRow): CheckDeclaration {
