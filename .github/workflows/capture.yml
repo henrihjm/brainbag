@@ -1,0 +1,50 @@
+# Capture CI — the brainbag capture CLI (TypeScript/Node) in capture/.
+# ESLint, strict tsc, Vitest, and a production build on every PR and push
+# to main, mirroring the web.yml discipline. PR triggers include the
+# release train (release/**) so the checks run green on release child
+# PRs before the branch lands on main.
+name: Capture CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, "release/**"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Capture · eslint · tsc · vitest · build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: capture
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: capture/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript (strict)
+        run: npm run typecheck
+
+      - name: Vitest
+        run: npm test
+
+      - name: Build
+        run: npm run build
