@@ -1,0 +1,40 @@
+# Python CLI CI — lint and test the brainbag store-binding CLI on every change
+# under bindings/. The Rust store-contract crate (cli/) has its own workflow,
+# and the Go upgrade manager (cmd/brainbag) another (cli.yml); this one is
+# additive and scoped so it only runs when the Python CLI actually changes.
+name: Bindings CLI (Python)
+
+on:
+  push:
+    branches: [main]
+    paths: ["bindings/**", ".github/workflows/bindings.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["bindings/**", ".github/workflows/bindings.yml"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    name: ruff + pytest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bindings
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v10.2.0
+
+      - name: Sync environment
+        run: uv sync
+
+      - name: Lint (ruff check + format)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Test (pytest)
+        run: uv run pytest -v
