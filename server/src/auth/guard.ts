@@ -54,10 +54,11 @@ export async function requireDevice(
 export async function requireSession(
   req: Request,
   db: Db,
+  now: Date = new Date(),
 ): Promise<GuardResult<SessionRecord>> {
   const token = readCookie(req.headers.get('cookie'), SESSION_COOKIE);
   if (!token) return { ok: false, response: unauthorized() };
-  const session = await sessionRepo.findLive(db, token);
+  const session = await sessionRepo.findLive(db, token, now);
   if (!session) return { ok: false, response: unauthorized() };
   return { ok: true, value: session };
 }

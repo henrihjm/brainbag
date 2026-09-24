@@ -19,6 +19,8 @@ import { generateDeviceToken, sha256Hex } from './tokens';
 
 export interface DeviceHandlersDeps {
   db: Db;
+  /** Injectable clock for the session guard; routes use the real one. */
+  now?(): Date;
 }
 
 function toDeviceJson(device: {
@@ -46,9 +48,10 @@ function sanitizeName(raw: unknown): string | null {
 
 export function createDeviceHandlers(deps: DeviceHandlersDeps) {
   const { db } = deps;
+  const now = deps.now ?? (() => new Date());
 
   async function createDevice(req: Request): Promise<Response> {
-    const session = await requireSession(req, db);
+    const session = await requireSession(req, db, now());
     if (!session.ok) return session.response;
 
     const body = await readJsonBody(req);

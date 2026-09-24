@@ -29,7 +29,7 @@ export interface SmtpConfig {
  * loud boot failure.
  */
 export function readSmtpConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): SmtpConfig | null {
   const host = env.SMTP_HOST?.trim();
   const from = env.SMTP_FROM?.trim();
