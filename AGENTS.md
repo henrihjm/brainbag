@@ -69,3 +69,20 @@ ambiguous. This is the entire point of the layer: knowledge that transfers.
   reality, fix the note, not just the conversation.
 - The store is the user's; write to it, never delete or restructure without
   being asked.
+
+## Team spaces (shared stores)
+
+A team space is a separate git repo (seeded from the kit's `space/`), registered
+as its own basic-memory project — never a folder inside the personal store, and
+never your client's default project.
+
+- **Search it explicitly:** pass the space name as the tools' `project`
+  parameter, or search across stores with `all_projects`.
+- **Changes reach the team only as commit → push branch → pull request →
+  review.** Never push directly to main; the space's branch protection blocks
+  it, and topic owners are named in the space's CODEOWNERS — their approval
+  is the point.
+- **Respect topic ownership:** write to the topics you own; propose changes
+  elsewhere and let the owning reviewer approve.
+- **Never commit secrets** — nothing in the space protects content once it is
+  in git history. The honest limits are in the kit's `TRUST-MODEL.md`.
