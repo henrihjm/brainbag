@@ -1,0 +1,121 @@
+# PT Desktop CI — spec verification rows #6 and #7 (art_rI2MexI2).
+# PRs: ESLint, vitest, tsc+vite build, cargo fmt/clippy/test, and a
+# compile-only `tauri build --no-bundle` check (the sandbox is Linux, so the
+# macOS shell is only exercised on the macos-artifact job).
+# Push to main: unsigned .app/.dmg artifact from a macOS runner. The app is
+# intentionally NOT codesigned or notarized in this milestone.
+name: App CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    name: UI · eslint · vitest · build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Vitest (smoke)
+        run: npm test
+
+      - name: TypeScript + Vite build
+        run: npm run build
+
+  rust:
+    name: Rust · fmt · clippy · test · build check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Tauri 2 Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential curl wget file \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libxdo-dev libssl-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: cargo fmt
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+
+      - name: cargo clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: cargo test
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Tauri build check (compile, no bundle)
+        run: npx tauri build --no-bundle
+
+  macos-artifact:
+    name: macOS unsigned artifact (.app + .dmg)
+    runs-on: macos-latest
+    # Packaging evidence on every push to main (spec verification row #6);
+    # PRs only run the Linux checks above.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Tauri build (app + dmg, unsigned)
+        run: npx tauri build
+
+      - name: Zip .app for artifact upload
+        run: ditto -c -k --sequesterRsrc --keepParent src-tauri/target/release/bundle/macos/PT.app PT-app-unsigned.zip
+
+      - name: Upload unsigned macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PT-macos-unsigned
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            PT-app-unsigned.zip
