@@ -1,0 +1,44 @@
+# Brainbag — Xcode project spec.
+#
+# The .xcodeproj is generated, never committed and never hand-edited:
+#   xcodegen generate
+# CI regenerates it from this file on every run, so it cannot drift.
+name: Brainbag
+
+options:
+  bundleIdPrefix: ai.brainbag
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "17.0"
+
+packages:
+  BrainbagCore:
+    path: Packages/BrainbagCore
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+
+targets:
+  Brainbag:
+    type: application
+    platform: iOS
+    sources:
+      - path: Brainbag
+    dependencies:
+      - package: BrainbagCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.brainbag.app
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_CFBundleDisplayName: Brainbag
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+        TARGETED_DEVICE_FAMILY: "1"
+
+schemes:
+  Brainbag:
+    build:
+      targets:
+        Brainbag: all
+    run:
+      config: Debug
