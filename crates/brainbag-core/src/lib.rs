@@ -14,11 +14,17 @@
 
 pub mod datetime;
 pub mod frontmatter;
+pub mod graph;
+pub mod index;
 pub mod note;
+pub mod store;
 pub mod write;
 
 pub use frontmatter::Frontmatter;
+pub use graph::{GraphEdge, GraphNode, NoteRefs, Resolver};
+pub use index::{Index, SearchHit};
 pub use note::{
     derive_permalink, parse_note, FrontmatterError, FrontmatterState, Link, LinkKind, Note,
     Observation, Relation,
 };
+pub use store::{load_store, LoadOutcome, Skipped, StoreError};
