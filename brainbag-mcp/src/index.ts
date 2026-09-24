@@ -1,19 +1,43 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig } from "./config.js";
+import { RecallIndex } from "./recallIndex.js";
 import { createServer } from "./server.js";
+import { StoreWatcher } from "./watcher.js";
 
 /**
  * Entry point: resolve config (fail fast on a missing store, naming the fix),
- * then serve MCP over stdio. Nothing but protocol frames ever reaches stdout.
+ * build the recall index from a full store scan, then serve MCP over stdio
+ * with the store watcher refreshing the index on later changes. Nothing but
+ * protocol frames ever reaches stdout.
  */
 async function main(): Promise<void> {
-  // Validation is the job here; the resolved paths are consumed by the tools
-  // as they land in follow-up tasks.
-  loadConfig(process.env);
+  const config = loadConfig(process.env);
+  const index = await RecallIndex.build(config.storeDir);
 
-  const server = createServer();
+  const server = createServer(index);
+
+  // The SDK transport never subscribes to stdin "end", and the store
+  // watcher's open handles keep the event loop ref'd — without this, the
+  // server lingers after the client disconnects. When stdin closes, drain
+  // pending stdout frames (the last response must not be truncated by
+  // process.exit) and exit.
+  process.stdin.once("end", () => {
+    process.stdout.write("", () => {
+      process.exit(0);
+    });
+  });
+
   await server.connect(new StdioServerTransport());
-  // The stdio transport keeps the process alive while the client is connected.
+
+  // Boot reads the store directly; from here on, coalesced watcher events
+  // drive rescans. Not bound to a variable — the transport keeps the process
+  // alive, and the watcher's open handles ride along.
+  await StoreWatcher.start({
+    storeDir: config.storeDir,
+    onRefresh: () => {
+      void index.rescan();
+    },
+  });
 }
 
 main().catch((error: unknown) => {

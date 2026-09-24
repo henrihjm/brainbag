@@ -4,9 +4,20 @@ brainbag's own MCP server — a local stdio server that adds the workflow tools
 Basic Memory lacks (`remember`, `recall`, `forget`, `link`, `timeline`,
 `brief`). It runs **alongside** upstream `basic-memory`, never instead of it.
 
-Status: **store layer landed**. The server starts, handshakes, and reports an
-empty tool registry; the six tools land in follow-up tasks on top of the store
-layer (`src/grammar.ts`, `src/store.ts`, `src/watcher.ts`).
+Status: **store layer + recall landed**. The server starts, handshakes, and
+serves the `recall` tool; the remaining five tools land in follow-up tasks on
+top of the store layer (`src/grammar.ts`, `src/store.ts`, `src/watcher.ts`).
+
+## Tools
+
+- `recall` — ranked lexical search over the store (tf-idf over tokens, exact
+  title-phrase boost, recency tiebreak; deterministic for a given store
+  state). Every hit cites the note's absolute path plus a heading-or-line
+  locator so the client can read the source next; `with_context` adds a
+  one-line snippet. Served from an in-memory index (`src/recallIndex.ts`)
+  built at startup and refreshed by the store watcher. `readOnlyHint`. An
+  empty store returns explicit capture guidance instead of an empty result.
+  Remaining tools (remember, forget, link, timeline, brief) follow.
 
 ## Store layer
 
