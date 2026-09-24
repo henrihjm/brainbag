@@ -55,3 +55,14 @@ jobs:
 
       - name: Vitest
         run: pnpm test
+
+      # E2E against the production build and the seeded database (both
+      # produced by the steps above); Playwright boots `pnpm start` via
+      # its webServer and drives auth.spec.ts.
+      - name: E2E (Playwright)
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+        env:
+          AUTH_SECRET: ci-e2e-secret
+          AUTH_TRUST_HOST: "true"
