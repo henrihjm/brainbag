@@ -3875,6 +3875,13 @@ dependencies = [
 [[package]]
 name = "vault-core"
 version = "0.1.0"
+dependencies = [
+ "indexmap 2.14.2",
+ "proptest",
+ "serde",
+ "serde_yaml",
+ "tempfile",
+]
 
 [[package]]
 name = "version-compare"

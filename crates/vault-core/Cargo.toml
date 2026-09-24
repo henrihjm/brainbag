@@ -5,4 +5,10 @@ edition = "2021"
 description = "Frontmatter-safe note primitives for brainbag — no tauri, no git"
 
 [dependencies]
-yaml-rust2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+indexmap = { version = "2", features = ["serde"] }
+
+[dev-dependencies]
+tempfile = "3"
+proptest = "1"
