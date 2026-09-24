@@ -48,7 +48,9 @@ const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.
 <style>
   .docs-layout {
     display: grid;
-    grid-template-columns: 15rem 1fr;
+    /* minmax(0, 1fr): a plain 1fr column floors at the content's min-content
+       width, so a long code line widens the page instead of scrolling. */
+    grid-template-columns: 15rem minmax(0, 1fr);
     gap: 2.5rem;
     padding-top: 2.5rem;
   }
@@ -94,7 +96,7 @@ const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.
   }
   @media (max-width: 760px) {
     .docs-layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     aside {
       border-right: 0;
