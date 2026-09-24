@@ -1,0 +1,57 @@
+name: local-api
+
+# Scope: the local-api service only. Root (Tauri) checks live in the other
+# workflows and are untouched by this file.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "local-api/**"
+      - ".github/workflows/local-api.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "local-api/**"
+      - ".github/workflows/local-api.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-api:
+    name: local-api · eslint · tsc · vitest · build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: local-api
+    steps:
+      - uses: actions/checkout@v4
+
+      # Version comes from local-api/package.json "packageManager".
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: local-api/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: local-api/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: TypeScript (strict)
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      # Boots the real server against a temp vault: composer frontmatter on
+      # disk, dedupe, recall, 401/403 hardening, and the loopback bind check.
+      - name: Vitest (incl. integration suite on temp vault)
+        run: pnpm test
