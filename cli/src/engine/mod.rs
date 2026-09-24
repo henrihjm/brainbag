@@ -12,10 +12,12 @@
 //! package: the store is plain Markdown and is read directly.
 
 pub mod note;
+pub mod store;
 
 use serde::{Deserialize, Serialize};
 
 pub use note::{Frontmatter, Note, Observation, ParseError, RawNote};
+pub use store::{Store, StoreError};
 
 /// A candidate link target: the engine's identity for a note in the store.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

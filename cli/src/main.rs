@@ -5,7 +5,6 @@
 //! the brainbag store format spec v1).
 
 mod cli;
-mod engine;
 mod exit;
 mod migrate;
 
