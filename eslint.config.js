@@ -6,11 +6,12 @@ import tseslint from 'typescript-eslint'
 import { globalIgnores } from 'eslint/config'
 
 export default tseslint.config([
-  // web/ (Next.js app shell) and server/ (Next.js service) are standalone apps
-  // with their own ESLint setups (their CI workflows run them); linting them
-  // here crashes — root ESLint 10 resolves their react plugins, whose context
-  // API is incompatible.
-  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'web', 'server']),
+  // apps/web/ (web app), apps/admin/ (admin dashboard), server/ (service),
+  // and brainbag-mcp/ (MCP server) are standalone apps with their own ESLint
+  // setups (their CI workflows run them); linting them here crashes — root
+  // ESLint 10 resolves their nested configs, whose imports don't exist in
+  // the root install.
+  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'server', 'apps/web', 'apps/admin', 'brainbag-mcp']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -22,6 +23,14 @@ export default tseslint.config([
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
+    },
+    rules: {
+      // `_`-prefixed parameters are intentionally unused (e.g. adapter methods
+      // whose backend ignores a handler until a later PR wires it).
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
     },
   },
 ])

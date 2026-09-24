@@ -1,7 +1,9 @@
 # CI for the brainbag setup kit.
 #
 # Two layers:
-#   1. shellcheck + bash -n  -- cheap shell hygiene on every change.
+#   1. shellcheck + bash -n  -- cheap shell hygiene on install.sh, the
+#      brainbag launcher, and every script under scripts/ and space/, plus
+#      the brainbag demo acceptance tests.
 #   2. installer matrix      -- the REAL installers execute on fresh runners
 #      (ubuntu + windows), each followed by a seed -> recall smoke over the
 #      MCP stdio interface (ci/smoke.py) and an idempotent second-run check.
@@ -25,16 +27,22 @@ concurrency:
 
 jobs:
   shellcheck:
-    name: shellcheck + bash -n
+    name: shellcheck + bash -n + demo tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Lint install.sh (shellcheck)
-        run: shellcheck install.sh
+      - name: Lint shell scripts (shellcheck)
+        run: shellcheck install.sh bin/brainbag tests/test-demo.sh scripts/*.sh space/*.sh
 
-      - name: Syntax-check install.sh (bash -n)
-        run: bash -n install.sh
+      - name: Syntax-check shell scripts (bash -n)
+        run: |
+          for f in install.sh bin/brainbag tests/test-demo.sh scripts/*.sh space/*.sh; do
+            bash -n "$f"
+          done
+
+      - name: Acceptance tests for brainbag demo
+        run: bash tests/test-demo.sh
 
   installer:
     name: installer smoke (${{ matrix.os }})
