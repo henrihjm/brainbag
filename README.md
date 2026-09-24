@@ -91,8 +91,9 @@ through:
    registered with `basic-memory project add` + `project default` and verified
    with `project info`.
 4. **Guided Q&A** — three notes seeded per `AGENTS.md` conventions:
-   *Who you are* (name, role, focus), *Active projects*, *Preferences* — via
-   `tool write-note --overwrite`, so re-runs update rather than duplicate.
+   *Who you are* (name, role, focus), *Active projects*, *Preferences* —
+   dropped as plain Markdown files and indexed with one `reindex`, so re-runs
+   update rather than duplicate.
 5. **Import (optional)** — a folder of `.md` files (copied into the store +
    reindexed), or a ChatGPT / Claude export JSON via `basic-memory import`.
 6. **Recall demo** — the wizard asks your memory *"what is \<name> working

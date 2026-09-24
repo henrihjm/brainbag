@@ -338,37 +338,78 @@ run_clients() {
 
 # --- step 3: store -----------------------------------------------------------
 
+# True when INFO (a `project info` dump) names STORE — matching either display
+# form (~/x or the absolute path; fresh and registered configs differ).
+store_path_ok() { # INFO STORE
+  local t=${2/#"$HOME"/'~'}
+  printf '%s\n' "$1" | grep -qF -e "$t" -e "$2"
+}
+
+# A fresh config declares `main` in config.json but leaves it unregistered in
+# the DB; `project add` refuses pre-declared names, and only the MCP server's
+# startup lifespan registers them. Start a short-lived server, poll for
+# registration, then kill it precisely by PID (never pkill — the user may have
+# a long-running MCP server of their own).
+register_config_projects() { # PROJECT
+  local pid i
+  basic-memory mcp </dev/null >/dev/null 2>&1 &
+  pid=$!
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
+    sleep 0.5
+    if basic-memory project info "$1" >/dev/null 2>&1; then
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      return 0
+    fi
+  done
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  return 1
+}
+
 run_store() {
   step "Store location"
   say "Store: $STORE"
   mkdir -p "$STORE"
-  local pname want info
+  local pname info t
   if [ "$STORE" = "$HOME/basic-memory" ]; then
     pname="main"
   else
     pname=$(sanitize_project_name "$(basename "$STORE")")
   fi
-  want=${STORE/#"$HOME"/'~'}
-  info=$(basic-memory project info "$pname" 2>/dev/null || true)
-  if [ -z "$info" ]; then
-    basic-memory project add "$pname" "$STORE" >/dev/null || \
-      die "could not register the store — run manually: basic-memory project add $pname \"$STORE\""
-  elif ! printf '%s\n' "$info" | grep -qF -- "$want"; then
-    die "project '$pname' already points somewhere else — repoint it yourself (don't want to move your notes silently): basic-memory project add $pname \"$STORE\""
+  if ! info=$(basic-memory project info "$pname" 2>/dev/null); then
+    # Not registered: a new name registers via add; a name the config already
+    # declares (fresh `main`) is refused by add, so bootstrap the lifespan.
+    local add_out
+    add_out=$(basic-memory project add "$pname" "$STORE" 2>&1) || true
+    if ! info=$(basic-memory project info "$pname" 2>/dev/null); then
+      register_config_projects "$pname" || \
+        die "could not register the store: ${add_out:-no output} — run manually: basic-memory project add $pname \"$STORE\""
+      info=$(basic-memory project info "$pname" 2>/dev/null) || \
+        die "registered the store but cannot read it back — inspect with: basic-memory project info $pname"
+    fi
   fi
-  basic-memory project default "$pname" >/dev/null || \
-    die "could not set the default project — run manually: basic-memory project default $pname"
-  info=$(basic-memory project info "$pname")
-  if ! printf '%s\n' "$info" | grep -qF -- "$want"; then
-    die "store wiring mismatch: project '$pname' does not point at $STORE — inspect it with: basic-memory project info $pname"
+  t=${STORE/#"$HOME"/'~'}
+  # Refuse to silently move a registered project pointing elsewhere.
+  if ! store_path_ok "$info" "$STORE"; then
+    die "project '$pname' points somewhere else — repoint it yourself (don't want to move your notes silently): basic-memory project add $pname \"$STORE\", then basic-memory project default $pname"
+  fi
+  # Guarantee the default project — skip the call when info already reports it.
+  if ! printf '%s\n' "$info" | grep -qF "default: $pname"; then
+    basic-memory project default "$pname" >/dev/null || \
+      die "could not set the default project — run manually: basic-memory project default $pname"
   fi
   say "Confirmed: project '$pname' → $STORE (default)"
 }
 
 # --- step 4: seed ------------------------------------------------------------
 
-seed_note() { # TITLE CONTENT — --overwrite keeps re-runs idempotent
-  basic-memory tool write-note --title "$1" --folder . --overwrite --content "$2" >/dev/null
+# Seeding drops plain Markdown files and runs one reindex. `tool write-note`
+# costs ~8s of per-call overhead — three calls pushed a measured fresh run
+# past the 60-second budget, so this is the spec's approved fallback (same
+# notes, cheaper mechanism). Re-runs overwrite the same files: still idempotent.
+seed_note() { # FILENAME CONTENT
+  printf '%s\n' "$2" > "$STORE/$1.md"
   say "wrote \"$1\""
 }
 
@@ -398,6 +439,8 @@ run_seed() {
   seed_note "Who I Am" "$who"
   seed_note "Active Projects" "$projects"
   seed_note "Preferences" "$prefs"
+  say "Indexing your notes…"
+  basic-memory reindex >/dev/null
 }
 
 # --- step 5: import ----------------------------------------------------------
