@@ -1,0 +1,33 @@
+[project]
+name = "brainbag"
+description = "Store binding CLI for the brainbag multi-store knowledge layer"
+requires-python = ">=3.11"
+dependencies = []
+dynamic = ["version"]
+
+[project.scripts]
+brainbag = "brainbag.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/brainbag/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/brainbag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+extend-select = ["I"]
