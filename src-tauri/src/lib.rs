@@ -1,9 +1,9 @@
 // Scaffold core: the greet command stays so the UI scaffold's IPC contract
-// keeps working. The vault engine lands module by module: the frontmatter
-// engine + CRUD in this PR, search, watcher, and MCP detection in later PRs.
+// keeps working. Note primitives live in vault-core (shared with the
+// brainbag CLI); vault CRUD rides on them. Search, watcher, and MCP
+// detection land in later PRs.
 
 mod commands;
-pub mod frontmatter;
 mod vault;
 
 use vault::Vault;

@@ -14,7 +14,7 @@ use std::time::UNIX_EPOCH;
 use serde::Serialize;
 use serde_yaml::Value;
 
-use crate::frontmatter::{split, NoteDoc, NoteWrite, RawNote};
+use vault_core::{parse, split, NoteDoc, NoteWrite};
 
 /// Env var overriding the default vault root (used by the browser-mode dev
 /// server and tests; the packaged app passes the picked folder directly).
@@ -46,7 +46,7 @@ pub enum VaultError {
     InvalidPath(String),
     NotMarkdown(String),
     Io(std::io::Error),
-    Frontmatter(crate::frontmatter::FrontmatterError),
+    Frontmatter(vault_core::FrontmatterError),
 }
 
 impl fmt::Display for VaultError {
@@ -83,9 +83,18 @@ impl From<std::io::Error> for VaultError {
     }
 }
 
-impl From<crate::frontmatter::FrontmatterError> for VaultError {
-    fn from(e: crate::frontmatter::FrontmatterError) -> Self {
+impl From<vault_core::FrontmatterError> for VaultError {
+    fn from(e: vault_core::FrontmatterError) -> Self {
         Self::Frontmatter(e)
+    }
+}
+
+impl From<vault_core::NoteIoError> for VaultError {
+    fn from(e: vault_core::NoteIoError) -> Self {
+        match e {
+            vault_core::NoteIoError::Io(io) => Self::Io(io),
+            vault_core::NoteIoError::Frontmatter(fe) => Self::Frontmatter(fe),
+        }
     }
 }
 
@@ -151,16 +160,7 @@ impl Vault {
     /// file that has no frontmatter yet. Returns the note as it now reads.
     pub fn write_note(&self, rel: &str, doc: &NoteWrite) -> Result<Note, VaultError> {
         let path = self.resolve(rel)?;
-        let raw = if path.exists() {
-            split(&fs::read_to_string(&path)?)
-        } else {
-            RawNote::default()
-        };
-        let rendered = crate::frontmatter::render(&raw, doc)?;
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(&path, rendered)?;
+        vault_core::write_note_file(&path, doc)?;
         self.note_at(rel, &path)
     }
 
@@ -241,7 +241,7 @@ impl Vault {
     fn note_at(&self, rel: &str, path: &Path) -> Result<Note, VaultError> {
         let text = fs::read_to_string(path)?;
         let raw = split(&text);
-        let doc = crate::frontmatter::parse(raw.frontmatter.as_deref().unwrap_or(""))?;
+        let doc = parse(raw.frontmatter.as_deref().unwrap_or(""))?;
         let stem = path
             .file_stem()
             .map_or_else(|| rel.to_string(), |s| s.to_string_lossy().to_string());
@@ -311,8 +311,8 @@ fn derive_title(doc: &NoteDoc, body: &str, stem: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::frontmatter::NoteDoc;
     use tempfile::TempDir;
+    use vault_core::NoteDoc;
 
     fn test_vault() -> (Vault, TempDir) {
         let dir = TempDir::new().expect("tempdir");
@@ -431,9 +431,8 @@ mod tests {
         let original = "---\npermalink: keep-me\ntags: [odd, formatting]\n---\nbody\n";
         write_file(&dir.path().join("note.md"), original);
 
-        let raw_note = crate::frontmatter::split(original);
-        let existing =
-            crate::frontmatter::parse(raw_note.frontmatter.as_deref().unwrap()).expect("parses");
+        let raw_note = vault_core::split(original);
+        let existing = parse(raw_note.frontmatter.as_deref().unwrap()).expect("parses");
         vault
             .write_note(
                 "note.md",

@@ -2414,13 +2414,13 @@ name = "pt"
 version = "0.1.0"
 dependencies = [
  "indexmap 2.14.2",
- "proptest",
  "serde",
  "serde_json",
  "serde_yaml",
  "tauri",
  "tauri-build",
  "tempfile",
+ "vault-core",
 ]
 
 [[package]]

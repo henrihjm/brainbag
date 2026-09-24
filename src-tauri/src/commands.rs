@@ -3,8 +3,8 @@
 
 use tauri::State;
 
-use crate::frontmatter::NoteWrite;
 use crate::vault::{Note, Vault, VaultError};
+use vault_core::NoteWrite;
 
 #[tauri::command]
 pub fn list_notes(vault: State<Vault>) -> Result<Vec<Note>, VaultError> {
