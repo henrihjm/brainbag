@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseSearchNotes, searchNotes, searchNotesArgs } from "../src/core/search";
+import {
+  parseSearchNotes,
+  searchNotes,
+  searchNotesArgs,
+} from "../src/core/search";
 
 const RAW = JSON.stringify({
   results: [
@@ -16,7 +20,12 @@ const RAW = JSON.stringify({
 
 describe("search-notes argv shape", () => {
   it("pins tool search-notes with the query and --json", () => {
-    expect(searchNotesArgs("fencing")).toEqual(["tool", "search-notes", "fencing", "--json"]);
+    expect(searchNotesArgs("fencing")).toEqual([
+      "tool",
+      "search-notes",
+      "fencing",
+      "--json",
+    ]);
   });
 });
 
@@ -58,7 +67,10 @@ describe("searchNotes", () => {
 
   it("maps a non-zero exit to BmCommandError", async () => {
     const run = vi.fn(async () => {
-      const err = new Error("bm failed") as Error & { code: number; stderr: string };
+      const err = new Error("bm failed") as Error & {
+        code: number;
+        stderr: string;
+      };
       err.code = 2;
       err.stderr = "no project configured";
       throw err;
