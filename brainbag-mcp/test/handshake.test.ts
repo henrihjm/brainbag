@@ -1,11 +1,13 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
 import { describe, expect, it } from "vitest";
+import { renderNote } from "../src/grammar.js";
 
 // The conformance target is the built artifact — the same file a client
 // config points at (`node <repo>/brainbag-mcp/dist/index.js`).
@@ -131,8 +133,13 @@ class StdioClient {
   }
 }
 
+interface ToolListing {
+  name: string;
+  annotations?: Record<string, unknown>;
+}
+
 describe("stdio handshake conformance", () => {
-  it("initializes, reports its identity, and lists an empty tool registry", async () => {
+  it("initializes, reports its identity, and lists the registered workflow tools with annotation hints", async () => {
     const client = new StdioClient(requireDist(), fixtureEnv());
     try {
       const init = await client.request(1, {
@@ -156,7 +163,95 @@ describe("stdio handshake conformance", () => {
       const tools = await client.request(2, { method: "tools/list" });
 
       expect(tools.error).toBeUndefined();
-      expect((tools.result as { tools: unknown[] }).tools).toEqual([]);
+      const listed = (tools.result as { tools: ToolListing[] }).tools;
+      // Tolerant of the other workflow tools landing around this PR; strict
+      // about what has landed so far.
+      expect(listed.map((tool) => tool.name)).toEqual(
+        expect.arrayContaining(["forget"]),
+      );
+      const forget = listed.find((tool) => tool.name === "forget");
+      expect(forget?.annotations?.destructiveHint).toBe(true);
+      expect(forget?.annotations?.readOnlyHint).toBe(false);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("forgets a note through a real tools/call — tombstone, removal, audit log", async () => {
+    const store = mkdtempSync(path.join(tmpdir(), "brainbag-store-"));
+    const state = mkdtempSync(path.join(tmpdir(), "brainbag-state-"));
+    const noteRelPath = "watcher-lag.md";
+    await writeFile(
+      path.join(store, noteRelPath),
+      renderNote({
+        frontmatter: {
+          title: "Watcher lag",
+          type: "learning",
+          permalink: "watcher-lag",
+          tags: [],
+        },
+        lines: [
+          { kind: "observation", category: "learning", text: "watchers lag" },
+        ],
+      }),
+      "utf8",
+    );
+
+    const client = new StdioClient(requireDist(), {
+      ...process.env,
+      BRAINBAG_STORE: store,
+      BRAINBAG_STATE: state,
+    });
+    try {
+      await client.request(1, {
+        method: "initialize",
+        params: {
+          protocolVersion: LATEST_PROTOCOL_VERSION,
+          capabilities: {},
+          clientInfo: { name: "brainbag-mcp-conformance", version: "0.0.0" },
+        },
+      });
+      client.notify({ method: "notifications/initialized", params: {} });
+
+      const call = await client.request(2, {
+        method: "tools/call",
+        params: {
+          name: "forget",
+          arguments: { note: "Watcher lag", reason: "superseded" },
+        },
+      });
+
+      expect(call.error).toBeUndefined();
+      const result = call.result as {
+        isError?: boolean;
+        content: Array<{ type: string; text?: string }>;
+      };
+      expect(result.isError).toBeUndefined();
+      const payload = JSON.parse(result.content[0]?.text ?? "") as {
+        tombstone_path: string;
+        original_path: string;
+        restore_hint: string;
+      };
+      expect(payload.restore_hint).toMatch(/^mv /);
+
+      // The original is gone from the store, the tombstone carries the audit
+      // frontmatter, and the JSONL trail holds the same record.
+      await expect(access(path.join(store, noteRelPath))).rejects.toThrow();
+      const tombstoneText = await readFile(payload.tombstone_path, "utf8");
+      expect(tombstoneText).toMatch(/^title: Watcher lag$/m);
+      expect(tombstoneText).toMatch(/^original_path: /m);
+      expect(tombstoneText).toMatch(/^deleted_at: /m);
+      expect(tombstoneText).toMatch(/^reason: superseded$/m);
+      const log = await readFile(
+        path.join(state, "audit", "log.jsonl"),
+        "utf8",
+      );
+      const record = JSON.parse(log.trim()) as {
+        original_path: string;
+        reason: string;
+      };
+      expect(record.original_path).toBe(payload.original_path);
+      expect(record.reason).toBe("superseded");
     } finally {
       await client.close();
     }
