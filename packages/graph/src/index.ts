@@ -19,4 +19,15 @@ export type {
   StoreInfo,
 } from './model.js'
 export { SqliteGraphStore } from './store.js'
-export type { EntityInput, SqliteGraphStoreOptions } from './store.js'
+export type { EntityDetail, EntityInput, SqliteGraphStoreOptions } from './store.js'
+export {
+  createGraphMcpServer,
+  DEFAULT_GRAPH_DB,
+  GRAPH_DB_ENV,
+  graphGet,
+  graphRelated,
+  resolveGraphDbPath,
+  startGraphMcpServer,
+} from './mcp.js'
+export type { GraphMcpServerHandle, GraphToolStore } from './mcp.js'
+export type { ServeMcpOptions } from './cli.js'

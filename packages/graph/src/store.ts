@@ -60,6 +60,15 @@ const MIN_RELATED_DEPTH = 1
 export const MAX_RELATED_DEPTH = 4
 const DEFAULT_RELATED_DEPTH = 1
 
+/** graph_get payload: the entity plus how much graph evidence points at it. */
+export interface EntityDetail {
+  entity: GraphEntity
+  /** Rows in `mentions` pointing at this entity. */
+  mentionCount: number
+  /** Rows in `relations` with this entity as subject or object. */
+  relationCount: number
+}
+
 export interface SqliteGraphStoreOptions {
   /** SQLite index file. `:memory:` keeps everything in RAM (tests). */
   dbPath: string
@@ -387,6 +396,26 @@ export class SqliteGraphStore implements GraphStore {
 
   async get(name: string): Promise<GraphEntity | null> {
     return this.resolveEntity(name)
+  }
+
+  /**
+   * Entity lookup with the mention/relation counts the MCP graph_get tool
+   * reports. Null when the name resolves to nothing.
+   */
+  async detail(name: string): Promise<EntityDetail | null> {
+    const entity = this.resolveEntity(name)
+    if (entity === null) return null
+    const mentionCount = (
+      this.db
+        .prepare('SELECT COUNT(*) AS n FROM mentions WHERE entity_id = ?')
+        .get(entity.id) as { n: number }
+    ).n
+    const relationCount = (
+      this.db
+        .prepare('SELECT COUNT(*) AS n FROM relations WHERE subject = ? OR object = ?')
+        .get(entity.id, entity.id) as { n: number }
+    ).n
+    return { entity, mentionCount, relationCount }
   }
 
   async export(): Promise<{ nodes: GraphEntity[]; edges: GraphRelation[] }> {
