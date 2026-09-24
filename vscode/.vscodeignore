@@ -1,0 +1,13 @@
+.vscode/**
+src/**
+out/test/**
+out/**/*.test.js
+node_modules/**
+.vscode-test/**
+package-lock.json
+tsconfig.json
+eslint.config.mjs
+vitest.config.mts
+.nvmrc
+.gitignore
+**/*.map
