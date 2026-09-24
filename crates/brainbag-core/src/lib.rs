@@ -23,10 +23,11 @@ pub mod write;
 
 pub use frontmatter::Frontmatter;
 pub use graph::{GraphEdge, GraphNode, NoteRefs, Resolver};
-pub use health::{HealthCheck, HealthFinding, HealthOptions, Severity};
+pub use health::{run_checks, HealthCheck, HealthFinding, HealthOptions, Severity};
 pub use index::{Index, SearchHit};
 pub use note::{
     derive_permalink, parse_note, FrontmatterError, FrontmatterState, Link, LinkKind, Note,
     Observation, Relation,
 };
 pub use store::{load_store, LoadOutcome, Skipped, StoreError};
+pub use write::{atomic_write, create_note, hash_bytes, save_note, SaveError, WriteError};
