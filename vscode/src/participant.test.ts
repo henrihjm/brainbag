@@ -81,8 +81,8 @@ describe('recall handler (mocked McpClient)', () => {
 
   function createHandler(d: RecallDeps) {
     const raw = createRecallHandler(d).handler;
-    return (prompt: string, command?: string) =>
-      raw({ prompt, command } as never, {} as never, response as never, undefined as never);
+    return async (prompt: string, command?: string) =>
+      await raw({ prompt, command } as never, {} as never, response as never, undefined as never);
   }
 
   async function run(prompt: string, command?: string) {
