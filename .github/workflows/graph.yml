@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   graph:
-    name: Graph · eslint · tsc · vitest · build
+    name: Graph · eslint · tsc · vitest · eval · build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -56,3 +56,10 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # The epic's precision gate: fails the job below 0.9 overall precision
+      # (exit 1). Anti-vacuity guards (gold minimums, corpus/gold parity) run
+      # inside the same command; vitest additionally proves the gate fails
+      # under simulated extractor regressions (src/eval.gate.test.ts).
+      - name: Precision eval (gate ≥ 0.9)
+        run: node dist/cli.js graph eval --corpus fixtures/corpus

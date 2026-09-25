@@ -440,6 +440,30 @@ export class SqliteGraphStore implements GraphStore {
     return { nodes, edges }
   }
 
+  /**
+   * Every mention row with its note attribution — the eval harness compares
+   * this against gold mention labels (provenance included).
+   */
+  listMentions(): GraphMention[] {
+    const rows = this.db
+      .prepare(
+        'SELECT entity_id, note_id, line, signal, confidence FROM mentions ORDER BY note_id, line, entity_id, signal',
+      )
+      .all() as MentionRow[]
+    return rows.map((row) => {
+      if (!isValidMentionSignal(row.signal)) {
+        throw new Error(`graph store: corrupt mention row — unknown signal: ${row.signal}`)
+      }
+      return {
+        entity: row.entity_id,
+        note: row.note_id,
+        line: row.line,
+        signal: row.signal,
+        confidence: row.confidence,
+      }
+    })
+  }
+
   // --- extraction seam -----------------------------------------------------
   // Write model the extractor PR builds on: entities are upserted (several
   // signals may describe one id); mentions and relations are recorded with
