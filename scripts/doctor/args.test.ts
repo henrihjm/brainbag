@@ -127,6 +127,18 @@ describe("parseDoctorArgs", () => {
     expect(withoutJson.kind === "error" && withoutJson.jsonRequested).toBe(false);
   });
 
+  it("detects --json regardless of flag order (D6: JSON error object either way)", () => {
+    // A scripting consumer appending --json after a bad flag still gets the
+    // JSON error object on stdout — the pre-scan must not depend on parse order.
+    const jsonAfterBadFlag = parseDoctorArgs(["--bogus", "--json"]);
+    const jsonAfterUnexpected = parseDoctorArgs(["positional", "--json"]);
+    const jsonAfterValueFlag = parseDoctorArgs(["--category=nope", "--json"]);
+    expect(jsonAfterBadFlag.kind === "error" && jsonAfterBadFlag.jsonRequested).toBe(true);
+    expect(jsonAfterUnexpected.kind === "error" && jsonAfterUnexpected.jsonRequested).toBe(true);
+    expect(jsonAfterValueFlag.kind === "error" && jsonAfterValueFlag.jsonRequested).toBe(true);
+    expect(parseDoctorArgs(["--category=nope"]).kind === "error").toBe(true);
+  });
+
   it("last occurrence of a repeated value flag wins", () => {
     expect(parseDoctorArgs(["--home=/a", "--home=/b"])).toMatchObject({
       options: { home: "/b" },
