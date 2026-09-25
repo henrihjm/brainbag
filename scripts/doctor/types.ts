@@ -161,4 +161,11 @@ export interface Environment {
   probeHttp(url: string, budgetMs: number): Promise<HttpProbeResult>;
   /** Latest version of a package on PyPI; null = offline/unavailable. */
   pypiLatest(name: string): Promise<string | null>;
+  /**
+   * Whether the shell's CONFIGURED PATH contains dir (exact segment match,
+   * trailing slashes ignored) — the PATH as the user's shell sees it, NOT
+   * counting which()'s ~/.local/bin fallback. env.path's include/miss
+   * distinction reads this.
+   */
+  pathIncludesDir(dir: string): Promise<boolean>;
 }

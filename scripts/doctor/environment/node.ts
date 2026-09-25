@@ -66,6 +66,8 @@ export class NodeEnvironment implements Environment {
   readonly platform: Platform;
   readonly home: string;
   readonly #pathDirs: string[];
+  /** The PATH as the user's shell sees it — no local-bin augmentation. */
+  readonly #configuredPathDirs: string[];
   readonly #pypiBase: string;
 
   constructor(options: NodeEnvironmentOptions = {}) {
@@ -75,10 +77,9 @@ export class NodeEnvironment implements Environment {
     // Augmented PATH: configured dirs first, then ~/.local/bin as a fallback —
     // install.sh puts fresh uv installs there, and it is not always on PATH yet
     // (that drift is exactly what env.path flags).
-    this.#pathDirs = [
-      ...pathEnv.split(":").filter((dir) => dir.length > 0),
-      join(this.home, ".local/bin"),
-    ];
+    const configured = pathEnv.split(":").filter((dir) => dir.length > 0);
+    this.#configuredPathDirs = configured;
+    this.#pathDirs = [...configured, join(this.home, ".local/bin")];
     this.#pypiBase = options.pypiBase ?? "https://pypi.org/pypi";
   }
 
@@ -92,6 +93,12 @@ export class NodeEnvironment implements Environment {
       if (await this.#executableFile(candidate)) return candidate;
     }
     return null;
+  }
+
+  /** Segment membership in the CONFIGURED PATH (no local-bin fallback); trailing slashes ignored. */
+  async pathIncludesDir(dir: string): Promise<boolean> {
+    const want = dir.replace(/\/+$/, "");
+    return this.#configuredPathDirs.some((candidate) => candidate.replace(/\/+$/, "") === want);
   }
 
   spawn(cmd: string[], opts: SpawnOpts = {}): Promise<SpawnResult> {

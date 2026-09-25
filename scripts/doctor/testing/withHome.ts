@@ -25,6 +25,14 @@ export interface StoreNote {
 /** Which named tools exist on the fixture PATH. Default: none — tests declare what they need. */
 export type FakeTool = "uv" | "uvx" | "claude";
 
+/**
+ * How a fake tool behaves. "fake" = silent placeholder (which() finds it,
+ * spawn succeeds quietly); an object scripts its output for checks that
+ * read tool stdout (e.g. a fake `uv` whose `uv tool list` prints a
+ * fixture list).
+ */
+export type FakeToolSpec = "fake" | { stdout?: string; exitCode?: number };
+
 export interface WithHomeOptions {
   /** Reported platform; default "linux" (Claude Desktop only fixtures on darwin, per D7). */
   platform?: Platform;
@@ -33,13 +41,20 @@ export interface WithHomeOptions {
   /** Per-client config states to lay down. Default: every client absent. */
   clients?: Partial<Record<ClientName, ClientVariant>>;
   /** Fake executables to place on the fake PATH. Default: none. */
-  tools?: Partial<Record<FakeTool, "fake">>;
+  tools?: Partial<Record<FakeTool, FakeToolSpec>>;
   /**
    * When set, the fixture's `uvx` runs this scripted fake MCP server instead
    * of a placeholder (spec fixtures) — `uvx --prerelease=allow basic-memory
    * mcp` spawns the baked variant. Overrides a `tools.uvx` placeholder.
    */
   mcpServer?: McpServerVariant;
+  /**
+   * Dirs prepended to the fixture PATH (ahead of the fake bin), tilde-expanded
+   * against the fixture home — PATH-membership fixtures (env.path).
+   */
+  pathDirs?: readonly string[];
+  /** Fakes written into <home>/.local/bin — install.sh's landing zone. */
+  localBinTools?: readonly FakeTool[];
   /** Scripted network/disk answers for the fixture Environment. */
   env?: Omit<TestEnvironmentOptions, "home" | "pathEnv" | "platform">;
 }
@@ -59,6 +74,11 @@ export interface FixtureHome {
 
 /** Directory (inside the fixture home) holding the fake executables. */
 const FAKE_BIN = ".doctor-fake-bin";
+
+/** Expand a leading "~/" against the fixture home (created inside withHome). */
+function expandHome(dir: string, home: string): string {
+  return dir.startsWith("~/") ? join(home, dir.slice(2)) : dir;
+}
 
 export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHome> {
   const platform = options.platform ?? "linux";
@@ -95,8 +115,11 @@ export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHo
       await writeFile(file, configContent(client, variant), "utf8");
     }
 
-    for (const [tool, state] of Object.entries(options.tools ?? {}) as [FakeTool, "fake"][]) {
-      if (state === "fake") await writeFakeExecutable(fakeBin, tool);
+    for (const [tool, spec] of Object.entries(options.tools ?? {}) as [FakeTool, FakeToolSpec][]) {
+      await writeFakeExecutable(fakeBin, tool, spec);
+    }
+    for (const tool of options.localBinTools ?? []) {
+      await writeFakeExecutable(join(home, ".local/bin"), tool, "fake");
     }
 
     // The scripted fake server replaces any placeholder uvx — mcpServer wins
@@ -110,7 +133,7 @@ export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHo
 
   const env = createTestEnvironment({
     home,
-    pathEnv: fakeBin,
+    pathEnv: [...(options.pathDirs ?? []).map((dir) => expandHome(dir, home)), fakeBin].join(":"),
     platform,
     ...options.env,
   });
@@ -124,11 +147,15 @@ export async function withHome(options: WithHomeOptions = {}): Promise<FixtureHo
   };
 }
 
-async function writeFakeExecutable(dir: string, name: string): Promise<void> {
+async function writeFakeExecutable(dir: string, name: string, spec: FakeToolSpec): Promise<void> {
   await mkdir(dir, { recursive: true });
-  // Minimal placeholder: findable via which(), spawnable, decides nothing.
-  // Later waves script richer outputs per scenario by rewriting this body.
-  await writeFile(join(dir, name), `#!/bin/sh\n# fake ${name} for doctor fixtures\nexit 0\n`, {
-    mode: 0o755,
-  });
+  // "fake": minimal placeholder — findable via which(), spawnable, decides
+  // nothing. Scripted: prints the given stdout (heredoc, no shell
+  // interpolation) and exits with the given code, so checks reading tool
+  // output get deterministic bytes.
+  const body =
+    spec === "fake"
+      ? `#!/bin/sh\n# fake ${name} for doctor fixtures\nexit 0\n`
+      : `#!/bin/sh\n# fake ${name} for doctor fixtures (scripted)\ncat <<'DOCTOR_FIXTURE_EOF'\n${spec.stdout ?? ""}\nDOCTOR_FIXTURE_EOF\nexit ${spec.exitCode ?? 0}\n`;
+  await writeFile(join(dir, name), body, { mode: 0o755 });
 }

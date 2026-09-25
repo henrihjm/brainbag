@@ -8,10 +8,16 @@
 // mirror. Rows without an implementation register as honest
 // skipped-with-reason stubs — visible in every report, never fake findings.
 
-import { loadAuditMatrix, type AuditMatrixRow } from "./matrix.ts";
+import { basicMemoryCheck } from "./env/basic-memory.ts";
+import { pathCheck } from "./env/path.ts";
+import { envUvCheck } from "./env/uv.ts";
+import { versionCheck } from "./env/version.ts";
+import { loadAuditMatrix, matrixRow, type AuditMatrixRow } from "./matrix.ts";
 import { mcpCheckDeclarations } from "./mcp/index.ts";
 import { registerCheck, type CheckDeclaration } from "./registry.ts";
-import type { CheckResult } from "./types.ts";
+import { diskCheck } from "./sys/disk.ts";
+import { networkCheck } from "./sys/network.ts";
+import type { Check, CheckResult } from "./types.ts";
 import { presentCheck } from "./store/present.ts";
 import { frontmatterCheck } from "./store/frontmatter.ts";
 import { linksCheck } from "./store/links.ts";
@@ -20,6 +26,14 @@ import { orphansCheck } from "./store/orphans.ts";
 import { indexCheck } from "./store/index.ts";
 
 /** Real checks by matrix row id; family waves replace stubs here. */
+function declaration(check: Check): CheckDeclaration {
+  // Severity/fixKind claims read FROM the matrix row via matrixRow(); the
+  // registry re-verifies them at registration, so code and fixture cannot
+  // drift apart silently (D3).
+  const row = matrixRow(check.id);
+  return { ...check, severity: row.severity, fixKind: row.fixKind };
+}
+
 const implemented = new Map<string, CheckDeclaration>([
   ...mcpCheckDeclarations().map((d) => [d.id, d] as const),
   [presentCheck.id, presentCheck],
@@ -28,6 +42,12 @@ const implemented = new Map<string, CheckDeclaration>([
   [schemaCheck.id, schemaCheck],
   [orphansCheck.id, orphansCheck],
   [indexCheck.id, indexCheck],
+  ["env.uv", declaration(envUvCheck)],
+  ["env.basic-memory", declaration(basicMemoryCheck)],
+  ["env.version", declaration(versionCheck)],
+  ["env.path", declaration(pathCheck)],
+  ["sys.disk", declaration(diskCheck)],
+  ["sys.network", declaration(networkCheck)],
 ]);
 
 /** Stand-in for a row whose family wave has not landed: skipped, never fake findings. */
