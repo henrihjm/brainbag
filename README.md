@@ -23,6 +23,8 @@ can read, edit, and grep.
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
 | `README.md` | This manual |
+| `seed/` | The built-in manual note the installer drops into your vault |
+| `src/`, `src-tauri/` | PT desktop app: a three-pane viewer over the vault (Tauri 2 + React) — see [How to use it](#how-to-use-it) |
 | `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
 
 ## 5-minute setup
@@ -48,12 +50,100 @@ re-running is safe:
    when the `claude` CLI is present; otherwise prints that exact command for
    you to paste later.
 4. **Remaining clients** — prints pointers to `configs/`.
-5. **Seed note** — suggests creating `~/basic-memory/about-me.md` so your
-   tools have something to recall.
+5. **Seed the vault** — creates `~/basic-memory` and copies
+   `seed/how-to-use-brainbag.md` into it (never overwriting an existing copy),
+   so every connected tool can answer *"how do I use brainbag?"* from day one.
+   It then suggests an `about-me.md` so your tools have something personal to
+   recall.
 
 Then paste the remaining client configs from `configs/` — each file states
 where it lives on disk. Two minutes total; the store needs no server process,
 each client spawns the MCP server on demand.
+
+## How to use it
+
+Setup done? This is the day-to-day loop. The same guide is built into the
+desktop app (the **How to use** button) and into your vault as the note
+`how-to-use-brainbag.md`, so any connected tool can recite it.
+
+### 1. Check the wiring
+
+```bash
+claude mcp list          # expect a line for basic-memory
+ls ~/basic-memory        # expect how-to-use-brainbag.md
+```
+
+No `basic-memory` line means the tool has no memory and will not say so.
+Re-run `./install.sh` (idempotent) or paste the template from `configs/`.
+
+### 2. Save something
+
+In any connected tool, ask in plain language. The tool calls `write_note` and
+a `.md` file appears in the vault:
+
+- *"Remember that I prefer pnpm over npm."*
+- *"Make a note of this decision and why we rejected the alternatives."*
+- *"Save what we learned about the auth bug as a note."*
+
+With the [Claude Code plugin](#claude-code-plugin-add-on) installed,
+`/basic-memory:remember` does the same in one command. `AGENTS.md` tells agents
+what belongs in memory (decisions with their *why*, learnings, preferences,
+project context) and what does not (secrets, task noise, anything already in
+the repo).
+
+### 3. Recall it anywhere
+
+Open a different tool, or a fresh session, and ask:
+
+- *"What do you know about me?"*
+- *"What did we decide about the vault format?"*
+- *"Search my notes for the deploy checklist."*
+
+Search is semantic as well as full-text (see [Semantic search](#semantic-search)),
+so the note comes back even when the words differ. Agents that follow
+`AGENTS.md` search before asking you something you may already have told
+another tool.
+
+### 4. Browse in the desktop app
+
+PT is a three-pane viewer over the vault. From the repo root:
+
+```bash
+npm install
+npm run dev              # plain browser: http://localhost:5173
+npm run tauri dev        # native macOS window (needs the Rust toolchain)
+```
+
+On first launch, accept the suggested `~/basic-memory` or type another folder.
+Then:
+
+| Pane | What it does today |
+|---|---|
+| Left | Search box filters titles; folders mirror vault subfolders; tag chips come from each note's `tags:` frontmatter. **Refresh** re-reads the folder after a tool or editor writes. |
+| Center | The selected note's Markdown, read-only. |
+| Right | Three-step getting-started summary and the **Open the full guide** button. |
+
+In-app editing, body search, MCP client detection, and the live activity feed
+are follow-up work; the panels say so rather than pretend. Browser mode uses a
+read-only dev backend in `vault-dev-server.ts`; set `PT_VAULT_DIR` to start it
+on a different folder.
+
+### 5. Edit and sync
+
+The vault is plain files. Open `~/basic-memory` in Obsidian, VS Code, or any
+editor and edit away — keep the frontmatter `title` and `tags` if you want the
+app and the tools to see them. Put the folder under git or any file sync to
+carry it across machines (see [Syncing](#syncing-the-store-across-machines)).
+
+### If something is off
+
+| Symptom | Fix |
+|---|---|
+| A tool never remembers anything | Its MCP config is missing; check `claude mcp list` or the client's config file from `configs/`. |
+| `uv`/`uvx` fails resolving dependencies | Add `--prerelease=allow`; it is required on every command that touches basic-memory. |
+| The app says the vault folder was not found | `mkdir -p ~/basic-memory`, or pick another folder. |
+| A note a tool just wrote is not listed | Press **Refresh**; then confirm the tool points at the folder shown at the bottom of the left pane. |
+| Newly installed commands not found | `~/.local/bin` must be on your PATH; re-open the shell. |
 
 ## Per-tool integration
 

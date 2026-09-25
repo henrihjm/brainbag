@@ -9,6 +9,7 @@ interface NotesSidebarProps {
   vaultPath: string | null
   onSelect: (note: Note) => void
   onRetry: () => void
+  onHelp: () => void
 }
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -32,7 +33,9 @@ function formatDate(epochSeconds: number): string {
 /**
  * Left pane: search box, folders, tag chips, and the note list. The search box
  * filters the loaded list client-side; core full-text search lands in a
- * follow-up PR and replaces this with client.search().
+ * follow-up PR and replaces this with client.search(). Refresh re-lists the
+ * vault so notes written by AI tools or editors show up before the watcher
+ * lands.
  */
 export function NotesSidebar({
   notes,
@@ -42,6 +45,7 @@ export function NotesSidebar({
   vaultPath,
   onSelect,
   onRetry,
+  onHelp,
 }: NotesSidebarProps) {
   const [query, setQuery] = useState('')
   const [folder, setFolder] = useState<string | null>(null)
@@ -78,6 +82,12 @@ export function NotesSidebar({
 
   return (
     <nav className="pane sidebar" aria-label="Notes sidebar">
+      <div className="sidebar-top">
+        <span className="brand">PT</span>
+        <button type="button" className="help-button" onClick={onHelp}>
+          How to use
+        </button>
+      </div>
       <input
         className="search-input"
         type="search"
@@ -125,7 +135,18 @@ export function NotesSidebar({
         </div>
       )}
 
-      <h2>Notes</h2>
+      <div className="notes-heading">
+        <h2>Notes</h2>
+        <button
+          type="button"
+          className="refresh-button"
+          onClick={onRetry}
+          disabled={loading}
+          title="Re-read the vault folder to pick up notes written outside the app"
+        >
+          Refresh
+        </button>
+      </div>
       {loading ? (
         <p className="empty-state" role="status">
           Loading notes…
@@ -138,10 +159,19 @@ export function NotesSidebar({
           </button>
         </div>
       ) : notes.length === 0 ? (
-        <p className="empty-state">
-          This vault has no notes yet. Notes your AI tools write — or any .md file you add —
-          will appear here.
-        </p>
+        <div className="empty-state">
+          <p>
+            This vault has no notes yet. Notes your AI tools write — or any .md file you add —
+            will appear here.
+          </p>
+          <p>
+            Try it: in Claude Code, say <em>“Remember that I’m using PT as my knowledge
+            layer”</em>, then press Refresh.
+          </p>
+          <button type="button" onClick={onHelp}>
+            How to use
+          </button>
+        </div>
       ) : visible.length === 0 ? (
         <p className="empty-state">No notes match the current filters.</p>
       ) : (

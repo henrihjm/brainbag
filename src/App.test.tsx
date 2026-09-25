@@ -138,6 +138,54 @@ describe('App — ready', () => {
   })
 })
 
+describe('App — built-in guide', () => {
+  it('opens from the picker before a vault is chosen and closes with Escape', async () => {
+    const user = userEvent.setup()
+    render(<App client={new MockVaultClient([], null)} />)
+
+    await user.click(await screen.findByRole('button', { name: 'New here? How PT works' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'How to use PT' })
+    expect(dialog).toHaveTextContent('1. Pick your vault')
+    expect(dialog).toHaveTextContent('uvx --prerelease=allow basic-memory mcp')
+    expect(screen.getByRole('button', { name: 'Close guide' })).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('main', { name: 'Choose a vault' })).toBeVisible()
+  })
+
+  it('opens from the sidebar in the ready shell and closes from the close button', async () => {
+    const user = userEvent.setup()
+    render(<App client={new MockVaultClient([makeNote()])} />)
+
+    await screen.findByRole('button', { name: /Standup/ })
+    await user.click(screen.getByRole('button', { name: 'How to use' }))
+
+    expect(screen.getByRole('dialog', { name: 'How to use PT' })).toHaveTextContent(
+      'Recall it anywhere',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Close guide' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('offers the guide from the empty vault state and re-lists notes on Refresh', async () => {
+    const user = userEvent.setup()
+    const client = new MockVaultClient([])
+    render(<App client={client} />)
+
+    await screen.findByText(/This vault has no notes yet/)
+    await client.writeNote('later.md', { tags: [], body: '# Later\n\nWritten by a tool.' })
+    await user.click(screen.getByRole('button', { name: 'Refresh' }))
+
+    expect(await screen.findByRole('button', { name: /later\.md/ })).toBeVisible()
+    expect(screen.queryByText(/This vault has no notes yet/)).toBeNull()
+  })
+})
+
 describe('App — broken vault connection', () => {
   it('shows a named error screen with a retry', async () => {
     render(<App client={new FailingVaultClient()} />)

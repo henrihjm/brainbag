@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EditorPane } from './components/EditorPane'
+import { HelpDialog } from './components/HelpDialog'
 import { NoVault } from './components/NoVault'
 import { NotesSidebar } from './components/NotesSidebar'
 import { RightPanel } from './components/RightPanel'
@@ -15,7 +16,8 @@ interface AppProps {
 /**
  * Three-pane shell over the vault: notes sidebar, editor placeholder, right
  * panel. Owns the two states that carry a decision this milestone — No vault
- * (picker with the basic-memory suggestion) and Ready (panes populated).
+ * (picker with the basic-memory suggestion) and Ready (panes populated) — and
+ * the built-in "How to use" guide, reachable from every state.
  * Editing · clean/dirty, conflict, and delete states arrive with the editor
  * and CRUD PRs.
  *
@@ -33,6 +35,7 @@ export default function App({ client = createVaultClient() }: AppProps) {
   const [notesError, setNotesError] = useState<string | null>(null)
   const [notesRequestId, setNotesRequestId] = useState(0)
   const [selected, setSelected] = useState<Note | null>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
 
   const ready = status !== null && status.vaultPath !== null && status.exists
   const vaultKey = ready && status !== null ? status.vaultPath : null
@@ -90,6 +93,14 @@ export default function App({ client = createVaultClient() }: AppProps) {
     setNotesRequestId((id) => id + 1)
   }
 
+  function openHelp(): void {
+    setHelpOpen(true)
+  }
+
+  function closeHelp(): void {
+    setHelpOpen(false)
+  }
+
   if (status === null) {
     if (statusError !== null) {
       return <StateScreen message={statusError} onRetry={retryStatus} />
@@ -102,7 +113,12 @@ export default function App({ client = createVaultClient() }: AppProps) {
   }
 
   if (!ready) {
-    return <NoVault status={status} onPick={handlePick} />
+    return (
+      <>
+        <NoVault status={status} onPick={handlePick} onHelp={openHelp} />
+        <HelpDialog open={helpOpen} onClose={closeHelp} />
+      </>
+    )
   }
 
   return (
@@ -115,9 +131,11 @@ export default function App({ client = createVaultClient() }: AppProps) {
         vaultPath={status.vaultPath}
         onSelect={setSelected}
         onRetry={retryNotes}
+        onHelp={openHelp}
       />
-      <EditorPane note={selected} />
-      <RightPanel />
+      <EditorPane note={selected} onHelp={openHelp} />
+      <RightPanel onHelp={openHelp} />
+      <HelpDialog open={helpOpen} onClose={closeHelp} />
     </div>
   )
 }

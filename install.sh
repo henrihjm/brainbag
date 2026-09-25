@@ -83,18 +83,34 @@ cat <<'EOF'
       uvx --prerelease=allow basic-memory mcp
 EOF
 
-# --- [5/5] Starter note -------------------------------------------------------
+# --- [5/5] Starter notes -------------------------------------------------------
 
-step "[5/5] Seed your first note"
+step "[5/5] Seeding the vault"
+VAULT_DIR="$HOME/basic-memory"
+KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SEED_NOTE="$KIT_DIR/seed/how-to-use-brainbag.md"
+mkdir -p "$VAULT_DIR"
+# The built-in manual: a note every connected tool can recall ("how do I use
+# brainbag?") and the desktop app lists on first launch. Never overwritten —
+# the vault is the user's, and they may have edited it.
+if [ -f "$VAULT_DIR/how-to-use-brainbag.md" ]; then
+  say "how-to-use-brainbag.md already present — leaving it untouched"
+elif [ -f "$SEED_NOTE" ]; then
+  cp "$SEED_NOTE" "$VAULT_DIR/how-to-use-brainbag.md"
+  say "Wrote $VAULT_DIR/how-to-use-brainbag.md (the built-in manual)"
+else
+  say "seed/how-to-use-brainbag.md not found next to install.sh — skipping the manual"
+fi
 cat <<'EOF'
     The store is plain Markdown in ~/basic-memory — read, edit, and git-sync it
-    like any notes folder. Seed it so your tools have something to recall:
+    like any notes folder. Add a note about yourself so your tools have
+    something to recall:
 
-      mkdir -p ~/basic-memory
       $EDITOR ~/basic-memory/about-me.md
 
     A few lines is enough: who you are, current projects, preferences.
     Then open Claude Code and ask: "what do you know about me?"
+    Ask "how do I use brainbag?" and it answers from the seeded manual.
 
 Setup complete. Newly installed commands live in ~/.local/bin — make sure it
 is on your PATH (re-open your shell if unsure).

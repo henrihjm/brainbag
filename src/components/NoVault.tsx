@@ -4,6 +4,7 @@ import { VaultError, type VaultStatus } from '../vault/types'
 interface NoVaultProps {
   status: VaultStatus
   onPick: (path: string) => Promise<void>
+  onHelp: () => void
 }
 
 /**
@@ -12,7 +13,7 @@ interface NoVaultProps {
  * mode the path is typed; the packaged app swaps this for the native folder
  * dialog when the core PR lands pick_vault.
  */
-export function NoVault({ status, onPick }: NoVaultProps) {
+export function NoVault({ status, onPick, onHelp }: NoVaultProps) {
   const [path, setPath] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -74,6 +75,9 @@ export function NoVault({ status, onPick }: NoVaultProps) {
             {error}
           </p>
         )}
+        <button type="button" className="help-link" onClick={onHelp}>
+          New here? How PT works
+        </button>
       </div>
     </main>
   )
