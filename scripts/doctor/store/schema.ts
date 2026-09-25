@@ -6,7 +6,8 @@
 // (spec D2) — every finding here is manual, naming the exact safe edit.
 
 import { matrixRow } from "../matrix.ts";
-import type { CheckDeclaration, CheckResult, Finding } from "../types.ts";
+import type { CheckDeclaration } from "../registry.ts";
+import type { CheckResult, Finding } from "../types.ts";
 import { buildIdentity, type NoteIdentity } from "./wikilinks.ts";
 import {
   KNOWN_FRONT_MATTER_FIELDS,

@@ -12,7 +12,8 @@
 // file the doctor cannot open, and silently skipping would hide it.
 
 import { matrixRow } from "../matrix.ts";
-import type { CheckDeclaration, CheckResult } from "../types.ts";
+import type { CheckDeclaration } from "../registry.ts";
+import type { CheckResult, Finding } from "../types.ts";
 import {
   canonicalFrontMatterBlock,
   loadStoreNotes,
@@ -41,7 +42,7 @@ export const frontmatterCheck: CheckDeclaration = {
   },
 };
 
-function noteFindings(note: StoreNote) {
+function noteFindings(note: StoreNote): Finding[] {
   if (note.frontMatter === null) {
     // Fix content derives from the stem, per the spec ("title from filename
     // stem, kebab permalink") — byte-for-byte what the check will prepend.
@@ -84,7 +85,7 @@ function noteFindings(note: StoreNote) {
   return [];
 }
 
-function unreadableFinding(displayPath: string) {
+function unreadableFinding(displayPath: string): Finding {
   return {
     checkId: ROW.id,
     severity: ROW.severity,

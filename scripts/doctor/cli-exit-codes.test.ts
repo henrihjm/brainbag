@@ -237,7 +237,9 @@ describe("bin shim — real process spawn", () => {
     const binDir = dirname(fileURLToPath(import.meta.url));
     let result: { code: number | undefined; stdout: string };
     try {
-      result = await execFileAsync(process.execPath, ["bin.mjs", "--json", "--no-network"], { cwd: binDir });
+      // execFileAsync resolves only on exit code 0 — the code rides on the error object otherwise.
+      const { stdout } = await execFileAsync(process.execPath, ["bin.mjs", "--json", "--no-network"], { cwd: binDir });
+      result = { code: 0, stdout };
     } catch (err) {
       // Non-zero exits (0 healthy / 1 errors / 2 warn-info) reject the
       // promise — the code rides on the error object.

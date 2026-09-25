@@ -9,7 +9,8 @@
 // store.frontmatter already reports them, and their links cannot be read.
 
 import { matrixRow } from "../matrix.ts";
-import type { CheckDeclaration, CheckResult, Finding } from "../types.ts";
+import type { CheckDeclaration } from "../registry.ts";
+import type { CheckResult, Finding } from "../types.ts";
 import { canonicalFrontMatterBlock, loadStoreNotes, type StoreNote } from "./notes.ts";
 import { skipUnlessStorePresent, storeRoot } from "./paths.ts";
 import {

@@ -20,7 +20,8 @@
 // database tables, which D2's no-destruction rule rules out.
 
 import { matrixRow } from "../matrix.ts";
-import type { CheckDeclaration, CheckResult, EvidenceValue, Finding } from "../types.ts";
+import type { CheckDeclaration } from "../registry.ts";
+import type { CheckResult, EvidenceValue, Finding } from "../types.ts";
 import { skipUnlessStorePresent, STORE_DISPLAY_ROOT } from "./paths.ts";
 
 const ROW = matrixRow("store.index");
