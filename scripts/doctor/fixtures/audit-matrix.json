@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "checks": [
+    { "id": "mcp.claude-code.installed", "category": "mcp", "client": "claude-code", "title": "Claude Code not detected", "severity": "info", "fixKind": "none" },
+    { "id": "mcp.claude-code.config-parse", "category": "mcp", "client": "claude-code", "title": "Claude Code config missing or unparseable", "severity": "error", "fixKind": "manual" },
+    { "id": "mcp.claude-code.server-registered", "category": "mcp", "client": "claude-code", "title": "Claude Code config has no basic-memory server entry", "severity": "error", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.claude-code.command-canonical", "category": "mcp", "client": "claude-code", "title": "Claude Code's basic-memory command drifted from canonical", "severity": "warn", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.claude-code.handshake", "category": "mcp", "client": "claude-code", "title": "Claude Code's basic-memory MCP handshake failed", "severity": "error", "fixKind": "manual" },
+
+    { "id": "mcp.claude-desktop.installed", "category": "mcp", "client": "claude-desktop", "title": "Claude Desktop not detected", "severity": "info", "fixKind": "none" },
+    { "id": "mcp.claude-desktop.config-parse", "category": "mcp", "client": "claude-desktop", "title": "Claude Desktop config missing or unparseable", "severity": "error", "fixKind": "manual" },
+    { "id": "mcp.claude-desktop.server-registered", "category": "mcp", "client": "claude-desktop", "title": "Claude Desktop config has no basic-memory server entry", "severity": "error", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.claude-desktop.command-canonical", "category": "mcp", "client": "claude-desktop", "title": "Claude Desktop's basic-memory command drifted from canonical", "severity": "warn", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.claude-desktop.handshake", "category": "mcp", "client": "claude-desktop", "title": "Claude Desktop's basic-memory MCP handshake failed", "severity": "error", "fixKind": "manual" },
+
+    { "id": "mcp.cursor.installed", "category": "mcp", "client": "cursor", "title": "Cursor not detected", "severity": "info", "fixKind": "none" },
+    { "id": "mcp.cursor.config-parse", "category": "mcp", "client": "cursor", "title": "Cursor config missing or unparseable", "severity": "error", "fixKind": "manual" },
+    { "id": "mcp.cursor.server-registered", "category": "mcp", "client": "cursor", "title": "Cursor config has no basic-memory server entry", "severity": "error", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.cursor.command-canonical", "category": "mcp", "client": "cursor", "title": "Cursor's basic-memory command drifted from canonical", "severity": "warn", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.cursor.handshake", "category": "mcp", "client": "cursor", "title": "Cursor's basic-memory MCP handshake failed", "severity": "error", "fixKind": "manual" },
+
+    { "id": "mcp.codex.installed", "category": "mcp", "client": "codex", "title": "Codex CLI not detected", "severity": "info", "fixKind": "none" },
+    { "id": "mcp.codex.config-parse", "category": "mcp", "client": "codex", "title": "Codex CLI config missing or unparseable", "severity": "error", "fixKind": "manual" },
+    { "id": "mcp.codex.server-registered", "category": "mcp", "client": "codex", "title": "Codex CLI config has no basic-memory server entry", "severity": "error", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.codex.command-canonical", "category": "mcp", "client": "codex", "title": "Codex CLI's basic-memory command drifted from canonical", "severity": "warn", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.codex.handshake", "category": "mcp", "client": "codex", "title": "Codex CLI's basic-memory MCP handshake failed", "severity": "error", "fixKind": "manual" },
+
+    { "id": "mcp.vscode.installed", "category": "mcp", "client": "vscode", "title": "VS Code not detected", "severity": "info", "fixKind": "none" },
+    { "id": "mcp.vscode.config-parse", "category": "mcp", "client": "vscode", "title": "VS Code config missing or unparseable", "severity": "error", "fixKind": "manual" },
+    { "id": "mcp.vscode.server-registered", "category": "mcp", "client": "vscode", "title": "VS Code config has no basic-memory server entry", "severity": "error", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.vscode.command-canonical", "category": "mcp", "client": "vscode", "title": "VS Code's basic-memory command drifted from canonical", "severity": "warn", "fixKind": "auto", "canonicalCommand": "uvx --prerelease=allow basic-memory mcp" },
+    { "id": "mcp.vscode.handshake", "category": "mcp", "client": "vscode", "title": "VS Code's basic-memory MCP handshake failed", "severity": "error", "fixKind": "manual" },
+
+    { "id": "mcp.chatgpt.endpoint", "category": "mcp", "client": "chatgpt", "title": "ChatGPT hosted endpoint unreachable", "severity": "warn", "fixKind": "manual" },
+
+    { "id": "store.present", "category": "store", "title": "Store directory ~/basic-memory is missing or unreadable", "severity": "error", "fixKind": "auto" },
+    { "id": "store.frontmatter", "category": "store", "title": "Note missing YAML front matter or a title", "severity": "warn", "fixKind": "auto" },
+    { "id": "store.links", "category": "store", "title": "Broken [[wikilink]] target", "severity": "warn", "fixKind": "auto" },
+    { "id": "store.schema", "category": "store", "title": "Store schema violation in note front matter", "severity": "warn", "fixKind": "manual" },
+    { "id": "store.orphans", "category": "store", "title": "Orphan note with no inbound or outbound links", "severity": "info", "fixKind": "none" },
+    { "id": "store.index", "category": "store", "title": "basic-memory index out of sync with the store", "severity": "warn", "fixKind": "auto" },
+
+    { "id": "env.uv", "category": "env", "title": "uv/uvx not found on PATH", "severity": "error", "fixKind": "auto" },
+    { "id": "env.basic-memory", "category": "env", "title": "basic-memory is not installed as a uv tool", "severity": "error", "fixKind": "auto" },
+    { "id": "env.version", "category": "env", "title": "Installed basic-memory is older than the latest release", "severity": "warn", "fixKind": "auto" },
+    { "id": "env.path", "category": "env", "title": "~/.local/bin is missing from PATH", "severity": "warn", "fixKind": "manual" },
+
+    { "id": "sys.disk", "category": "sys", "title": "Less than 1 GiB free on the volume holding $HOME", "severity": "warn", "fixKind": "none" },
+    { "id": "sys.network", "category": "sys", "title": "Network unreachable", "severity": "warn", "fixKind": "none" }
+  ]
+}
