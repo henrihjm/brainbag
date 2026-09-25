@@ -1,0 +1,65 @@
+[
+  {
+    "title": "Rust basics",
+    "create_time": 1699976000.0,
+    "update_time": 1699976100.0,
+    "mapping": {
+      "root": { "id": "root", "parent": null, "children": ["a1", "a2", "h1"] },
+      "a1": {
+        "id": "a1",
+        "parent": "root",
+        "children": [],
+        "message": {
+          "id": "a1",
+          "author": { "role": "user" },
+          "create_time": 1699976001.0,
+          "content": { "content_type": "text", "parts": ["What is Rust?"] }
+        }
+      },
+      "a2": {
+        "id": "a2",
+        "parent": "a1",
+        "children": [],
+        "message": {
+          "id": "a2",
+          "author": { "role": "assistant" },
+          "create_time": 1699976010.0,
+          "content": { "content_type": "text", "parts": ["A systems language."] }
+        }
+      },
+      "h1": {
+        "id": "h1",
+        "parent": "a2",
+        "children": [],
+        "message": {
+          "id": "h1",
+          "author": { "role": "system" },
+          "create_time": 1699976020.0,
+          "content": { "content_type": "text", "parts": ["hidden moderator note"] },
+          "metadata": { "is_visually_hidden_from_conversation": true }
+        }
+      }
+    },
+    "current_node": "a2"
+  },
+  {
+    "title": "Second chat / with punctuation!",
+    "create_time": 1700000000.0,
+    "update_time": 1700000100.0,
+    "mapping": {
+      "root": { "id": "root", "parent": null, "children": ["b1"] },
+      "b1": {
+        "id": "b1",
+        "parent": "root",
+        "children": [],
+        "message": {
+          "id": "b1",
+          "author": { "role": "user" },
+          "create_time": 1700000001.0,
+          "content": { "content_type": "text", "parts": ["Hello"] }
+        }
+      }
+    },
+    "current_node": "b1"
+  }
+]

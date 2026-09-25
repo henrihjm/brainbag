@@ -1,0 +1,18 @@
+[
+  {
+    "uuid": "proj-p1",
+    "name": "Research",
+    "created_at": "2025-01-01T09:00:00.000000Z",
+    "updated_at": "2025-01-01T09:30:00.000000Z",
+    "prompt_template": "You are a research assistant.",
+    "docs": [
+      {
+        "uuid": "doc-d1",
+        "filename": "Guide file.txt",
+        "content": "# Guide\n\nbody text",
+        "created_at": "2025-01-01T09:10:00.000000Z",
+        "updated_at": "2025-01-01T09:20:00.000000Z"
+      }
+    ]
+  }
+]
