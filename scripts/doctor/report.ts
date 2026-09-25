@@ -4,6 +4,7 @@
 
 import type { CheckCategory, EvidenceValue, Finding } from "./types.ts";
 import type { CheckCrash, DoctorRunOutcome } from "./runner.ts";
+import type { FixPassResult } from "./fix/types.ts";
 
 const CATEGORY_ORDER: readonly CheckCategory[] = ["mcp", "store", "env", "sys"];
 
@@ -43,11 +44,16 @@ export interface JsonReport {
   }>;
   /** Skipped-with-reason rows — "nothing to see here" vs "not checked" (spec: states a run can land in). */
   skipped: Array<{ checkId: string; reason: string }>;
-  /** Populated by the fix-runner wave; always [] on a read-only run. */
-  fixesApplied: never[];
+  /** Repairs the fix pass applied or confirmed already satisfied — [] on a read-only run. */
+  fixesApplied: Array<{ checkId: string; action: string; detail: string }>;
+  /**
+   * Repairs that did not land (failed command, refused edit) — present only on
+   * --fix runs; on them, this is "what remains" beyond the re-run findings.
+   */
+  fixesRemaining?: Array<{ checkId: string; detail: string }>;
 }
 
-export function buildJsonReport(outcome: DoctorRunOutcome, meta: ReportMeta): JsonReport {
+export function buildJsonReport(outcome: DoctorRunOutcome, meta: ReportMeta, fixPass?: FixPassResult): JsonReport {
   const summary = { error: 0, warn: 0, info: 0, skipped: outcome.skipped.length };
   for (const finding of outcome.findings) summary[finding.severity] += 1;
   return {
@@ -63,7 +69,8 @@ export function buildJsonReport(outcome: DoctorRunOutcome, meta: ReportMeta): Js
       fix: f.fix,
     })),
     skipped: outcome.skipped,
-    fixesApplied: [],
+    fixesApplied: fixPass?.applied ?? [],
+    ...(fixPass !== undefined ? { fixesRemaining: fixPass.remaining } : {}),
   };
 }
 
@@ -81,7 +88,7 @@ export function buildJsonError(message: string, crashed: readonly CheckCrash[] =
 // Human — grouped by category, findings ordered error → warn → info
 // ---------------------------------------------------------------------------
 
-export function renderHumanReport(outcome: DoctorRunOutcome, meta: ReportMeta): string {
+export function renderHumanReport(outcome: DoctorRunOutcome, meta: ReportMeta, fixPass?: FixPassResult): string {
   const lines: string[] = [];
   lines.push("doctor — brainbag environment audit");
   lines.push(`platform: ${meta.platformOs} · home: ${meta.home}`);
@@ -135,7 +142,27 @@ export function renderHumanReport(outcome: DoctorRunOutcome, meta: ReportMeta): 
     }
   }
 
+  lines.push(...renderFixPassSection(fixPass));
+
   return lines.join("\n");
+}
+
+/** The --fix transcript and what remains; absent on a read-only run. */
+function renderFixPassSection(fixPass: FixPassResult | undefined): string[] {
+  if (fixPass === undefined) return [];
+  const lines: string[] = [];
+  lines.push("");
+  lines.push(`fix pass — ${fixPass.applied.length} repair(s) applied, ${fixPass.remaining.length} not applied`);
+  for (const applied of fixPass.applied) {
+    lines.push(`  + ${applied.checkId}: ${applied.action}`);
+  }
+  for (const remaining of fixPass.remaining) {
+    lines.push(`  ✖ ${remaining.checkId}: not applied — ${remaining.detail}`);
+  }
+  if (fixPass.remaining.length > 0) {
+    lines.push("  manual and unapplied repairs are listed with their findings above");
+  }
+  return lines;
 }
 
 function renderFinding(finding: Finding): string[] {
