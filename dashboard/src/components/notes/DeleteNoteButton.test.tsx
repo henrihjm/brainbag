@@ -41,7 +41,7 @@ describe("DeleteNoteButton", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/notes"));
     expect(refresh).toHaveBeenCalled();
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("/api/notes/notes/example.md");
+    expect(url).toBe("/api/notes/notes%2Fexample.md");
     expect(init.method).toBe("DELETE");
   });
 

@@ -47,7 +47,7 @@ describe("deleteNote", () => {
     vi.stubGlobal("fetch", fetchMock);
     await deleteNote("projects/some note.md");
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("/api/notes/projects/some%20note.md");
+    expect(url).toBe("/api/notes/projects%2Fsome%20note.md");
     expect(init.method).toBe("DELETE");
   });
 

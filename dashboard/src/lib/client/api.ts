@@ -52,8 +52,17 @@ export function createEntity(body: CreateEntityBody): Promise<{ path: string }> 
   });
 }
 
+/**
+ * The note API exposes the store-relative path as a single route segment
+ * (`api/notes/[path]`), so the whole path — slashes included — must be
+ * percent-encoded into one segment.
+ */
+export function noteApiUrl(notePath: string): string {
+  return `/api/notes/${encodeURIComponent(notePath)}`;
+}
+
 export async function deleteNote(notePath: string): Promise<void> {
-  const response = await fetch(`/api/notes/${notePath.split("/").map(encodeURIComponent).join("/")}`, {
+  const response = await fetch(noteApiUrl(notePath), {
     method: "DELETE",
   });
   if (!response.ok) throw await parseErrorResponse(response);

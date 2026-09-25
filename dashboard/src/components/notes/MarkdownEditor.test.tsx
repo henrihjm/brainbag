@@ -37,7 +37,7 @@ describe("MarkdownEditor", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedEntity));
     expect(await screen.findByText("Saved to disk.")).toBeInTheDocument();
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("/api/notes/notes/example.md");
+    expect(url).toBe("/api/notes/notes%2Fexample.md");
     expect(init.method).toBe("PATCH");
     expect(JSON.parse(init.body as string)).toEqual({
       raw: "original bytes!",

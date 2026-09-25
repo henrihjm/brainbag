@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ApiError } from "@/lib/client/api";
+import { ApiError, noteApiUrl } from "@/lib/client/api";
 import type { Entity, Fingerprint } from "@/lib/store";
 
 type SaveState =
@@ -39,7 +39,7 @@ export function MarkdownEditor({
 
   const reloadFromStore = async (nextState: SaveState) => {
     try {
-      const response = await fetch(`/api/notes/${notePath.split("/").map(encodeURIComponent).join("/")}`);
+      const response = await fetch(noteApiUrl(notePath));
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { message?: string } | null;
         setSaveState({ kind: "error", message: body?.message ?? `Reloading the note failed (status ${response.status}).` });
@@ -58,7 +58,7 @@ export function MarkdownEditor({
   const save = async () => {
     setSaveState({ kind: "saving" });
     try {
-      const response = await fetch(`/api/notes/${notePath.split("/").map(encodeURIComponent).join("/")}`, {
+      const response = await fetch(noteApiUrl(notePath), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ raw, ifUnchangedSince: fingerprint }),
