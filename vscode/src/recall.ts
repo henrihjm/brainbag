@@ -130,7 +130,7 @@ export function buildSearchDigest(query: string, hits: SearchHit[]): RecallDiges
   }
   const chunks = [`Found ${hits.length} note${hits.length === 1 ? '' : 's'} matching **${query}**:`];
   for (const hit of hits) {
-    const where = hit.folder ? `${hit.folder}/${hit.permalink}` : hit.permalink;
+    const where = hit.folder ? `${hit.folder}/${permalinkStem(hit.permalink)}` : permalinkStem(hit.permalink);
     const categories = categoriesIn(hit.observations);
     const links = wikilinksIn(hit.excerpt, hit.permalink);
     const lines = [
@@ -269,23 +269,33 @@ export function plainText(markdown: string): string {
 // ---------------------------------------------------------------------------
 
 /**
+ * The note stem a server permalink ends with. Live permalinks are
+ * project-prefixed (`main/engineering/auth-rate-limiting`); store-relative
+ * paths are folder + stem.
+ */
+export function permalinkStem(permalink: string): string {
+  return permalink.slice(permalink.lastIndexOf('/') + 1);
+}
+
+/**
  * Resolves each hit's permalink to an absolute .md path, or null.
  *
- * The store index is the source of truth (permalinks are the file stem in
- * practice): the folder-scoped path wins over the stem fallback, so
- * same-stem notes in different folders stay correct. recent_activity rows
- * carry no folder, which is what the stem fallback covers. A broken store
- * path propagates — recall digests without their references are confusing,
- * and the calm configuration error is the honest response.
+ * The store index is the source of truth: the folder-scoped path wins over
+ * the stem fallback, so same-stem notes in different folders stay correct.
+ * recent_activity rows carry no folder, which is what the stem fallback
+ * covers. A broken store path propagates — recall digests without their
+ * references are confusing, and the calm configuration error is the honest
+ * response.
  */
 export async function resolveHitPaths(storePaths: StorePaths, hits: SearchHit[]): Promise<(string | null)[]> {
   const index = await storeIndex(storePaths);
   return hits.map((hit) => {
-    const scoped = hit.folder ? `${hit.folder}/${hit.permalink}` : hit.permalink;
+    const stem = permalinkStem(hit.permalink);
+    const scoped = hit.folder ? `${hit.folder}/${stem}` : stem;
     return (
       index.byPath.get(`${scoped}.md`) ??
       index.byPath.get(`${scoped}.markdown`) ??
-      index.byStem.get(hit.permalink) ??
+      index.byStem.get(stem) ??
       null
     );
   });

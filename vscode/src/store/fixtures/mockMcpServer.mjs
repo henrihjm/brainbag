@@ -12,6 +12,9 @@
 //   exit-midrequest        - exits nonzero on tools/call, before responding
 //   exit-after-first-tool  - answers the first tools/call, then exits
 //   slow                   - delays every response by --delay ms
+//   fastmcp-envelope       - wraps dict tool results in FastMCP's
+//                            `structuredContent: { result: X, _meta: ... }`
+//                            envelope, matching the live 0.23.2 server
 //
 // --capture=<file> appends every received request line (one JSON per line)
 // before responding, so tests can assert exactly what went over the wire.
@@ -49,6 +52,17 @@ function textResult(structured) {
   return {
     content: [{ type: 'text', text: JSON.stringify(structured) }],
     structuredContent: structured,
+    isError: false,
+  };
+}
+
+// The live server wraps dict returns as `structuredContent: { result: X }`
+// and marks it with `_meta.fastmcp.wrap_result: true`; the text content stays
+// raw JSON (verified against 0.23.2 on 2026-09-24).
+function fastMcpResult(structured) {
+  return {
+    content: [{ type: 'text', text: JSON.stringify(structured) }],
+    structuredContent: { result: structured, _meta: { fastmcp: { wrap_result: true } } },
     isError: false,
   };
 }
@@ -163,10 +177,11 @@ rl.on('line', (line) => {
       return;
     }
     toolCallCount += 1;
+    const raw = toolResult(tool, message.params?.arguments ?? {});
     const payload = {
       jsonrpc: '2.0',
       id: message.id,
-      result: toolResult(tool, message.params?.arguments ?? {}),
+      result: mode === 'fastmcp-envelope' ? fastMcpResult(raw.structuredContent) : raw,
     };
     if (mode === 'exit-after-first-tool' && toolCallCount === 1) {
       // Answer once, then die — the next request must transparently respawn.

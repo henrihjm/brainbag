@@ -113,6 +113,16 @@ describe('digest builders', () => {
     expect(body).toContain('### auth-rate-limiting'); // title falls back to permalink
   });
 
+  it('displays the store-relative stem for live project-prefixed permalinks', () => {
+    const digest = buildSearchDigest('rate limiting', [
+      { ...RATE_LIMITING_HIT, permalink: 'main/engineering/auth-rate-limiting' },
+    ]);
+
+    const body = digest.markdown.join('\n');
+    expect(body).toContain('`engineering/auth-rate-limiting`');
+    expect(body).not.toContain('main/engineering/auth-rate-limiting');
+  });
+
   it('omits the categories suffix and links line when a hit has neither', () => {
     const hit = { permalink: 'p', title: 'T', excerpt: 'plain text', folder: '', observations: [] };
     const body = buildSearchDigest('q', [hit]).markdown.join('\n');
@@ -235,6 +245,17 @@ describe('reference resolution', () => {
     // recent_activity carries no folder — the stem fallback finds the note
     // wherever it lives in the store.
     expect(paths).toEqual([path.join(storeDir, 'engineering', 'auth-rate-limiting.md')]);
+  });
+
+  it('resolves the live project-prefixed permalink shape', async () => {
+    // 0.23.2 search_notes returns permalinks prefixed with the project name
+    // ("main/engineering/auth-rate-limiting") — folder + stem still finds the file.
+    const paths = await resolveHitPaths(new StorePaths({ settingValue: storeDir }), [
+      { ...RATE_LIMITING_HIT, permalink: 'main/engineering/auth-rate-limiting' },
+      { ...RATE_LIMITING_HIT, permalink: 'main/store-conventions', folder: '' },
+    ]);
+    expect(paths[0]).toBe(path.join(storeDir, 'engineering', 'auth-rate-limiting.md'));
+    expect(paths[1]).toBe(path.join(storeDir, 'store-conventions.md'));
   });
 
   it('propagates a broken store path instead of silently dropping references', async () => {
