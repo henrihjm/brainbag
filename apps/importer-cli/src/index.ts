@@ -27,3 +27,18 @@ export {
 } from './executor.js'
 export { snapshotStore, type StoreSnapshot } from './store.js'
 export { makeManifestId, readManifest, writeManifest } from './manifest.js'
+export {
+  appleNotesImporter,
+  createAppleNotesImporter,
+  type AppleNotesImporterOptions,
+} from './apple-notes/importer.js'
+export { renderBody } from './apple-notes/markdown.js'
+export {
+  NoteStore,
+  resolveNoteColumns,
+  type AppleAccount,
+  type AppleFolder,
+  type AppleNoteRow,
+  type NoteColumns,
+} from './apple-notes/notestore.js'
+export { decodeNoteBody, type AppleAttachment, type AppleNoteBody, type AppleRun } from './apple-notes/proto.js'

@@ -108,14 +108,20 @@ export async function runUndo(deps: UndoDeps, request: UndoRequest): Promise<Und
 async function findManifest(deps: HomeEnv, importId: string | undefined): Promise<ImportManifest> {
   const dir = manifestsDir(deps)
   if (importId === undefined) {
+    // Filename stamps are only second-precision, so back-to-back imports can
+    // share one stamp: order by the manifest's recorded ranAt, breaking ties
+    // by id for a stable pick.
     const files = await listManifestFiles(dir)
-    const latest = files.at(-1)
+    const manifests = await Promise.all(files.map((f) => readManifest(path.join(dir, f))))
+    const latest = manifests
+      .sort((a, b) => (a.ranAt === b.ranAt ? (a.id < b.id ? -1 : 1) : a.ranAt < b.ranAt ? -1 : 1))
+      .at(-1)
     if (latest === undefined) {
       throw new ImportCliError('no import manifests found — nothing to undo', 1, {
         hint: `manifests live in ${dir}`,
       })
     }
-    return readManifest(path.join(dir, latest))
+    return latest
   }
   if (!isManifestId(importId)) {
     throw new ImportCliError(
