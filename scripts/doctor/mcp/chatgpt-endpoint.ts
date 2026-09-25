@@ -8,7 +8,6 @@
 // check entirely like every other network-dependent check.
 
 import type { CheckContext, CheckResult, EvidenceValue } from "../types.ts";
-import { baseEvidence } from "./config-state.ts";
 import { matrixRow, skipped } from "./declarations.ts";
 
 /** The hosted endpoint the configs/chatgpt.md template documents. */
@@ -29,7 +28,10 @@ export async function runChatgptEndpointCheck(ctx: CheckContext): Promise<CheckR
     return skipped(`could not reach the network at all, so ${CHATGPT_ENDPOINT} was not probed`);
   }
 
-  const evidence: Record<string, EvidenceValue> = baseEvidence("chatgpt", null);
+  // baseEvidence's ClientName parameter covers the five stdio clients only —
+  // ChatGPT is deliberately outside that union (clients.ts), so its evidence
+  // is built here instead of forcing a member that is not a local client.
+  const evidence: Record<string, EvidenceValue> = { client: "chatgpt" };
   evidence.url = CHATGPT_ENDPOINT;
   evidence.probe = probe;
   evidence.budgetMs = CHATGPT_PROBE_BUDGET_MS;

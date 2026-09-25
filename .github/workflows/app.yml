@@ -1,4 +1,4 @@
-# PT Desktop CI — spec verification rows #6 and #7 (art_rI2MexI2).
+# brainbag Desktop CI — spec verification rows #6 and #7 (art_rI2MexI2).
 # PRs: ESLint, vitest, tsc+vite build, cargo fmt/clippy/test, and a
 # compile-only `tauri build --no-bundle` check (the sandbox is Linux, so the
 # macOS shell is only exercised on the macos-artifact job).
@@ -68,16 +68,16 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: .
 
       - name: cargo fmt
-        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+        run: cargo fmt --all -- --check
 
       - name: cargo clippy
-        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: cargo test
-        run: cargo test --manifest-path src-tauri/Cargo.toml
+        run: cargo test --workspace
 
       - name: Tauri build check (compile, no bundle)
         run: npx tauri build --no-bundle
@@ -103,19 +103,19 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: .
 
       - name: Tauri build (app + dmg, unsigned)
         run: npx tauri build
 
       - name: Zip .app for artifact upload
-        run: ditto -c -k --sequesterRsrc --keepParent src-tauri/target/release/bundle/macos/PT.app PT-app-unsigned.zip
+        run: ditto -c -k --sequesterRsrc --keepParent src-tauri/target/release/bundle/macos/brainbag.app brainbag-app-unsigned.zip
 
       - name: Upload unsigned macOS artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PT-macos-unsigned
+          name: brainbag-macos-unsigned
           if-no-files-found: error
           path: |
             src-tauri/target/release/bundle/dmg/*.dmg
-            PT-app-unsigned.zip
+            brainbag-app-unsigned.zip

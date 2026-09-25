@@ -19,9 +19,10 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/setupTests.ts',
-    // web/ (app shell) and server/ (service) are standalone apps with their own
-    // Vitest setups (their CI workflows run them); do not run their tests from
-    // the root suite.
-    exclude: [...configDefaults.exclude, 'web/**', 'server/**'],
+    // server/ (service), brainbag-mcp/ (MCP server), and apps/importer-cli/
+    // (brainbag-import) are standalone apps with their own Vitest setups
+    // (their CI workflows run them); do not run their tests from the root
+    // suite.
+    exclude: [...configDefaults.exclude, 'server/**', 'brainbag-mcp/**', 'apps/importer-cli/**'],
   },
 })

@@ -5,7 +5,8 @@
 // install.sh step 5 (spec D2: additive, no content generation).
 
 import { matrixRow } from "../matrix.ts";
-import type { CheckDeclaration, CheckResult } from "../types.ts";
+import type { CheckDeclaration } from "../registry.ts";
+import type { CheckResult } from "../types.ts";
 import { STORE_DISPLAY_ROOT, storePresent, storeRoot } from "./paths.ts";
 
 const ROW = matrixRow("store.present");

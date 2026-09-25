@@ -6,7 +6,8 @@
 // neighbors belong.
 
 import { matrixRow } from "../matrix.ts";
-import type { CheckDeclaration, CheckResult } from "../types.ts";
+import type { CheckDeclaration } from "../registry.ts";
+import type { CheckResult } from "../types.ts";
 import { loadStoreNotes } from "./notes.ts";
 import { skipUnlessStorePresent } from "./paths.ts";
 import {

@@ -1,0 +1,180 @@
+---
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import Wordmark from "../components/Wordmark.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "brainbag — one local-first Markdown store for every AI tool",
+  description =
+    "One local-first Markdown store that every AI tool you use can read and write. The setup kit that makes basic-memory reproducible on a new machine with one command.",
+} = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="home" href="/" aria-label="brainbag — home"><Wordmark /></a>
+      <nav aria-label="Site">
+        <a href="/">Pitch</a>
+        <a href="/docs">Docs</a>
+        <a href="https://github.com/henrihjm/brainbag">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p class="attribution">
+          The store is
+          <a href="https://github.com/basicmachines-co/basic-memory">basic-memory</a>
+          (AGPL-3.0, free, local) — plain Markdown you own.
+        </p>
+        <a class="gh" href="https://github.com/henrihjm/brainbag">GitHub</a>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    /* Brand tokens — palette direction from the app icon: dark navy field,
+       electric blue accent, white ink. Geist is the only in-repo typeface
+       precedent. */
+    --field: #0f1420;
+    --field-raised: #161d2e;
+    --line: rgba(248, 250, 252, 0.14);
+    --accent: #3b82f6;
+    --ink: #f8fafc;
+    --ink-dim: #9aa7bd;
+    --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    margin: 0;
+    background: var(--field);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 62rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  h1,
+  h2 {
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    margin: 0 0 1rem;
+  }
+
+  a {
+    color: var(--accent);
+  }
+
+  code,
+  pre {
+    font-family: var(--font-mono);
+  }
+
+  code {
+    background: var(--field-raised);
+    border: 1px solid var(--line);
+    border-radius: 0.3rem;
+    padding: 0.1em 0.35em;
+    font-size: 0.85em;
+  }
+
+  pre code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 62rem;
+    margin-inline: auto;
+    padding: 1.1rem 1.25rem;
+  }
+
+  .site-header .home {
+    text-decoration: none;
+  }
+
+  .site-header nav {
+    display: flex;
+    gap: 1.4rem;
+  }
+
+  .site-header nav a {
+    color: var(--ink-dim);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .site-header nav a:hover {
+    color: var(--ink);
+  }
+
+  .site-footer {
+    border-top: 1px solid var(--line);
+    margin-top: 4rem;
+  }
+
+  .footer-inner {
+    max-width: 62rem;
+    margin-inline: auto;
+    padding: 1.6rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .attribution {
+    color: var(--ink-dim);
+    font-size: 0.875rem;
+    margin: 0;
+  }
+</style>

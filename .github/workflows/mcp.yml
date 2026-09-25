@@ -1,0 +1,58 @@
+# brainbag-mcp CI — stdio MCP server in brainbag-mcp/.
+# ESLint, strict tsc, a production build, and Vitest (including the stdio
+# handshake conformance test, which spawns the built dist/index.js) on every
+# PR and push to main. Mirrors the web.yml discipline.
+name: MCP CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mcp:
+    name: MCP · eslint · tsc · vitest · build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: brainbag-mcp
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: brainbag-mcp/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      # Clean-room gate: the package is file-format compatible with upstream
+      # Basic Memory but must never import it (AGPL-3.0). Any quoted
+      # `basic_memory` module specifier in source or tests is a violation.
+      - name: Clean-room gate — never import basic_memory (AGPL-3.0)
+        run: |
+          if grep -rEn '"basic_memory"|'"'"'basic_memory'"'"'' src test; then
+            echo "::error::clean-room violation: basic_memory import found — compatibility is file-format level only (upstream is AGPL-3.0)"
+            exit 1
+          fi
+
+      - name: TypeScript (strict)
+        run: npm run typecheck
+
+      # Build before test: the handshake conformance test spawns the built
+      # dist/index.js, the same artifact client configs point at.
+      - name: Build
+        run: npm run build
+
+      - name: Vitest (incl. stdio handshake conformance)
+        run: npm test

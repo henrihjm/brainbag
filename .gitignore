@@ -4,8 +4,23 @@ dist/
 coverage/
 
 # Rust / Tauri
+/target/
 src-tauri/target/
 src-tauri/gen/schemas/
+cli/target/
+
+# Next.js web app (apps/web)
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Playwright (apps/web)
+test-results/
+playwright-report/
+
+# env files (opt-in via .env.example)
+.env*
+!.env.example
 
 # Editor & OS noise
 .DS_Store

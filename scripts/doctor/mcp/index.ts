@@ -4,7 +4,7 @@
 // list can never drift from the fixture in the "extra check" direction, and
 // the drift test covers the other.
 
-import { CLIENT_NAMES } from "../clients.ts";
+import { CLIENT_NAMES, type ClientName } from "../clients.ts";
 import type { CheckDeclaration } from "../registry.ts";
 import type { CheckContext, CheckResult } from "../types.ts";
 import { matrixRow } from "./declarations.ts";

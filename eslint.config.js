@@ -6,11 +6,14 @@ import tseslint from 'typescript-eslint'
 import { globalIgnores } from 'eslint/config'
 
 export default tseslint.config([
-  // web/ (Next.js app shell) and server/ (Next.js service) are standalone apps
-  // with their own ESLint setups (their CI workflows run them); linting them
-  // here crashes — root ESLint 10 resolves their react plugins, whose context
-  // API is incompatible.
-  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'web', 'server']),
+  // apps/web/ (web app), apps/admin/ (admin dashboard), server/ (service),
+  // brainbag-mcp/ (MCP server), local-api/ (loopback note API), bench/
+  // (Python recall harness — linted by ruff, no ESLint config of its own),
+  // apps/importer-cli/ (brainbag-import), and extensions/ (Raycast, Alfred)
+  // are standalone apps with their own setups (their CI workflows run
+  // them); linting them here crashes — root ESLint 10 resolves their
+  // nested configs, whose imports don't exist in the root install.
+  globalIgnores(['dist', 'src-tauri/target', 'src-tauri/gen', 'coverage', 'server', 'apps/web', 'apps/admin', 'brainbag-mcp', 'local-api', 'bench', 'apps/importer-cli', 'extensions']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

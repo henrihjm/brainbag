@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CANONICAL_COMMAND, configPath, type ClientName } from "../clients.ts";
 import { CANONICAL_SERVER_COMMAND } from "../matrix.ts";
-import type { CheckContext, DoctorOptions } from "../types.ts";
+import type { CheckContext, DoctorOptions, Platform } from "../types.ts";
 import { withHome, type FixtureHome, type WithHomeOptions } from "../testing/withHome.ts";
 import { describeDrift, runCommandCanonicalCheck } from "./command-canonical.ts";
 import { matrixRow } from "./declarations.ts";
@@ -34,7 +34,7 @@ function ctxFor(fx: FixtureHome): CheckContext {
 }
 
 /** The platform a client's fixture needs (claude-desktop exists on darwin only). */
-function platformFor(client: ClientName): WithHomeOptions["platform"] {
+function platformFor(client: ClientName): Platform {
   return client === "claude-desktop" ? "darwin" : "linux";
 }
 
