@@ -33,3 +33,60 @@ describe('brainbag graph bin stub', () => {
     expect(result.output).toContain(USAGE)
   })
 })
+
+describe('eval', () => {
+  it('parses --corpus into the eval run intent with defaults', () => {
+    const result = run(['eval', '--corpus', 'some/store'])
+    expect(result.code).toBe(0)
+    expect(result.evalOptions).toEqual({
+      corpus: 'some/store',
+      gold: undefined,
+      format: 'table',
+      precisionFloor: 0.9,
+    })
+  })
+
+  it('parses --gold, --format, and --precision-floor overrides', () => {
+    const result = run([
+      'eval',
+      '--corpus',
+      's',
+      '--gold',
+      'g.json',
+      '--format',
+      'json',
+      '--precision-floor',
+      '0.8',
+    ])
+    expect(result.evalOptions).toEqual({
+      corpus: 's',
+      gold: 'g.json',
+      format: 'json',
+      precisionFloor: 0.8,
+    })
+  })
+
+  it('accepts --flag=value forms', () => {
+    const result = run(['eval', '--corpus=s', '--format=json'])
+    expect(result.evalOptions).toMatchObject({ corpus: 's', format: 'json' })
+  })
+
+  it('rejects a missing --corpus', () => {
+    const result = run(['eval'])
+    expect(result.code).toBe(1)
+    expect(result.stream).toBe('stderr')
+    expect(result.output).toContain('--corpus <dir> is required')
+  })
+
+  it('rejects an invalid format, floor, and stray arguments', () => {
+    for (const argv of [
+      ['eval', '--corpus', 's', '--format', 'yaml'],
+      ['eval', '--corpus', 's', '--precision-floor', '2'],
+      ['eval', '--corpus', 's', 'stray'],
+    ]) {
+      const result = run(argv)
+      expect(result.code).toBe(1)
+      expect(result.stream).toBe('stderr')
+    }
+  })
+})
