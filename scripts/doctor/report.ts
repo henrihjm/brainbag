@@ -2,13 +2,26 @@
 // object matching the spec's documented shape. With --json the CLI writes ONLY
 // the JSON object to stdout — all human output moves to stderr (spec D6).
 
-import type { CheckCategory, EvidenceValue, Finding } from "./types.ts";
+import type { CheckCategory, EvidenceValue, Finding, Severity } from "./types.ts";
 import type { CheckCrash, DoctorRunOutcome } from "./runner.ts";
 import type { FixPassResult } from "./fix/types.ts";
 
 const CATEGORY_ORDER: readonly CheckCategory[] = ["mcp", "store", "env", "sys"];
 
 const SEVERITY_MARKS: Record<string, string> = { error: "✖", warn: "▲", info: "·" };
+
+const SEVERITY_RANK: Record<Severity, number> = { error: 0, warn: 1, info: 2 };
+
+/**
+ * The reports own the ordering contract (spec: findings ordered error → warn
+ * → info). The runner pre-sorts, but the guarantee must hold at the reporting
+ * boundary whatever produced the outcome — stable on ties, checkId breaking.
+ */
+function orderBySeverity(findings: readonly Finding[]): Finding[] {
+  return [...findings].sort(
+    (a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.checkId.localeCompare(b.checkId),
+  );
+}
 
 function categoryOf(checkId: string): string {
   return checkId.slice(0, Math.max(0, checkId.indexOf(".")));
@@ -17,6 +30,14 @@ function categoryOf(checkId: string): string {
 export interface ReportMeta {
   platformOs: string;
   home: string;
+  /**
+   * Categories in scope for this run (--category); undefined = all four.
+   * Every in-scope category gets a section — a clean one says "all clear" —
+   * so the report shows what was audited, not only what broke (spec: healthy
+   * state renders a per-category green summary, and skipped rows stay
+   * visible so "nothing to see here" is distinguishable from "not checked").
+   */
+  categories?: readonly CheckCategory[];
   now?: Date;
 }
 
@@ -54,13 +75,14 @@ export interface JsonReport {
 }
 
 export function buildJsonReport(outcome: DoctorRunOutcome, meta: ReportMeta, fixPass?: FixPassResult): JsonReport {
+  const findings = orderBySeverity(outcome.findings);
   const summary = { error: 0, warn: 0, info: 0, skipped: outcome.skipped.length };
-  for (const finding of outcome.findings) summary[finding.severity] += 1;
+  for (const finding of findings) summary[finding.severity] += 1;
   return {
     generatedAt: (meta.now ?? new Date()).toISOString(),
     platform: { os: meta.platformOs, home: meta.home },
     summary,
-    findings: outcome.findings.map((f) => ({
+    findings: findings.map((f) => ({
       checkId: f.checkId,
       severity: f.severity,
       title: f.title,
@@ -99,17 +121,24 @@ export function renderHumanReport(outcome: DoctorRunOutcome, meta: ReportMeta, f
       `${outcome.skipped.length} skipped · ${outcome.crashed.length} crashed`,
   );
 
+  const ordered = orderBySeverity(outcome.findings);
+  const scope = meta.categories ?? CATEGORY_ORDER;
   for (const category of CATEGORY_ORDER) {
-    const categoryFindings = outcome.findings.filter((f) => categoryOf(f.checkId) === category);
+    if (!scope.includes(category)) continue;
+    const categoryFindings = ordered.filter((f) => categoryOf(f.checkId) === category);
     const categorySkipped = outcome.skipped.filter((s) => categoryOf(s.checkId) === category);
-    if (categoryFindings.length === 0 && categorySkipped.length === 0) continue;
     lines.push("");
-    lines.push(`${category} — ${categoryFindings.length} finding(s)`);
+    const headerParts = [`${categoryFindings.length} finding(s)`];
+    if (categorySkipped.length > 0) headerParts.push(`${categorySkipped.length} skipped`);
+    lines.push(`${category} — ${headerParts.join(" · ")}`);
     for (const finding of categoryFindings) {
       lines.push(...renderFinding(finding));
     }
     for (const skip of categorySkipped) {
       lines.push(`  - ${SEVERITY_MARKS.info} ${skip.checkId}: skipped — ${skip.reason}`);
+    }
+    if (categoryFindings.length === 0 && categorySkipped.length === 0) {
+      lines.push(`  ${SEVERITY_MARKS.info} all clear`);
     }
   }
 
@@ -137,9 +166,6 @@ export function renderHumanReport(outcome: DoctorRunOutcome, meta: ReportMeta, f
   if (outcome.findings.length === 0 && outcome.crashed.length === 0) {
     lines.push("");
     lines.push("no findings — environment looks healthy");
-    if (outcome.skipped.length === 0) {
-      lines.push("(note: no checks are registered yet — scaffold build)");
-    }
   }
 
   lines.push(...renderFixPassSection(fixPass));
