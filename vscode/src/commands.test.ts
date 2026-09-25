@@ -27,12 +27,12 @@ vi.mock('./tree', () => ({
   getStoreTreeFilter: vi.fn(),
 }));
 
-vi.mock('./store/searchCommand', () => ({ runSearchStore: vi.fn() }));
+vi.mock('./recallPick', () => ({ runSearchStorePick: vi.fn() }));
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionContext } from 'vscode';
 import { COMMAND_IDS, registerCommands, wiredUpMessage } from './commands';
-import { runSearchStore } from './store/searchCommand';
+import { runSearchStorePick } from './recallPick';
 import { getStoreTreeFilter, refreshStoreTree, setStoreTreeFilter } from './tree';
 
 function activate(): void {
@@ -75,10 +75,13 @@ describe('registerCommands', () => {
     expect(vscode.showInformationMessage).toHaveBeenCalledWith(wiredUpMessage('brainbag.wireWorkspace'));
   });
 
-  it('searchStore delegates to the shared search command (the pick collects the query)', async () => {
+  it('searchStore runs the recall-engine Quick Pick, not the placeholder', async () => {
     activate();
     await handlerFor('brainbag.searchStore')('any event args are ignored');
-    expect(runSearchStore).toHaveBeenCalledWith();
+    expect(runSearchStorePick).toHaveBeenCalledWith();
+    expect(vscode.showInformationMessage).not.toHaveBeenCalledWith(
+      wiredUpMessage('brainbag.searchStore'),
+    );
   });
 
   it('refreshStore triggers the tree hook', async () => {

@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 
 import { StorePaths } from './store/storePaths';
-import { runSearchStore } from './store/searchCommand';
 import { getStoreTreeFilter, refreshStoreTree, setStoreTreeFilter } from './tree';
+import { runSearchStorePick } from './recallPick';
 
 export const COMMAND_IDS = {
   captureSelection: 'brainbag.captureSelection',
@@ -23,9 +23,11 @@ export function wiredUpMessage(commandId: string): string {
 const SIBLING_PLACEHOLDERS: string[] = [COMMAND_IDS.captureSelection, COMMAND_IDS.wireWorkspace];
 
 /**
- * Registration seam for the store commands. Search, refresh, and the
- * tree-support commands are implemented here; every handler runs guarded so
- * an unexpected failure surfaces as a calm message, not a broken command.
+ * Registration seam for the store commands. The store-browser commands
+ * (refresh, filter, open actions) live here; `brainbag.searchStore` runs the
+ * recall-engine Quick Pick from recallPick.ts, sharing the engine with
+ * @brainbag. Every handler runs guarded so an unexpected failure surfaces as
+ * a calm message, not a broken command.
  */
 export function registerCommands(context: vscode.ExtensionContext): void {
   const register = (commandId: string, handler: (...args: unknown[]) => unknown): void => {
@@ -48,7 +50,7 @@ export function registerCommands(context: vscode.ExtensionContext): void {
   for (const commandId of SIBLING_PLACEHOLDERS) {
     register(commandId, () => vscode.window.showInformationMessage(wiredUpMessage(commandId)));
   }
-  register(COMMAND_IDS.searchStore, () => runSearchStore());
+  register(COMMAND_IDS.searchStore, () => runSearchStorePick());
   register(COMMAND_IDS.refreshStore, () => refreshStoreTree());
   register(COMMAND_IDS.filterStore, (arg?: unknown) => filterStoreCommand(arg));
   register(COMMAND_IDS.openStoreSettings, (arg?: unknown) => openStoreSettings(arg));

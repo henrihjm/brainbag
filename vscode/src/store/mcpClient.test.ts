@@ -134,6 +134,20 @@ describe('BasicMemoryMcpClient', () => {
       expect(params.name).toBe('search_notes');
       expect((params.arguments as Record<string, unknown>).page_size).toBe(3);
       expect((params.arguments as Record<string, unknown>).query).toBe('auth');
+      // Without this the live server returns a Markdown digest, not rows.
+      expect((params.arguments as Record<string, unknown>).output_format).toBe('json');
+    });
+
+    it('unwraps the FastMCP structuredContent.result envelope', async () => {
+      const { client } = spawnClient('fastmcp-envelope');
+
+      // The live 0.23.2 server wraps dict returns as
+      // `structuredContent: { result: X, _meta: { fastmcp: ... } }` — the hit
+      // must survive the wrapper.
+      const hits = await client.searchNotes('rate limiting');
+      expect(hits).toHaveLength(1);
+      expect(hits[0].permalink).toBe('auth-rate-limiting');
+      expect(hits[0].title).toBe('Auth rate limiting');
     });
   });
 

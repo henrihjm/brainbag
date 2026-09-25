@@ -175,7 +175,11 @@ export function textFromToolResult(result: unknown): string {
  * as JSON (FastMCP emits both for dict-returning tools).
  */
 export function structuredFromToolResult(result: unknown): unknown {
-  if (isRecord(result) && isRecord(result.structuredContent)) return result.structuredContent;
+  if (isRecord(result) && isRecord(result.structuredContent)) {
+    // FastMCP marks the envelope with `_meta` at the tool-result level — a
+    // sibling of `structuredContent`, not inside it (verified live on 0.23.2).
+    return unwrapFastMcpResult(result.structuredContent, result._meta);
+  }
   const text = textFromToolResult(result);
   if (!text) return undefined;
   try {
@@ -183,6 +187,18 @@ export function structuredFromToolResult(result: unknown): unknown {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * FastMCP wraps dict tool returns as `structuredContent: { result: X }` and
+ * marks the envelope via `_meta.fastmcp.wrap_result: true` (verified live on
+ * 0.23.2). The plain-text content branch already carries the unwrapped JSON,
+ * so only the structured branch unwraps.
+ */
+function unwrapFastMcpResult(structured: Record<string, unknown>, meta: unknown): unknown {
+  const fastmcp = isRecord(meta) && isRecord(meta.fastmcp) ? meta.fastmcp : undefined;
+  if (fastmcp?.wrap_result === true && 'result' in structured) return structured.result;
+  return structured;
 }
 
 /** Extracts `- [category] text` lines (the store's observation convention). */
@@ -300,14 +316,17 @@ export class BasicMemoryMcpClient implements McpClient {
   }
 
   async searchNotes(query: string, limit?: number): Promise<SearchHit[]> {
-    const args: Record<string, unknown> = { query };
+    // `output_format: 'json'` makes the server return rows; without it the
+    // response is a Markdown digest string and no rows parse (verified live).
+    const args: Record<string, unknown> = { query, output_format: 'json' };
     if (limit !== undefined) args.page_size = limit;
     const result = await this.callTool('search_notes', args);
     return rowsFromArray(structuredFromToolResult(result)).map(mapSearchHit);
   }
 
   async recentActivity(limit?: number): Promise<RecentActivityItem[]> {
-    const args: Record<string, unknown> = {};
+    // JSON rows for the same reason as searchNotes.
+    const args: Record<string, unknown> = { output_format: 'json' };
     if (limit !== undefined) args.page_size = limit;
     const result = await this.callTool('recent_activity', args);
     return rowsFromArray(structuredFromToolResult(result)).map(mapRecentRow);
