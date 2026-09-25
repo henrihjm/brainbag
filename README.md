@@ -309,6 +309,39 @@ bm reset --reindex    # last resort when the index is stuck — never delete WAL
 If the CLI was just installed, restart the terminal and any MCP clients first —
 PATH and config changes don't apply until restart.
 
+## Doctor
+
+`npm run doctor` audits the stack the kit sets up — the five stdio MCP clients'
+configs plus a live MCP handshake, the `~/basic-memory` store (links, front
+matter, schema, orphans, index), `uv` and basic-memory versions, PATH, disk,
+and network — and explains every finding with its evidence and repair. The
+default run is read-only.
+
+```bash
+npm run doctor                # read-only audit, human-readable report
+npm run doctor -- --fix       # apply the safe repairs the audit matrix marks auto
+npm run doctor -- --json      # one JSON object on stdout — for scripts and CI
+```
+
+`--fix` mutates exactly three things, announcing each before it runs and
+re-verifying afterwards: client config files (merged, never replaced, with a
+timestamped `.bak-<ts>` sibling written first), the environment via the same
+idempotent commands `install.sh` runs, and the store via additive-only writes
+(a broken `[[wikilink]]` gets its target stubbed into existence; missing front
+matter is prepended). It never deletes, renames, or rewrites store content.
+
+Other flags: `--category=<mcp,store,env,sys>`, `--check=<id>` (repeatable),
+`--home=<path>`, `--timeout=<ms>` (default 10000), `--no-network`, `--help`.
+Exit codes: `0` healthy · `1` at least one error-severity finding · `2`
+warnings/info only · `3` the doctor itself failed to run. With `--json`,
+stdout is exactly one JSON object — safe to pipe into `jq`.
+
+> **Manual smoke is not a CI gate.** On a real machine, run `npm run doctor`
+> and expect a green — or fully explained — report. CI only exercises the
+> offline synthetic suite (fixture HOMEs, fake executables, a scripted fake
+> MCP server), so a green CI run says nothing about this machine; the doctor
+> is the tool that checks it.
+
 ## Verification
 
 CI runs `shellcheck` and `bash -n` over `install.sh` and every script under
@@ -316,10 +349,15 @@ CI runs `shellcheck` and `bash -n` over `install.sh` and every script under
 jobs: Raycast (ESLint + Prettier, typecheck, vitest, build) and Alfred (bundle
 build with plistlib validation + the `node --test` contract suite), plus a
 hygiene job that keeps legacy `pt` naming out of manifests and workflows. The
-snippets in `configs/` are kept diffed against the official basic-memory
+[Doctor](#doctor) has its own job too — its full offline suite (matrix drift,
+the canonical-command repo-drift guard over `install.sh` and `configs/`, and
+all 38 checks over synthetic fixtures), on `main` and on release-branch PRs.
+The snippets in `configs/` are kept diffed against the official basic-memory
 README (fetched 2026-09-24); an MCP handshake spot-check (`basic-memory mcp`
 answers an `initialize` request) was run against the same release, 0.23.2.
 
 The real acceptance test is yours: run `./install.sh` locally, seed a note in
 `~/basic-memory`, open Claude Code, and ask *"what do you know about me?"* —
-your context should come back at you.
+your context should come back at you. For everything the kit wired up,
+`npm run doctor` ([Doctor](#doctor)) is that checklist automated — run it
+after install, or any time something feels off.
