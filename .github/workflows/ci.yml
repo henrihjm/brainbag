@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feat/doctor-v2]
 
 jobs:
   shellcheck:
@@ -27,6 +27,33 @@ jobs:
 
       - name: Acceptance tests for brainbag demo
         run: bash tests/test-demo.sh
+
+  doctor:
+    name: doctor suite (drift guards + checks, offline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (ESLint, doctor tree)
+        run: npx eslint scripts/doctor
+
+      - name: Typecheck (tsc -b)
+        run: npx tsc -b
+
+      # Spec D4: the suite is offline by construction — synthetic fixture
+      # HOMEs, fake executables, a scripted fake MCP server. It needs no uv,
+      # no clients, no store, and no network.
+      - name: Doctor suite (matrix drift + repo drift + all checks)
+        run: npx vitest run --config scripts/doctor/vitest.config.ts
 
   raycast:
     name: raycast extension (lint + typecheck + tests + build)
