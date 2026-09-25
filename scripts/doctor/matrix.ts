@@ -207,3 +207,16 @@ export function loadAuditMatrix(): AuditMatrix {
   cached ??= parseAuditMatrix(matrixJson as unknown);
   return cached;
 }
+
+/**
+ * The matrix row a check is accountable to. Check declarations read their
+ * severity and fix kind from here instead of hardcoding them, so code and
+ * fixture cannot disagree — the registration validator would throw.
+ */
+export function matrixRow(id: string): AuditMatrixRow {
+  const row = loadAuditMatrix().checks.find((candidate) => candidate.id === id);
+  if (row === undefined) {
+    throw new Error(`no audit-matrix row for "${id}" — add it to fixtures/audit-matrix.json`);
+  }
+  return row;
+}

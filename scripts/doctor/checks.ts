@@ -12,9 +12,23 @@ import { loadAuditMatrix, type AuditMatrixRow } from "./matrix.ts";
 import { mcpCheckDeclarations } from "./mcp/index.ts";
 import { registerCheck, type CheckDeclaration } from "./registry.ts";
 import type { CheckResult } from "./types.ts";
+import { presentCheck } from "./store/present.ts";
+import { frontmatterCheck } from "./store/frontmatter.ts";
+import { linksCheck } from "./store/links.ts";
+import { schemaCheck } from "./store/schema.ts";
+import { orphansCheck } from "./store/orphans.ts";
+import { indexCheck } from "./store/index.ts";
 
 /** Real checks by matrix row id; family waves replace stubs here. */
-const implemented = new Map<string, CheckDeclaration>(mcpCheckDeclarations().map((d) => [d.id, d]));
+const implemented = new Map<string, CheckDeclaration>([
+  ...mcpCheckDeclarations().map((d) => [d.id, d] as const),
+  [presentCheck.id, presentCheck],
+  [frontmatterCheck.id, frontmatterCheck],
+  [linksCheck.id, linksCheck],
+  [schemaCheck.id, schemaCheck],
+  [orphansCheck.id, orphansCheck],
+  [indexCheck.id, indexCheck],
+]);
 
 /** Stand-in for a row whose family wave has not landed: skipped, never fake findings. */
 function notImplemented(row: AuditMatrixRow): CheckDeclaration {
