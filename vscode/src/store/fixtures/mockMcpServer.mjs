@@ -57,12 +57,14 @@ function textResult(structured) {
 }
 
 // The live server wraps dict returns as `structuredContent: { result: X }`
-// and marks it with `_meta.fastmcp.wrap_result: true`; the text content stays
-// raw JSON (verified against 0.23.2 on 2026-09-24).
+// and marks it with `_meta: { fastmcp: { wrap_result: true } }` at the
+// tool-result level — a sibling of structuredContent, not inside it. The text
+// content stays raw JSON (verified against 0.23.2 on 2026-09-24).
 function fastMcpResult(structured) {
   return {
     content: [{ type: 'text', text: JSON.stringify(structured) }],
-    structuredContent: { result: structured, _meta: { fastmcp: { wrap_result: true } } },
+    _meta: { fastmcp: { wrap_result: true } },
+    structuredContent: { result: structured },
     isError: false,
   };
 }

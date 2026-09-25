@@ -175,7 +175,11 @@ export function textFromToolResult(result: unknown): string {
  * as JSON (FastMCP emits both for dict-returning tools).
  */
 export function structuredFromToolResult(result: unknown): unknown {
-  if (isRecord(result) && isRecord(result.structuredContent)) return unwrapFastMcpResult(result.structuredContent);
+  if (isRecord(result) && isRecord(result.structuredContent)) {
+    // FastMCP marks the envelope with `_meta` at the tool-result level — a
+    // sibling of `structuredContent`, not inside it (verified live on 0.23.2).
+    return unwrapFastMcpResult(result.structuredContent, result._meta);
+  }
   const text = textFromToolResult(result);
   if (!text) return undefined;
   try {
@@ -187,13 +191,12 @@ export function structuredFromToolResult(result: unknown): unknown {
 
 /**
  * FastMCP wraps dict tool returns as `structuredContent: { result: X }` and
- * marks the envelope with `_meta.fastmcp.wrap_result: true` (verified live on
+ * marks the envelope via `_meta.fastmcp.wrap_result: true` (verified live on
  * 0.23.2). The plain-text content branch already carries the unwrapped JSON,
  * so only the structured branch unwraps.
  */
-function unwrapFastMcpResult(structured: Record<string, unknown>): unknown {
-  const meta = isRecord(structured._meta) ? structured._meta : undefined;
-  const fastmcp = isRecord(meta?.fastmcp) ? meta.fastmcp : undefined;
+function unwrapFastMcpResult(structured: Record<string, unknown>, meta: unknown): unknown {
+  const fastmcp = isRecord(meta) && isRecord(meta.fastmcp) ? meta.fastmcp : undefined;
   if (fastmcp?.wrap_result === true && 'result' in structured) return structured.result;
   return structured;
 }
