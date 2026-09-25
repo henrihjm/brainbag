@@ -20,7 +20,7 @@ const extensionTestsPath = path.join(
  * the process needs a display — run under `xvfb-run -a` in CI.
  */
 describe('activation smoke (extension host)', () => {
-  it('activates, registers the four commands, and creates the recall participant', async () => {
+  it('activates, registers the four commands, opens a captured note, and creates the recall participant', async () => {
     if (
       process.platform === 'linux' &&
       !process.env.DISPLAY &&

@@ -203,12 +203,14 @@ async function offerOpenNote(message: string, notePath: string): Promise<void> {
       // The capture itself succeeded — an open failure must not read as
       // "capture failed". Name the candidate paths so the note is findable.
       const reason = err instanceof Error ? err.message : String(err);
+      console.error('[brainbag] opening the captured note failed:', reason);
       void vscode.window.showErrorMessage(`Brainbag captured the note, but could not open it: ${reason}`);
     }
   }
 }
 
-async function openNotePath(notePath: string): Promise<void> {
+/** Exported for the extension-host smoke runner. */
+export async function openNotePath(notePath: string): Promise<void> {
   const document = await vscode.workspace.openTextDocument(resolveNoteUri(notePath));
   await vscode.window.showTextDocument(document);
 }
