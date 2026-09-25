@@ -1,0 +1,81 @@
+# Tag-driven release for the two launcher extensions (spec art_1MONfVy6).
+# Pushing a v* tag builds both bundles and attaches them to a GitHub Release.
+# Siblings: ci.yml runs the same checks on every PR without cutting a tag.
+name: Release launcher extensions
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  raycast:
+    name: Raycast bundle (.rayext)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extensions/raycast
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extensions/raycast/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, typecheck, build
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
+
+      - name: Bundle
+        run: npx ray bundle -I --output dist/brainbag.rayext
+
+      - name: Upload Raycast bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: brainbag-raycast
+          path: extensions/raycast/dist/brainbag.rayext
+
+  alfred:
+    name: Alfred bundle (.alfredworkflow)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extensions/alfred
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build bundle (build-alfred.py validates the plist with plistlib)
+        run: python3 scripts/build-alfred.py --out dist/brainbag.alfredworkflow
+
+      - name: Upload Alfred bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: brainbag-alfred
+          path: extensions/alfred/dist/brainbag.alfredworkflow
+
+  release:
+    name: GitHub Release with both artifacts
+    needs: [raycast, alfred]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Create the release and attach artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            brainbag-raycast/brainbag.rayext
+            brainbag-alfred/brainbag.alfredworkflow
+          generate_release_notes: true

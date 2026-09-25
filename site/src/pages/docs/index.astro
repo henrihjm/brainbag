@@ -1,0 +1,53 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+---
+<Base
+  title="Docs — brainbag"
+  description="Every README section as a docs page: setup, per-tool wiring, semantic search, importing, syncing, conventions, limitations."
+>
+  <div class="wrap">
+    <h1>Docs</h1>
+    {
+      docs.length === 0 ? (
+        <p class="empty">
+          Docs are being ported from the README — the first pages land in an upcoming
+          update. Until then, the README is the manual:{" "}
+          <a href="https://github.com/henrihjm/brainbag#readme">github.com/henrihjm/brainbag</a>
+        </p>
+      ) : (
+        <ul class="doc-list">
+          {docs.map((doc) => (
+            <li>
+              <a href={`/docs/${doc.id}`}>{doc.data.title}</a>
+              <span>{doc.data.description}</span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</Base>
+
+<style>
+  .empty {
+    color: var(--ink-dim);
+  }
+  .doc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+  }
+  .doc-list a {
+    font-weight: 600;
+  }
+  .doc-list span {
+    display: block;
+    color: var(--ink-dim);
+    font-size: 0.9rem;
+  }
+</style>

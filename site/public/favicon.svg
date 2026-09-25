@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="brainbag">
+  <rect width="64" height="64" rx="14" fill="#0F1420"/>
+  <text x="28" y="44" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="36" font-weight="700" text-anchor="middle" fill="#F8FAFC">b</text>
+  <circle cx="44" cy="41" r="4.5" fill="#3B82F6"/>
+</svg>

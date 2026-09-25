@@ -1,0 +1,98 @@
+[
+  {
+    "title": "Gradient descent, explained properly",
+    "create_time": 1788256800.25,
+    "update_time": 1788260400.25,
+    "conversation_id": "conv-a",
+    "mapping": {
+      "root-node": {
+        "id": "root-node",
+        "message": null,
+        "parent": null,
+        "children": ["n1"]
+      },
+      "n1": {
+        "id": "n1",
+        "message": {
+          "id": "m1",
+          "author": { "role": "system" },
+          "create_time": 1788256800.0,
+          "content": { "content_type": "text", "parts": ["You are a helpful assistant."] }
+        },
+        "parent": "root-node",
+        "children": ["n2"]
+      },
+      "n2": {
+        "id": "n2",
+        "message": {
+          "id": "m2",
+          "author": { "role": "user" },
+          "create_time": 1788256801.0,
+          "content": { "content_type": "text", "parts": ["Explain gradient descent simply"] }
+        },
+        "parent": "n1",
+        "children": ["n3"]
+      },
+      "n3": {
+        "id": "n3",
+        "message": {
+          "id": "m3",
+          "author": { "role": "assistant" },
+          "create_time": 1788256860.0,
+          "content": { "content_type": "text", "parts": ["Think of descending a hill in fog."] }
+        },
+        "parent": "n2",
+        "children": ["n4"]
+      },
+      "n4": {
+        "id": "n4",
+        "message": {
+          "id": "m4",
+          "author": { "role": "assistant" },
+          "create_time": 1788256920.0,
+          "content": { "content_type": "code", "text": "for step in steps" }
+        },
+        "parent": "n3",
+        "children": []
+      }
+    },
+    "current_node": "n4"
+  },
+  {
+    "title": "Explain Rust ownership",
+    "create_time": 1788343200,
+    "update_time": 1788346800,
+    "conversation_id": "conv-b",
+    "mapping": {
+      "r2": {
+        "id": "r2",
+        "message": null,
+        "parent": null,
+        "children": ["n5"]
+      },
+      "n5": {
+        "id": "n5",
+        "message": {
+          "id": "m5",
+          "author": { "role": "user" },
+          "create_time": 1788343201,
+          "content": { "content_type": "text", "parts": ["Explain Rust ownership"] }
+        },
+        "parent": "r2",
+        "children": ["n6"]
+      },
+      "n6": {
+        "id": "n6",
+        "message": {
+          "id": "m6",
+          "author": { "role": "assistant" },
+          "create_time": 1788343260,
+          "content": { "content_type": "text", "parts": ["Ownership rules are move and borrow.", "Short version."] }
+        },
+        "parent": "n5",
+        "children": []
+      }
+    },
+    "current_node": "n6"
+  }
+]

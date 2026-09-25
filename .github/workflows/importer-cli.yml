@@ -1,0 +1,117 @@
+# CI for the brainbag-import CLI in apps/importer-cli/ (import framework: importer contract,
+# pipeline, manifest + undo). Runs lint, typecheck, build, and the test suite
+# on every PR and every push to main.
+#
+# The test job installs basic-memory via uv (the same install.sh path) so the
+# bm smoke test can exercise a real binary. BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED
+# is pinned to false in every bm-spawning context: without it the first write
+# triggers a FastEmbed embedding-model download, which is slow and
+# nondeterministic in CI.
+name: Importer CLI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASIC_MEMORY_SEMANTIC_SEARCH_ENABLED: 'false'
+
+jobs:
+  lint:
+    name: Lint (importer-cli)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/importer-cli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: apps/importer-cli/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+  typecheck:
+    name: Typecheck (importer-cli)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/importer-cli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: apps/importer-cli/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript
+        run: npm run typecheck
+
+  build:
+    name: Build (importer-cli)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/importer-cli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: apps/importer-cli/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: tsup build
+        run: npm run build
+
+      - name: Verify the bin runs
+        run: node dist/bin.js --version
+
+  test:
+    name: Test (importer-cli)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/importer-cli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: apps/importer-cli/package-lock.json
+
+      - name: Install basic-memory (bm)
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          uv tool install basic-memory --prerelease=allow
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Vitest
+        run: npm run test

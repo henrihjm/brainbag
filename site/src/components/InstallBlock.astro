@@ -1,0 +1,89 @@
+---
+// The one install command that matches install.sh's actual contract:
+// clone-then-run. If install.sh ever grows a curl|bash entrypoint, THIS
+// component is the only place that changes.
+const INSTALL_CMD =
+  "git clone https://github.com/henrihjm/brainbag.git && cd brainbag && ./install.sh";
+---
+<div class="install" id="install">
+  <div class="cmd-row">
+    <pre><code>{INSTALL_CMD}</code></pre>
+    <button type="button" data-copy={INSTALL_CMD}>Copy</button>
+  </div>
+  <p class="prereq">
+    macOS or Linux (Windows untested). The installer needs <code>~/.local/bin</code> on
+    your PATH; the <code>claude</code> CLI is optional — without it, step 3 prints the
+    wiring command instead of running it.
+  </p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cmd = btn.dataset.copy;
+      if (!cmd) return;
+      navigator.clipboard.writeText(cmd).then(() => {
+        btn.textContent = "Copied";
+        window.setTimeout(() => {
+          btn.textContent = "Copy";
+        }, 1600);
+      });
+    });
+  });
+</script>
+
+<style>
+  .cmd-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+  pre {
+    flex: 1;
+    /* min-width: 0 — a flex item defaults to min-width:auto, which would
+       force the unbreakable install command to widen the whole page. */
+    min-width: 0;
+    margin: 0;
+    overflow-x: auto;
+    background: var(--field-raised);
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    padding: 0.95rem 1.1rem;
+  }
+  pre code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: 0.9rem;
+  }
+  button {
+    border: 0;
+    border-radius: 0.6rem;
+    background: var(--accent);
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0 1.2rem;
+    cursor: pointer;
+  }
+  button:hover {
+    filter: brightness(1.1);
+  }
+  .prereq {
+    color: var(--ink-dim);
+    font-size: 0.875rem;
+  }
+  .prereq code {
+    color: var(--ink);
+    font-size: 0.8rem;
+  }
+  @media (max-width: 480px) {
+    .cmd-row {
+      flex-direction: column;
+    }
+    button {
+      padding: 0.6rem 1.2rem;
+    }
+  }
+</style>

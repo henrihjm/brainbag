@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1790283962874,
+      "tag": "0000_per_user_graph",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1790288756313,
+      "tag": "0001_sync_data_layer",
+      "breakpoints": true
+    }
+  ]
+}

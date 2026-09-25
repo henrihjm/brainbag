@@ -1,0 +1,29 @@
+---
+// Typographic brand mark — Geist (the only in-repo typeface precedent) on the
+// app icon's palette. When a real brainbag mark is commissioned it drops in
+// here and in public/favicon.svg without layout changes.
+interface Props {
+  size?: "sm" | "lg";
+}
+
+const { size = "sm" } = Astro.props;
+---
+<span class:list={["wordmark", `size-${size}`]}>brain<span class="accent">bag</span></span>
+
+<style>
+  .wordmark {
+    color: var(--ink);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .size-sm {
+    font-size: 1.15rem;
+  }
+  .size-lg {
+    font-size: 2.4rem;
+  }
+  .accent {
+    color: var(--accent);
+  }
+</style>
