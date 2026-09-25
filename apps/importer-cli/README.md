@@ -10,9 +10,10 @@ already own the `brainbag` name.
 
 This package is the **framework**: the importer contract, the shared
 plan → dry-run → execute → record pipeline, the native direct-write path, the
-manifest/undo machinery, and preflight. The seven importers (obsidian, notion,
-keep, apple-notes, chatgpt, claude, md) are separate PRs; tests prove the
-framework with a synthetic importer.
+manifest/undo machinery, and preflight. The **apple-notes** importer ships on
+this branch; the remaining sources (obsidian, notion, keep, chatgpt, claude, md)
+land as separate PRs. Tests prove the framework with a synthetic importer and
+the real Apple Notes parser against a committed fixture.
 
 ## Commands
 
@@ -40,8 +41,35 @@ brainbag-import undo [<import-id>] [--dry-run]   # defaults to the most recent i
   sha256 checksums, backups; importers call it from `run()`.
 - `src/undo.ts` — manifest-backed restore.
 - `src/bm.ts` — `bm` discovery + best-effort `bm reindex --search` after imports.
+- `src/apple-notes/` — the Apple Notes importer (see "Apple Notes importer" below).
 - `src/bin.ts` — the `brainbag-import` bin; `src/cli.ts` — dispatch with injected deps
   (tests drive `runCli` directly, no process spawn).
+
+## Apple Notes importer
+
+```sh
+brainbag-import import apple-notes ~/Library/Group\ Containers/group.com.apple.notes
+```
+
+Reads Apple Notes' SQLite store and writes one Basic Memory note per Apple
+note, placed under `<account>/<folder>/` (e.g. `iCloud/Notes/Grocery list.md`,
+nested folders included). Note bodies — gzip-compressed protobuf
+(`com.apple.notes.ICNote`) — render to Markdown: headings, checklists
+(`- [ ]` / `- [x]`), dot and numbered lists, bold, links, block quotes, and
+monospaced runs (code fences). Attachment runs become `[attachment: …]`
+placeholders; binaries are not copied (v1 non-goal).
+
+- **Platform gate:** the live container path is only readable on macOS. On any
+  other platform the importer exits with a clear "requires macOS" message
+  *before* parsing anything. The parser itself is cross-platform and fully
+  tested on Linux CI against the committed sanitized fixture
+  (`test/fixtures/apple-notes/`, regenerate with `node test/fixtures/apple-notes/generate.mjs`).
+- **Skips are reported, never silent:** locked notes (encrypted at rest),
+  notes in **Recently Deleted**, notes with no stored body, and notes whose
+  body fails to decode all appear in the plan and summary with reasons.
+- Same-title notes in one folder get deterministic `(2)`, `(3)`… suffixes.
+- Frontmatter carries `title`, `type: note`, `tags: [apple-notes]`, and the
+  note's Core Data timestamps as UTC `created`/`modified`.
 
 ## Development
 
