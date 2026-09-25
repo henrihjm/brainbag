@@ -1,69 +1,137 @@
-import Image from "next/image";
+import Link from "next/link";
+import { getStore, getStoreRoot } from "@/lib/store-root";
+import { probeStorePresence } from "@/lib/server/store-presence";
+import { attempt } from "@/lib/server/attempt";
+import { deriveFacets, findOrphanPaths } from "@/lib/ui/facets";
+import { formatTimestamp } from "@/lib/ui/format";
+import { noteHref } from "@/lib/note-path";
+import { TagChip } from "@/components/ui/TagChip";
+import { EmptyStoreScreen, StoreMissingScreen } from "@/components/ui/StoreStates";
+import { ErrorStateScreen } from "@/components/ui/ErrorState";
+import { SyncStatusBadge } from "@/components/ui/SyncStatusBadge";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+function StatCell({ label, value, href }: { label: string; value: string | number; href?: string }) {
+  const body = (
+    <>
+      <p className="font-mono text-[11px] uppercase tracking-widest text-muted">{label}</p>
+      <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{value}</p>
+    </>
+  );
+  return href ? (
+    <Link href={href} className="rounded-md border border-hairline p-5 transition-colors hover:bg-neutral-50">
+      {body}
+    </Link>
+  ) : (
+    <div className="rounded-md border border-hairline p-5">{body}</div>
+  );
+}
+
+function HealthChip({ label, count }: { label: string; count: number }) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <Link
+      href="/health"
+      className={`inline-flex h-7 items-center gap-2 rounded-full border border-hairline px-3 font-mono text-[11px] uppercase tracking-widest transition-colors hover:bg-neutral-50 ${
+        count > 0 ? "text-foreground" : "text-muted"
+      }`}
+    >
+      <span aria-hidden className={`inline-block h-1.5 w-1.5 rounded-full ${count > 0 ? "bg-foreground" : "bg-neutral-300"}`} />
+      {label} {count}
+    </Link>
+  );
+}
+
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return <h2 className="font-mono text-[11px] uppercase tracking-widest text-muted">{children}</h2>;
+}
+
+export default async function OverviewPage() {
+  const storePath = getStoreRoot();
+  // probeStorePresence never throws — its fs calls are caught internally.
+  const presence = await probeStorePresence();
+  if (!presence.exists) return <StoreMissingScreen storePath={storePath} />;
+  if (presence.noteCount === 0) return <EmptyStoreScreen />;
+
+  const result = await attempt(async () => {
+    const store = getStore();
+    const [entities, graph, health] = await Promise.all([store.list(), store.graph(), store.health()]);
+    return { entities, graph, health };
+  });
+  if (result.error !== null) {
+    return <ErrorStateScreen what="the store" detail={result.error} />;
+  }
+  const { entities, graph, health } = result.data;
+
+  const facets = deriveFacets(entities);
+  const orphanPaths = findOrphanPaths(graph);
+  const recent = entities.slice(0, 5);
+
+  return (
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-1">
+        <p className="font-mono text-[11px] uppercase tracking-widest text-muted">Overview</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">What the memory layer knows</h1>
+        <div className="mt-2">
+          <SyncStatusBadge sync={health.sync} />
+          <p className="mt-1 font-mono text-xs text-muted">{storePath}</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <StatCell label="Notes" value={entities.length} href="/notes" />
+        <StatCell label="Relations" value={graph.edges.length} href="/graph" />
+        <StatCell label="Orphaned" value={orphanPaths.length} href="/notes" />
+        <StatCell label="Entity types" value={facets.types.length} href="/notes" />
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <SectionHeading>Health</SectionHeading>
+        <div className="flex flex-wrap items-center gap-2">
+          <HealthChip label="Parse errors" count={health.parseErrors.length} />
+          <HealthChip label="Dangling relations" count={health.danglingRelations.length} />
+          <HealthChip label="Permalink collisions" count={health.permalinkCollisions.length} />
         </div>
-      </main>
+      </div>
+
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <SectionHeading>Entity types</SectionHeading>
+          <ul className="flex flex-col">
+            {facets.types.map((t) => (
+              <li key={t.value} className="flex items-center justify-between border-b border-hairline py-2 text-sm last:border-none">
+                <Link href={`/notes?type=${encodeURIComponent(t.value)}`} className="text-foreground hover:underline underline-offset-4">
+                  {t.value}
+                </Link>
+                <span className="text-muted">{t.count}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <SectionHeading>Tags</SectionHeading>
+          <div className="flex flex-wrap gap-2">
+            {facets.tags.map((t) => (
+              <TagChip key={t.value} tag={t.value} count={t.count} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <SectionHeading>Recently updated</SectionHeading>
+        <ul className="flex flex-col">
+          {recent.map((entity) => (
+            <li key={entity.path} className="flex items-center justify-between border-b border-hairline py-2 text-sm last:border-none">
+              <Link href={noteHref(entity.path)} className="text-foreground hover:underline underline-offset-4">
+                {entity.title}
+              </Link>
+              <span className="font-mono text-xs text-muted">{formatTimestamp(entity.updatedAt)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

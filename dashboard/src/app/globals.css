@@ -1,26 +1,28 @@
 @import "tailwindcss";
 
+/*
+ * Locked design language (spec SRC-7): 100% white surfaces, near-black ink,
+ * hairline borders, no shadows, one black accent, mono eyebrow labels.
+ * No dark mode — this is a deliberate single-theme console.
+ */
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --hairline: #e5e5e5;
+  --muted: #737373;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-hairline: var(--hairline);
+  --color-muted: var(--muted);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
