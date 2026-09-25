@@ -6,8 +6,11 @@
 import "./checks.ts"; // side-effect: registers every audit-matrix row (spec D3)
 import { parseDoctorArgs, usageText } from "./args.ts";
 import { NodeEnvironment } from "./environment/node.ts";
+import { loadAuditMatrix } from "./matrix.ts";
 import { buildJsonError, buildJsonReport, renderHumanReport, renderStderrSummary } from "./report.ts";
 import { getChecks } from "./registry.ts";
+import { runFixPass } from "./fix/runner.ts";
+import type { FixPassResult } from "./fix/types.ts";
 import { exitCodeFor, runDoctor } from "./runner.ts";
 
 function writeOut(text: string): void {
@@ -68,11 +71,12 @@ export async function main(argv: readonly string[]): Promise<number> {
       return emitStartupError(err instanceof Error ? err.message : String(err), options.json);
     }
 
-    const outcome = await runDoctor(checks, options, env);
+    let outcome = await runDoctor(checks, options, env);
 
     if (outcome.crashed.length > 0) {
       // Doctor failure: exit 3 with the trace; other checks still ran and
-      // their findings stay visible in the human report.
+      // their findings stay visible in the human report. A crashed run never
+      // reaches the fix pass — the doctor does not mutate on a degraded audit.
       if (options.json) {
         jsonOut(buildJsonError("one or more checks crashed during the run", outcome.crashed));
       }
@@ -86,11 +90,40 @@ export async function main(argv: readonly string[]): Promise<number> {
       return 3;
     }
 
+    // The mutation pass (spec: read-only default; --fix is a separate,
+    // announced pass that re-verifies). Announce lines go to stderr under
+    // --json so stdout stays pure JSON (spec D6).
+    let fixPass: FixPassResult | undefined;
+    if (options.fix) {
+      const announce = options.json ? writeErr : writeOut;
+      fixPass = await runFixPass(
+        outcome.findings,
+        loadAuditMatrix().checks,
+        options,
+        env,
+        announce,
+      );
+      // Re-verify: the report reflects the world AFTER the fixes — applied
+      // repairs drop away, what remains is visible with its instructions.
+      if (fixPass.applied.length > 0) {
+        const after = await runDoctor(checks, options, env);
+        if (after.crashed.length === 0) {
+          outcome = after;
+        } else {
+          // The re-verification degraded — surface it, keep the pre-fix findings.
+          writeErr("doctor: the post-fix re-verification had crashed checks:");
+          for (const crash of after.crashed) {
+            writeErr(`doctor: check ${crash.checkId} crashed: ${crash.message}`);
+          }
+        }
+      }
+    }
+
     if (options.json) {
-      jsonOut(buildJsonReport(outcome, metaFrom(env)));
+      jsonOut(buildJsonReport(outcome, metaFrom(env), fixPass));
       writeErr(renderStderrSummary(outcome));
     } else {
-      writeOut(renderHumanReport(outcome, metaFrom(env)));
+      writeOut(renderHumanReport(outcome, metaFrom(env), fixPass));
     }
     return exitCodeFor(outcome);
   } catch (err) {
