@@ -9,9 +9,11 @@ import {
   ServerStartFailed,
   ToolFailed,
   UvxMissing,
+  filePathFromLabelLine,
   mapRecentRow,
   mapSearchHit,
   parseObservations,
+  structuredFromToolResult,
   withRelations,
   type McpClientOptions,
 } from './mcpClient';
@@ -134,6 +136,8 @@ describe('BasicMemoryMcpClient', () => {
       expect(params.name).toBe('search_notes');
       expect((params.arguments as Record<string, unknown>).page_size).toBe(3);
       expect((params.arguments as Record<string, unknown>).query).toBe('auth');
+      // The Markdown digest the server emits by default cannot be mapped — JSON is required.
+      expect((params.arguments as Record<string, unknown>).output_format).toBe('json');
     });
   });
 
@@ -201,6 +205,23 @@ describe('BasicMemoryMcpClient', () => {
       ).arguments;
       expect(args.content).toBe('body\n- relates_to [[auth-rate-limiting]]\n');
     });
+
+    it('returns the existing note (action conflict) instead of throwing on a duplicate title', async () => {
+      // Real-server shape: FastMCP-wrapped {action:"conflict", error,
+      // permalink:"insights/…"} — the permalink identifies the note to append to.
+      const { client } = spawnClient('write-conflict');
+
+      const result = await client.writeNote({ title: 'Auth backoff policy', folder: 'insights', content: 'body' });
+      expect(result).toMatchObject({ permalink: 'insights/auth-backoff-policy', action: 'conflict' });
+    });
+
+    it('still fails when the server errors without a usable permalink', async () => {
+      const { client } = spawnClient('write-error');
+
+      await expect(client.writeNote({ title: 'Broken', content: 'body' })).rejects.toThrow(
+        /write_note failed: WRITE_REJECTED/,
+      );
+    });
   });
 
   describe('editNote', () => {
@@ -218,6 +239,13 @@ describe('BasicMemoryMcpClient', () => {
       expect(args.identifier).toBe('auth-rate-limiting');
       expect(args.operation).toBe('append');
       expect(args.content).toBe('## Update\n\nNew capture.');
+    });
+
+    it('parses the file path from the Markdown digest the real server emits (spaces included)', async () => {
+      const { client } = spawnClient('edit-digest');
+
+      const result = await client.editNote('auth-rate-limiting', 'appended');
+      expect(result.path).toBe('insights/Auth backoff policy.md');
     });
   });
 
@@ -341,5 +369,20 @@ describe('pure mapping helpers', () => {
       at: '2026-01-01T00:00:00Z',
     });
     expect(mapRecentRow('junk')).toEqual({ permalink: '', title: '', at: '' });
+  });
+
+  it('structuredFromToolResult unwraps the FastMCP wrap_result envelope', () => {
+    expect(structuredFromToolResult({ structuredContent: { result: { permalink: 'p' } }, content: [] })).toEqual({
+      permalink: 'p',
+    });
+    // An unwrapped payload (older servers, hand-rolled fixtures) still parses.
+    expect(structuredFromToolResult({ structuredContent: { permalink: 'p' }, content: [] })).toEqual({ permalink: 'p' });
+  });
+
+  it('filePathFromLabelLine reads full paths with spaces', () => {
+    expect(filePathFromLabelLine('# Edited\nfile_path: insights/Auth backoff policy.md\npermalink: main/x')).toBe(
+      'insights/Auth backoff policy.md',
+    );
+    expect(filePathFromLabelLine('no labeled path here')).toBeNull();
   });
 });

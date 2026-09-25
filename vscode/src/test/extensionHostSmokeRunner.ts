@@ -1,4 +1,8 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { openNotePath } from '../capture/captureSelection';
 
 const EXTENSION_ID = 'brainbag.brainbag-vscode';
 
@@ -31,4 +35,24 @@ export async function run(): Promise<void> {
 
   // The scaffold command body must stay calm (no throw) when invoked.
   await vscode.commands.executeCommand('brainbag.refreshStore');
+
+  // Open-note path, exercised for real: a server-relative note path must
+  // resolve against brainbag.storePath and open in the live workbench —
+  // the same code the capture success toast's "Open note" button runs.
+  const storeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brainbag-open-note-'));
+  const noteDir = path.join(storeDir, 'engineering');
+  fs.mkdirSync(noteDir);
+  const noteFile = path.join(noteDir, 'Open path smoke.md');
+  fs.writeFileSync(noteFile, '# Open path smoke\n');
+  const config = vscode.workspace.getConfiguration('brainbag');
+  await config.update('storePath', storeDir, vscode.ConfigurationTarget.Global);
+  try {
+    await openNotePath('engineering/Open path smoke.md');
+    const opened = vscode.window.activeTextEditor?.document.uri.fsPath;
+    if (opened !== noteFile) {
+      throw new Error(`Open note opened ${opened ?? 'nothing'}, expected ${noteFile}`);
+    }
+  } finally {
+    await config.update('storePath', undefined, vscode.ConfigurationTarget.Global);
+  }
 }

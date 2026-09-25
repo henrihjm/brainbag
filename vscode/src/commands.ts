@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { registerCaptureSelection } from './capture/captureSelection';
 
 import { StorePaths } from './store/storePaths';
 import { runSearchStore } from './store/searchCommand';
@@ -19,15 +20,17 @@ export function wiredUpMessage(commandId: string): string {
   return `Brainbag: \`${commandId}\` is being wired up — the full implementation lands in a follow-up PR.`;
 }
 
-/** Sibling-PR seams: capture and wiring fill these bodies in their own PRs. */
-const SIBLING_PLACEHOLDERS: string[] = [COMMAND_IDS.captureSelection, COMMAND_IDS.wireWorkspace];
+/** The remaining sibling seam: workspace wiring lands in its own PR. */
+const SIBLING_PLACEHOLDERS: string[] = [COMMAND_IDS.wireWorkspace];
 
 /**
- * Registration seam for the store commands. Search, refresh, and the
- * tree-support commands are implemented here; every handler runs guarded so
- * an unexpected failure surfaces as a calm message, not a broken command.
+ * Registration seam for the extension commands. Capture has its real body
+ * (capture/captureSelection.ts); search, refresh, and the tree-support
+ * commands are implemented here; every handler runs guarded so an unexpected
+ * failure surfaces as a calm message, not a broken command.
  */
 export function registerCommands(context: vscode.ExtensionContext): void {
+  registerCaptureSelection(context);
   const register = (commandId: string, handler: (...args: unknown[]) => unknown): void => {
     context.subscriptions.push(
       vscode.commands.registerCommand(commandId, (...args: unknown[]) => {

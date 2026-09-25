@@ -15,9 +15,10 @@ exposed over MCP — in four editor surfaces:
 - **Wire Workspace to Store** — one click merges the Basic Memory MCP server
   block into the workspace's `.vscode/mcp.json`, idempotently and JSONC-safe.
 
-> **Status — scaffold.** The manifest contributes all four surfaces and every
-> registration seam exists; the implementations land in follow-up PRs. Until
-> then, commands and `@brainbag` reply with a calm "being wired up" message.
+> **Status — scaffold.** Capture Selection as Note is implemented (context
+> menu, palette, `Ctrl/Cmd+Alt+B`); the tree, `@brainbag` recall, and wiring
+> implementations land in follow-up PRs — until then those surfaces reply with
+> a calm "being wired up" message.
 
 ## Requirements
 
@@ -35,6 +36,22 @@ exposed over MCP — in four editor surfaces:
 | `brainbag.wireWorkspace` | Brainbag: Wire Workspace to Store |
 | `brainbag.searchStore` | Brainbag: Search Notes |
 | `brainbag.refreshStore` | Brainbag: Refresh Store |
+
+## Capturing a selection
+
+Select text and run **Brainbag: Capture Selection as Note** (context menu,
+palette, or `Ctrl/Cmd+Alt+B` — `Cmd+Alt+B` on mac). A Quick Pick asks for a
+title (prefilled from the nearest Markdown heading or enclosing symbol), an
+optional category (the note's folder in the store), and an optional
+`relates_to` permalink. The note is written through the store's `write_note`,
+so the kebab-case permalink, observations, and relations stay basic-memory's
+job. The body carries the fenced selection with its language, a source block
+(file, line range, workspace, date, `vscode://` deep link), and one
+`- [reference]` observation line.
+
+Re-capturing the same lines of the same file detects the earlier note and
+offers to append to it instead of duplicating — the store's prefer-edit
+convention. The success toast offers **Open note**.
 
 ## Marketplace
 
