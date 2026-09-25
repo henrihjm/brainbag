@@ -6,9 +6,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// NewRootCommand builds the root command. Only `version`, `channel`, and
-// `changelog` are registered in this PR; later PRs add upgrade/rollback/smoke.
-// Options inject test seams — production builds pass none.
+// NewRootCommand builds the root command. Commands: version, channel,
+// changelog, smoke; later PRs add upgrade/rollback. Options inject test
+// seams — production builds pass none.
 func NewRootCommand(version string, opts ...Option) *cobra.Command {
 	o := &options{}
 	for _, apply := range opts {
@@ -23,6 +23,7 @@ func NewRootCommand(version string, opts ...Option) *cobra.Command {
 	root.AddCommand(newVersionCommand(version))
 	root.AddCommand(newChannelCommand())
 	root.AddCommand(newChangelogCommand(version, o))
+	root.AddCommand(newSmokeCommand(o))
 	return root
 }
 
