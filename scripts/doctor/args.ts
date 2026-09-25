@@ -42,6 +42,12 @@ export function parseDoctorArgs(argv: readonly string[]): ParsedArgs {
   // `doctor --help` (or `doctor --json --help …`) always answers with usage.
   if (argv.includes("--help")) return { kind: "help" };
 
+  // D6 discipline: whenever the run asked for --json, a startup error emits
+  // the JSON error object — regardless of where the offending flag sits
+  // relative to --json on the command line. Scripting consumers must never
+  // need heuristics to parse the doctor's output.
+  const jsonRequested = argv.includes("--json");
+
   const options: DoctorOptions = {
     fix: false,
     json: false,
@@ -52,7 +58,7 @@ export function parseDoctorArgs(argv: readonly string[]): ParsedArgs {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (!arg.startsWith("--")) {
-      return { kind: "error", message: `unexpected argument: ${arg}`, jsonRequested: options.json };
+      return { kind: "error", message: `unexpected argument: ${arg}`, jsonRequested };
     }
 
     const eq = arg.indexOf("=");
@@ -64,7 +70,7 @@ export function parseDoctorArgs(argv: readonly string[]): ParsedArgs {
         return {
           kind: "error",
           message: `flag ${flag} does not take a value`,
-          jsonRequested: options.json,
+          jsonRequested,
         };
       }
       if (flag === "--fix") options.fix = true;
@@ -80,7 +86,7 @@ export function parseDoctorArgs(argv: readonly string[]): ParsedArgs {
           return {
             kind: "error",
             message: `flag ${flag} requires a value`,
-            jsonRequested: options.json,
+            jsonRequested,
           };
         }
         i += 1;
@@ -88,12 +94,12 @@ export function parseDoctorArgs(argv: readonly string[]): ParsedArgs {
       }
       const problem = applyValueFlag(flag, value, options);
       if (problem !== null) {
-        return { kind: "error", message: problem, jsonRequested: options.json };
+        return { kind: "error", message: problem, jsonRequested };
       }
       continue;
     }
 
-    return { kind: "error", message: `unknown flag: ${flag}`, jsonRequested: options.json };
+    return { kind: "error", message: `unknown flag: ${flag}`, jsonRequested };
   }
 
   return { kind: "ok", options };

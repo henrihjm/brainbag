@@ -12,6 +12,7 @@ import { getChecks } from "./registry.ts";
 import { runFixPass } from "./fix/runner.ts";
 import type { FixPassResult } from "./fix/types.ts";
 import { exitCodeFor, runDoctor } from "./runner.ts";
+import type { DoctorOptions } from "./types.ts";
 
 function writeOut(text: string): void {
   process.stdout.write(`${text}\n`);
@@ -82,7 +83,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       }
       writeErr(renderStderrSummary(outcome));
       if (!options.json) {
-        writeOut(renderHumanReport(outcome, metaFrom(env)));
+        writeOut(renderHumanReport(outcome, metaFrom(env, options)));
       }
       for (const crash of outcome.crashed) {
         writeErr(`doctor: check ${crash.checkId} crashed: ${crash.message}`);
@@ -120,10 +121,10 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
 
     if (options.json) {
-      jsonOut(buildJsonReport(outcome, metaFrom(env), fixPass));
+      jsonOut(buildJsonReport(outcome, metaFrom(env, options), fixPass));
       writeErr(renderStderrSummary(outcome));
     } else {
-      writeOut(renderHumanReport(outcome, metaFrom(env), fixPass));
+      writeOut(renderHumanReport(outcome, metaFrom(env, options), fixPass));
     }
     return exitCodeFor(outcome);
   } catch (err) {
@@ -134,6 +135,6 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
 }
 
-function metaFrom(env: NodeEnvironment) {
-  return { platformOs: env.platform, home: env.home };
+function metaFrom(env: NodeEnvironment, options: DoctorOptions) {
+  return { platformOs: env.platform, home: env.home, categories: options.categories };
 }
