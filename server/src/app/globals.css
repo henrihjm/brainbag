@@ -1,3 +1,6 @@
+/* brainbag brand tokens — the kit in brand/ is the source of truth. */
+@import '../../../brand/tokens.css';
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -11,16 +14,35 @@ body {
 }
 
 body {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
-  line-height: 1.5;
+  background: var(--bb-surface);
+  color: var(--bb-ink);
+  font: var(--bb-text-body);
+  /* Geist is loaded by layout.tsx via next/font; the loaded family leads and
+     the kit's stack (--bb-font-sans) follows as fallback. */
+  font-family: var(--font-geist-sans, 'Geist'), var(--bb-font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 main {
   max-width: 48rem;
   margin: 0 auto;
   padding: 3rem 1.5rem;
+}
+
+.eyebrow {
+  color: var(--bb-blue-600);
+  font: var(--bb-text-label);
+  letter-spacing: var(--bb-tracking-label);
+  text-transform: var(--bb-transform-label);
+}
+
+h1 {
+  font: var(--bb-text-h1);
+  margin-top: 0.75rem;
+}
+
+.lede {
+  color: var(--bb-ink-muted);
+  margin-top: 0.75rem;
+  max-width: 36rem;
 }
