@@ -1,16 +1,43 @@
+/* brainbag desktop styling — consumes brand/tokens.css (loaded in main.tsx).
+ * No hardcoded surface/ink hexes here: every color is a --bb-* token.
+ * Blue is interactive-or-brand only; body text is always ink. */
+
 :root {
-  font-family: Inter, system-ui, -apple-system, sans-serif;
-  color-scheme: dark;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+  }
 }
 
 body {
   margin: 0;
-  background: #16181d;
-  color: #e6e8eb;
+  font: var(--bb-text-body);
+  background: var(--bb-surface);
+  color: var(--bb-ink);
 }
 
 #root {
   height: 100dvh;
+}
+
+/* ---- Brand lockup (mark + wordmark) ----------------------------------- */
+
+.lockup {
+  align-items: center;
+  color: var(--bb-ink);
+  display: flex;
+  font: var(--bb-text-display);
+  gap: 0.75rem;
+  justify-content: center;
+  margin: 0;
+}
+
+.lockup img {
+  height: 48px;
+  width: 48px;
 }
 
 /* ---- Three-pane shell ------------------------------------------------- */
@@ -29,8 +56,8 @@ body {
 /* ---- Notes sidebar ---------------------------------------------------- */
 
 .sidebar {
-  background: #1b1e24;
-  border-right: 1px solid #2a2e36;
+  background: var(--bb-surface-2);
+  border-right: 1px solid var(--bb-edge);
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -39,16 +66,16 @@ body {
 }
 
 .sidebar h2 {
-  color: #8a9099;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  color: var(--bb-ink-muted);
+  font: var(--bb-text-label);
+  letter-spacing: var(--bb-tracking-label);
   margin: 0.9rem 0 0.2rem;
-  text-transform: uppercase;
+  text-transform: var(--bb-transform-label);
 }
 
 .search-input {
-  background: #23262e;
-  border: 1px solid #33373f;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-edge);
   border-radius: 8px;
   box-sizing: border-box;
   color: inherit;
@@ -58,7 +85,7 @@ body {
 }
 
 .search-input:focus {
-  border-color: #3b6ef6;
+  border-color: var(--bb-blue-600);
   outline: none;
 }
 
@@ -73,7 +100,7 @@ body {
   background: none;
   border: none;
   border-radius: 6px;
-  color: #c6cad1;
+  color: var(--bb-ink);
   cursor: pointer;
   font: inherit;
   padding: 0.35rem 0.55rem;
@@ -84,13 +111,13 @@ body {
 
 .folder-item:hover,
 .note-item:hover {
-  background: #242830;
+  background: var(--bb-surface);
 }
 
 .folder-item.active,
 .note-item.active {
-  background: #2a3145;
-  color: #fff;
+  background: var(--bb-blue-100);
+  color: var(--bb-ink);
 }
 
 .tag-list {
@@ -100,10 +127,10 @@ body {
 }
 
 .tag-chip {
-  background: #23262e;
-  border: 1px solid #33373f;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-edge);
   border-radius: 999px;
-  color: #b7bdc7;
+  color: var(--bb-ink-muted);
   cursor: pointer;
   font: inherit;
   font-size: 0.8rem;
@@ -111,9 +138,9 @@ body {
 }
 
 .tag-chip.active {
-  background: #3b6ef6;
-  border-color: #3b6ef6;
-  color: #fff;
+  background: var(--bb-blue-600);
+  border-color: var(--bb-blue-600);
+  color: #ffffff;
 }
 
 .note-list {
@@ -132,21 +159,21 @@ body {
 }
 
 .note-meta {
-  color: #8a9099;
+  color: var(--bb-ink-muted);
   font-size: 0.76rem;
   margin: 0.15rem 0 0;
 }
 
 .empty-state {
-  color: #8a9099;
+  color: var(--bb-ink-muted);
   font-size: 0.88rem;
   line-height: 1.5;
   padding: 0.75rem 0.25rem;
 }
 
 .empty-state button {
-  background: #242830;
-  border: 1px solid #33373f;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-edge);
   border-radius: 8px;
   color: inherit;
   cursor: pointer;
@@ -156,12 +183,12 @@ body {
 }
 
 .empty-state button:hover {
-  background: #2a2f3a;
+  background: var(--bb-blue-50);
 }
 
 .sidebar-footer {
-  color: #6f757e;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--bb-ink-faint);
+  font-family: var(--bb-font-mono);
   font-size: 0.7rem;
   margin-top: auto;
   overflow: hidden;
@@ -184,18 +211,18 @@ body {
 }
 
 .note-path {
-  color: #8a9099;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--bb-ink-muted);
+  font-family: var(--bb-font-mono);
   font-size: 0.76rem;
   margin: 0;
 }
 
 .editor-body {
-  background: #1b1e24;
-  border: 1px solid #2a2e36;
+  background: var(--bb-surface-2);
+  border: 1px solid var(--bb-edge);
   border-radius: 8px;
   flex: 1;
-  font: 0.86rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: var(--bb-text-data);
   margin: 1.25rem 0 0;
   overflow-y: auto;
   padding: 1rem;
@@ -203,13 +230,13 @@ body {
 }
 
 .editor-hint {
-  color: #7d838c;
+  color: var(--bb-ink-muted);
   font-size: 0.8rem;
   margin: 0.75rem 0 0;
 }
 
 .pane-empty {
-  color: #7d838c;
+  color: var(--bb-ink-muted);
   display: grid;
   height: 100%;
   place-items: center;
@@ -218,8 +245,8 @@ body {
 /* ---- Right panel ------------------------------------------------------ */
 
 .right-panel {
-  background: #1b1e24;
-  border-left: 1px solid #2a2e36;
+  background: var(--bb-surface-2);
+  border-left: 1px solid var(--bb-edge);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -227,15 +254,15 @@ body {
 }
 
 .right-panel h3 {
-  color: #8a9099;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  color: var(--bb-ink-muted);
+  font: var(--bb-text-label);
+  letter-spacing: var(--bb-tracking-label);
   margin: 0 0 0.4rem;
-  text-transform: uppercase;
+  text-transform: var(--bb-transform-label);
 }
 
 .panel-hint {
-  color: #7d838c;
+  color: var(--bb-ink-muted);
   font-size: 0.8rem;
   line-height: 1.5;
   margin: 0;
@@ -259,40 +286,33 @@ body {
   text-align: center;
 }
 
-.no-vault-card h1 {
-  font-size: 2.5rem;
-  letter-spacing: 0.35em;
-  margin: 0;
-  text-indent: 0.35em;
-}
-
 .tagline {
-  color: #9aa0a8;
+  color: var(--bb-ink-muted);
   margin: 0;
 }
 
 .no-vault-copy {
-  color: #b7bdc7;
+  color: var(--bb-ink);
   line-height: 1.55;
   margin: 0.5rem 0 0.75rem;
 }
 
 .vault-missing {
-  background: #33262b;
-  border: 1px solid #57333c;
+  background: var(--bb-surface-2);
+  border: 1px solid var(--bb-bad);
   border-radius: 8px;
-  color: #e8b4bd;
+  color: var(--bb-ink);
   font-size: 0.86rem;
   padding: 0.6rem 0.8rem;
 }
 
 .no-vault-card code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--bb-font-mono);
   font-size: 0.8rem;
 }
 
 .or {
-  color: #6f757e;
+  color: var(--bb-ink-faint);
   margin: 0;
 }
 
@@ -302,8 +322,8 @@ body {
 }
 
 .no-vault-card input {
-  background: #23262e;
-  border: 1px solid #33373f;
+  background: var(--bb-surface);
+  border: 1px solid var(--bb-edge);
   border-radius: 8px;
   color: inherit;
   flex: 1;
@@ -312,22 +332,22 @@ body {
 }
 
 .no-vault-card input:focus {
-  border-color: #3b6ef6;
+  border-color: var(--bb-blue-600);
   outline: none;
 }
 
 .pick-error {
-  color: #e8b4bd;
+  color: var(--bb-bad);
   font-size: 0.86rem;
   margin: 0;
 }
 
 button.primary,
 .no-vault-card button {
-  background: #3b6ef6;
+  background: var(--bb-blue-600);
   border: none;
   border-radius: 8px;
-  color: #fff;
+  color: #ffffff;
   cursor: pointer;
   font: inherit;
   padding: 0.5rem 1rem;
@@ -335,7 +355,12 @@ button.primary,
 
 button.primary:hover,
 .no-vault-card button:hover {
-  background: #4a7af8;
+  background: var(--bb-blue-500);
+}
+
+button.primary:active,
+.no-vault-card button:active {
+  background: var(--bb-blue-700);
 }
 
 button:disabled {
@@ -344,7 +369,7 @@ button:disabled {
 }
 
 .loading-screen {
-  color: #8a9099;
+  color: var(--bb-ink-muted);
   display: grid;
   height: 100dvh;
   place-items: center;

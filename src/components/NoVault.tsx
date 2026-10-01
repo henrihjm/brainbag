@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { VaultError, type VaultStatus } from '../vault/types'
+import { Lockup } from './Lockup'
 
 interface NoVaultProps {
   status: VaultStatus
@@ -35,7 +36,7 @@ export function NoVault({ status, onPick }: NoVaultProps) {
   return (
     <main className="no-vault" aria-label="Choose a vault">
       <div className="no-vault-card">
-        <h1>PT</h1>
+        <Lockup />
         <p className="tagline">Your knowledge layer, on this Mac.</p>
         {status.vaultPath !== null && !status.exists && (
           <p className="vault-missing" role="alert">

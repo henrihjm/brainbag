@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { EditorPane } from './components/EditorPane'
 import { NoVault } from './components/NoVault'
 import { NotesSidebar } from './components/NotesSidebar'
+import { Lockup } from './components/Lockup'
 import { RightPanel } from './components/RightPanel'
 import type { Note, VaultStatus } from './vault/types'
 import { createVaultClient, type VaultClient } from './vault/VaultClient'
@@ -129,7 +130,7 @@ function StateScreen({ message, onRetry }: { message: string; onRetry: () => voi
   return (
     <main className="no-vault" aria-label="Vault error">
       <div className="no-vault-card">
-        <h1>PT</h1>
+        <Lockup />
         <p className="vault-missing" role="alert">
           Couldn’t reach the vault: {message}
         </p>
