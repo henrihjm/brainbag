@@ -1,26 +1,49 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "../../../brand/tokens.css";
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--bb-surface);
+  --color-foreground: var(--bb-ink);
+
+  /* brainbag tokens → utilities: bg-bb-*, text-bb-*, border-bb-* */
+  --color-bb-surface: var(--bb-surface);
+  --color-bb-surface-2: var(--bb-surface-2);
+  --color-bb-ink: var(--bb-ink);
+  --color-bb-ink-muted: var(--bb-ink-muted);
+  --color-bb-ink-faint: var(--bb-ink-faint);
+  --color-bb-edge: var(--bb-edge);
+  --color-bb-blue-50: var(--bb-blue-50);
+  --color-bb-blue-100: var(--bb-blue-100);
+  --color-bb-blue-200: var(--bb-blue-200);
+  --color-bb-blue-300: var(--bb-blue-300);
+  --color-bb-blue-400: var(--bb-blue-400);
+  --color-bb-blue-500: var(--bb-blue-500);
+  --color-bb-blue-600: var(--bb-blue-600);
+  --color-bb-blue-700: var(--bb-blue-700);
+  --color-bb-blue-800: var(--bb-blue-800);
+  --color-bb-blue-900: var(--bb-blue-900);
+  --color-bb-blue-950: var(--bb-blue-950);
+  --color-bb-navy-900: var(--bb-navy-900);
+  --color-bb-amber-500: var(--bb-amber-500);
+  --color-bb-ok: var(--bb-ok);
+  --color-bb-warn: var(--bb-warn);
+  --color-bb-bad: var(--bb-bad);
+
+  --font-sans: var(--bb-font-sans);
+  --font-mono: var(--bb-font-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* next/font registers its families under whatever name the loader emits —
+ * bind the loader variables ahead of the kit stacks so --bb-* type tokens
+ * always resolve to the actually-loaded faces (verified: "Geist, 'Geist
+ * Fallback'"). Declared after the import; the kit's values stay untouched. */
+:root {
+  --bb-font-sans: var(--font-geist-sans), sans-serif;
+  --bb-font-mono: var(--font-geist-mono), monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background: var(--bb-surface);
+  color: var(--bb-ink);
+  font-family: var(--bb-font-sans);
 }

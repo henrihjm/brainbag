@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "PT",
-    template: "%s · PT",
+    default: "brainbag",
+    template: "%s · brainbag",
   },
   description: "A model context memory layer.",
 };
@@ -29,12 +29,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+    // Font variables live on <html> so the :root binding of --bb-font-sans
+    // (globals.css) can resolve them at the scope where it is declared.
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable}`}
+    >
+      <body className="antialiased">{children}</body>
     </html>
   );
 }
