@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! Thin Tauri command wrappers — every UI feature reduces to one of these
 //! (the spec's IPC contract). All logic lives in the `vault` module.
 

@@ -149,6 +149,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "brainbag"
+version = "0.1.0"
+dependencies = [
+ "indexmap 2.14.2",
+ "proptest",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tauri",
+ "tauri-build",
+ "tempfile",
+]
+
+[[package]]
+name = "brief-engine"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "brotli"
 version = "8.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2407,20 +2429,6 @@ dependencies = [
  "rusty-fork",
  "tempfile",
  "unarray",
-]
-
-[[package]]
-name = "brainbag"
-version = "0.1.0"
-dependencies = [
- "indexmap 2.14.2",
- "proptest",
- "serde",
- "serde_json",
- "serde_yaml",
- "tauri",
- "tauri-build",
- "tempfile",
 ]
 
 [[package]]

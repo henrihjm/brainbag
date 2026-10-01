@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Execute the ```bash exec examples in docs/*.md and assert their expect blocks.
 
 A fenced block tagged ```bash exec is a live example: it runs in a scratch

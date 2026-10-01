@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 #
 # Fails when a topic folder has no owning line in .github/CODEOWNERS, or when
 # the /topics/** catch-all is missing. Runs in this space repo's own CI.

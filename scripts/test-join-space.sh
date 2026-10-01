@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 #
 # Stubbed acceptance test for join-space.sh — no network, no real bm/git/gh.
 #

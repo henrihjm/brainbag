@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { learningEventId, type LearningEvent } from "./learning-event";
 
 /** Sequential suffix so distinct fixtures never collide on the dedupe key. */

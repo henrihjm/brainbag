@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 'use strict';
 
 // `bbs` Script Filter — searches the basic-memory store via `bm tool

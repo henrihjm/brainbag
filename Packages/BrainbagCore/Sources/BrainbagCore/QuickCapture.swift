@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import Foundation
 
 /// Turns a raw capture string into a valid, collision-safe note definition.

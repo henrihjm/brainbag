@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { describe, expect, it } from "vitest";
 import type { ImportableFile, SourceConnector } from "@/lib/connectors/source-connector";
 import { UnsupportedImportError } from "@/lib/connectors/source-connector";

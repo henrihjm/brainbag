@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import Database from 'better-sqlite3';
 import {
   drizzle,
@@ -6,7 +9,12 @@ import {
 
 import * as schema from './schema';
 
-export type Db = BetterSQLite3Database<typeof schema>;
+// drizzle() returns the database intersected with `{ $client }` (the raw
+// better-sqlite3 handle); keeping the intersection lets tests close the
+// connection without casts.
+export type Db = BetterSQLite3Database<typeof schema> & {
+  $client: Database.Database;
+};
 
 /**
  * Create a Drizzle-wrapped SQLite connection.

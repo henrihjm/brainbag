@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // Package cli assembles the brainbag command surface. Commands ship here as
 // later PRs add them (spec: upgrade, rollback, changelog, smoke).
 package cli

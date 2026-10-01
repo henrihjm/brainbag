@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! Command-line surface of the `brainbag` binary (clap derive).
 //!
 //! Flags are parsed and validated here; their behavior lands in the engine

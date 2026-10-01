@@ -1,0 +1,104 @@
+---
+import { getCollection, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+export async function getStaticPaths() {
+  const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+  return docs.map((doc) => ({ params: { slug: doc.id }, props: { doc } }));
+}
+
+interface Props {
+  doc: CollectionEntry<"docs">;
+}
+
+const { doc } = Astro.props;
+const { Content } = await render(doc);
+const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title={`${doc.data.title} — brainbag docs`} description={doc.data.description}>
+  <div class="wrap docs-layout">
+    <aside aria-label="Docs navigation">
+      <p class="side-title">Docs</p>
+      <ul>
+        {docs.map((d) => (
+          <li>
+            <a href={`/docs/${d.id}`} aria-current={d.id === doc.id ? "page" : undefined}>
+              {d.data.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {
+        docs.length === 0 && (
+          <p class="empty">
+            Docs are being ported from the README — pages land here as they're ready.
+          </p>
+        )
+      }
+    </aside>
+    <article>
+      <h1>{doc.data.title}</h1>
+      <p class="lede">{doc.data.description}</p>
+      <Content />
+    </article>
+  </div>
+</Base>
+
+<style>
+  .docs-layout {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    gap: 2.5rem;
+    padding-top: 2.5rem;
+  }
+  aside {
+    border-right: 1px solid var(--line);
+    padding-right: 1.25rem;
+  }
+  .side-title {
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-dim);
+  }
+  aside ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  aside a {
+    color: var(--ink-dim);
+    text-decoration: none;
+  }
+  aside a:hover {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  aside a[aria-current="page"] {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .empty {
+    color: var(--ink-dim);
+    font-size: 0.875rem;
+  }
+  article h1 {
+    margin-bottom: 0.25rem;
+  }
+  .lede {
+    color: var(--ink-dim);
+    margin-top: 0;
+  }
+  @media (max-width: 760px) {
+    .docs-layout {
+      grid-template-columns: 1fr;
+    }
+    aside {
+      border-right: 0;
+      padding-right: 0;
+    }
+  }
+</style>

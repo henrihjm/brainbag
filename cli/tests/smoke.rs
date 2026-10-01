@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! Smoke tests for the scaffolded `brainbag` binary.
 //!
 //! Pins the CLI surface (help exits 0) and the stub exit-code behavior:

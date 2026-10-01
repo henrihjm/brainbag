@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 export default function AppPage() {
   return (
     <main className="min-h-screen px-8 py-6">

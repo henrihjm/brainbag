@@ -1,0 +1,106 @@
+---
+// The README's per-tool integration table, shipped verbatim — all 7 rows, all
+// caveats. The site's job is presentation, never rosier claims: when a row
+// changes in the README, change it here too.
+---
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Tool</th><th>Wiring</th><th>Capture</th><th>Recall</th><th>Day one?</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Claude Code</td>
+        <td><code>claude mcp add</code> (installer does it) + plugin add-on</td>
+        <td>AI writes notes; <code>/basic-memory:remember</code>; pre-compaction checkpoints</td>
+        <td>Session-start briefing pulls your context in</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Claude Desktop</td>
+        <td><code>claude_desktop_config.json</code></td>
+        <td>AI writes notes as you talk</td>
+        <td>Semantic + full-text search via MCP tools</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Cursor</td>
+        <td><code>.cursor/mcp.json</code> (project) or <code>~/.cursor/mcp.json</code> (global)</td>
+        <td>Agent writes notes during tasks</td>
+        <td>Same MCP tools</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Codex CLI</td>
+        <td><code>~/.codex/config.toml</code></td>
+        <td>Agent writes notes during tasks</td>
+        <td>Same MCP tools</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>VS Code</td>
+        <td><code>mcp.json</code> (<code>"servers"</code> key)</td>
+        <td>Agent writes notes during tasks</td>
+        <td>Same MCP tools</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>ChatGPT</td>
+        <td>Connector to Basic Memory Cloud (see below)</td>
+        <td>Ask it to remember a note</td>
+        <td>Same store via <code>search</code>/<code>fetch</code></td>
+        <td>Yes, via cloud</td>
+      </tr>
+      <tr>
+        <td>You (no AI)</td>
+        <td>Editor, Obsidian, git</td>
+        <td>Edit the Markdown directly</td>
+        <td>Grep it, graph it, read it</td>
+        <td>Yes</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p class="warning">
+  A client with no MCP support and no connector gets nothing, silently — the table is the
+  checklist. Without the plugin, Claude Code still reads and writes the store; it just skips
+  the briefings and checkpoints.
+</p>
+
+<style>
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  td {
+    color: var(--ink-dim);
+  }
+  td:first-child {
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  td code {
+    white-space: nowrap;
+  }
+  .warning {
+    color: var(--ink-dim);
+    font-size: 0.9rem;
+    margin-top: 0.9rem;
+  }
+</style>

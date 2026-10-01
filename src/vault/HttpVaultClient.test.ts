@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HttpVaultClient } from './HttpVaultClient'
 import { VaultError } from './types'

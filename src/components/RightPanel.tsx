@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 /**
  * Right pane skeleton: MCP client rows and the live activity feed land in
  * follow-up PRs. Copy is deliberately honest about what the app cannot know

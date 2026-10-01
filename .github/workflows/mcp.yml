@@ -36,6 +36,16 @@ jobs:
       - name: ESLint
         run: npm run lint
 
+      # Clean-room gate: the package is file-format compatible with upstream
+      # Basic Memory but must never import it (AGPL-3.0). Any quoted
+      # `basic_memory` module specifier in source or tests is a violation.
+      - name: Clean-room gate — never import basic_memory (AGPL-3.0)
+        run: |
+          if grep -rEn '"basic_memory"|'"'"'basic_memory'"'"'' src test; then
+            echo "::error::clean-room violation: basic_memory import found — compatibility is file-format level only (upstream is AGPL-3.0)"
+            exit 1
+          fi
+
       - name: TypeScript (strict)
         run: npm run typecheck
 

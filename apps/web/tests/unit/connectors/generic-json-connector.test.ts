@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { describe, expect, it } from "vitest";
 import { GenericJsonConnector } from "@/lib/connectors/generic-json-connector";
 import { LearningEventSchema } from "@/lib/events/learning-event";

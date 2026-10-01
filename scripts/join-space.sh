@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 #
 # Join a team memory space: clone the shared repo next to your personal store
 # and register it as a second basic-memory project.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! The binary's exit-code contract.
 //!
 //! Spec: 0 = clean/success, 1 = findings reported at or above the threshold,

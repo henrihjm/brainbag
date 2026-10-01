@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Verify configs/ snippets and README claims against the official basic-memory README.
 
 Fetches the upstream README (raw GitHub), extracts its fenced code blocks, and

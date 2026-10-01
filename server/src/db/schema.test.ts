@@ -1,14 +1,26 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { describe, expect, it } from 'vitest';
 
 import {
   apiTokens,
+  devices,
   entities,
   observations,
+  oneTimeCodes,
   relations,
   sessions,
+  syncFiles,
   users,
 } from './schema';
-import type { Db } from './index';
+import { createDb, type Db } from './index';
 import { createTestDb } from './test-db';
 
 // Whole-second timestamp: mode 'timestamp' stores seconds, so fractional
@@ -262,5 +274,234 @@ describe('relations', () => {
         })
         .run(),
     ).toThrowError(/FOREIGN KEY constraint failed/);
+  });
+});
+
+describe('devices', () => {
+  it('stores a device with null last_seen_at and revoked_at by default', () => {
+    const db = createTestDb();
+    const alice = insertUser(db, 'u-1', 'alice@example.com');
+
+    const [device] = db
+      .insert(devices)
+      .values({
+        id: 'd-1',
+        userId: alice.id,
+        name: 'studio Mac',
+        tokenHash: 'a'.repeat(64),
+        createdAt: SEED_TIME,
+      })
+      .returning()
+      .all();
+
+    expect(device.name).toBe('studio Mac');
+    expect(device.tokenHash).toHaveLength(64);
+    expect(device.lastSeenAt).toBeNull();
+    expect(device.revokedAt).toBeNull();
+  });
+
+  it('rejects a device for a missing user (foreign key)', () => {
+    const db = createTestDb();
+
+    expect(() =>
+      db
+        .insert(devices)
+        .values({
+          id: 'd-1',
+          userId: 'no-such-user',
+          name: 'x',
+          tokenHash: 'a'.repeat(64),
+          createdAt: SEED_TIME,
+        })
+        .run(),
+    ).toThrowError(/FOREIGN KEY constraint failed/);
+  });
+
+  it('rejects a duplicate token hash (unique)', () => {
+    const db = createTestDb();
+    const alice = insertUser(db, 'u-1', 'alice@example.com');
+
+    const mint = (id: string) =>
+      db
+        .insert(devices)
+        .values({
+          id,
+          userId: alice.id,
+          name: id,
+          tokenHash: 'a'.repeat(64),
+          createdAt: SEED_TIME,
+        })
+        .run();
+
+    mint('d-1');
+    expect(() => mint('d-2')).toThrowError(
+      /UNIQUE constraint failed: devices\.token_hash/,
+    );
+  });
+});
+
+describe('one_time_codes', () => {
+  it('stores an issued code with null consumed_at', () => {
+    const db = createTestDb();
+
+    const [code] = db
+      .insert(oneTimeCodes)
+      .values({
+        id: 'c-1',
+        email: 'alice@example.com',
+        codeHash: 'b'.repeat(64),
+        requestIp: '203.0.113.7',
+        createdAt: SEED_TIME,
+        expiresAt: new Date('2024-09-25T18:15:00Z'),
+      })
+      .returning()
+      .all();
+
+    expect(code.email).toBe('alice@example.com');
+    expect(code.requestIp).toBe('203.0.113.7');
+    expect(code.consumedAt).toBeNull();
+    expect(code.expiresAt.getTime()).toBe(
+      new Date('2024-09-25T18:15:00Z').getTime(),
+    );
+  });
+
+  it('rejects a duplicate code hash (unique)', () => {
+    const db = createTestDb();
+
+    const issue = (id: string) =>
+      db
+        .insert(oneTimeCodes)
+        .values({
+          id,
+          email: 'alice@example.com',
+          codeHash: 'b'.repeat(64),
+          createdAt: SEED_TIME,
+          expiresAt: new Date('2024-09-25T18:15:00Z'),
+        })
+        .run();
+
+    issue('c-1');
+    expect(() => issue('c-2')).toThrowError(
+      /UNIQUE constraint failed: one_time_codes\.code_hash/,
+    );
+  });
+});
+
+describe('sync_files', () => {
+  function insertFile(
+    db: Db,
+    id: string,
+    userId: string,
+    path: string,
+    version: number,
+    seq: number,
+  ) {
+    return db
+      .insert(syncFiles)
+      .values({
+        id,
+        userId,
+        path,
+        hash: 'c'.repeat(64),
+        version,
+        seq,
+        modifiedAt: SEED_TIME,
+      })
+      .returning()
+      .get();
+  }
+
+  it('defaults deleted to false and round-trips the path', () => {
+    const db = createTestDb();
+    const alice = insertUser(db, 'u-1', 'alice@example.com');
+
+    const file = insertFile(db, 'f-1', alice.id, 'notes/icebergs.md', 1, 1);
+    expect(file.deleted).toBe(false);
+    expect(file.path).toBe('notes/icebergs.md');
+    expect(file.hash).toHaveLength(64);
+  });
+
+  it('rejects the same (user, path, version) twice — versions are never reused', () => {
+    const db = createTestDb();
+    const alice = insertUser(db, 'u-1', 'alice@example.com');
+    insertFile(db, 'f-1', alice.id, 'notes/icebergs.md', 1, 1);
+
+    expect(() =>
+      insertFile(db, 'f-2', alice.id, 'notes/icebergs.md', 1, 2),
+    ).toThrowError(
+      /UNIQUE constraint failed: sync_files\.user_id, sync_files\.path, sync_files\.version/,
+    );
+  });
+
+  it('lets two users hold the same path at the same version (scope is per user)', () => {
+    const db = createTestDb();
+    const alice = insertUser(db, 'u-1', 'alice@example.com');
+    const bob = insertUser(db, 'u-2', 'bob@example.com');
+
+    const a = insertFile(db, 'f-1', alice.id, 'notes/shared.md', 1, 1);
+    const b = insertFile(db, 'f-2', bob.id, 'notes/shared.md', 1, 1);
+
+    expect(a.path).toBe('notes/shared.md');
+    expect(b.path).toBe('notes/shared.md');
+    expect(db.select().from(syncFiles).all()).toHaveLength(2);
+  });
+
+  it('rejects a file for a missing user (foreign key)', () => {
+    const db = createTestDb();
+
+    expect(() =>
+      insertFile(db, 'f-1', 'no-such-user', 'notes/x.md', 1, 1),
+    ).toThrowError(/FOREIGN KEY constraint failed/);
+  });
+});
+
+describe('migrations on a fresh SQLite file', () => {
+  it('applies every checked-in migration to a brand-new database file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'brainbag-db-'));
+    const db = createDb(join(dir, 'fresh.db'));
+    try {
+      // Not a schema push: the exact SQL that ships, applied in order.
+      migrate(db, {
+        migrationsFolder: fileURLToPath(
+          new URL('../../drizzle', import.meta.url),
+        ),
+      });
+
+      // Every sync table is present and writable on the fresh file.
+      const alice = insertUser(db, 'u-1', 'alice@example.com');
+      db.insert(devices)
+        .values({
+          id: 'd-1',
+          userId: alice.id,
+          name: 'studio Mac',
+          tokenHash: 'a'.repeat(64),
+          createdAt: SEED_TIME,
+        })
+        .run();
+      db.insert(oneTimeCodes)
+        .values({
+          id: 'c-1',
+          email: 'alice@example.com',
+          codeHash: 'b'.repeat(64),
+          createdAt: SEED_TIME,
+          expiresAt: SEED_TIME,
+        })
+        .run();
+      db.insert(syncFiles)
+        .values({
+          id: 'f-1',
+          userId: alice.id,
+          path: 'notes/icebergs.md',
+          hash: null,
+          version: 1,
+          seq: 1,
+          deleted: true,
+          modifiedAt: SEED_TIME,
+        })
+        .run();
+    } finally {
+      db.$client.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Unit tests for scripts/run_doc_examples.py.
 
 Stdlib unittest only — this repo has no Python test runner configured.

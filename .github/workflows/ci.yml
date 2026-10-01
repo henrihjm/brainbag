@@ -1,6 +1,7 @@
-# CI for the PT setup kit: shell hygiene on install.sh, the brainbag launcher,
-# and every script under scripts/ and space/, plus the brainbag demo
-# acceptance tests.
+# CI for the brainbag setup kit: shell hygiene on install.sh, the brainbag
+# launcher, and every script under scripts/ and space/, plus the brainbag demo
+# acceptance tests, the two launcher extensions under extensions/, and the
+# license compliance gate (SPDX headers, LICENSE, manifest fields).
 name: CI
 
 on:
@@ -27,3 +28,75 @@ jobs:
 
       - name: Acceptance tests for brainbag demo
         run: bash tests/test-demo.sh
+
+  raycast:
+    name: raycast extension (lint + typecheck + tests + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extensions/raycast
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extensions/raycast/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (ESLint + Prettier)
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests (vitest)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  alfred:
+    name: alfred workflow (plist validation + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extensions/alfred
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build bundle (build-alfred.py validates the plist with plistlib)
+        run: python3 scripts/build-alfred.py --out dist/brainbag.alfredworkflow
+
+      - name: Contract tests (node --test)
+        run: npm test
+
+  hygiene:
+    name: no legacy-name residue in manifests and workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: No standalone legacy token in manifests or workflow files
+        run: |
+          ! grep -riw '[p]t' . \
+            --include="package.json" \
+            --include="*.yml" \
+            --exclude-dir=node_modules \
+            --exclude-dir=.git
+
+  license:
+    name: license gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SPDX headers, LICENSE, and manifest license fields
+        run: bash scripts/check_license.sh
