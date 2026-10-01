@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!--
+    brainbag mark — concept A, "b-as-bag"
+    Rounded tile carrying a white lowercase b; the ascender hooks left like a
+    bag handle, so the mark reads as the letter first and the bag second.
+
+    Variants ship as <symbol>s below. Standalone render (rasterizers, <img>
+    tags, GitHub camo) shows the primary blue mark. To use a variant, inline
+    the symbol or reference it after loading this file:
+
+      <svg viewBox="0 0 512 512"><use href="mark.svg#bb-mark-white"/></svg>
+
+    Tile 512, corner radius 115 (22.5%). Glyph is a monoline stroke — width 64,
+    round caps — sized so stem, bowl and hook all read at 16 px.
+  -->
+  <title>brainbag mark</title>
+  <desc>A rounded blue tile carrying a white lowercase b whose ascender hooks left like a bag handle.</desc>
+
+  <defs>
+    <!-- Primary glyph, white on a blue tile -->
+    <g id="bb-glyph" fill="none" stroke="#ffffff" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+      <!-- stem + bag-handle hook: baseline (392), ascender hooks left, tip falling open -->
+      <path d="M 192 392 L 192 180 C 192 96 96 96 96 140"/>
+      <!-- bowl, overshooting to meet the stem cap line at y = 424 -->
+      <circle cx="290" cy="302" r="90"/>
+    </g>
+  </defs>
+
+  <!-- Primary: blue tile, white glyph -->
+  <g id="bb-mark-blue">
+    <rect width="512" height="512" rx="115" fill="#3b6ef6"/>
+    <use href="#bb-glyph"/>
+  </g>
+
+  <!-- Variant: white tile, blue glyph — dark contexts -->
+  <symbol id="bb-mark-white" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="115" fill="#ffffff"/>
+    <g fill="none" stroke="#3b6ef6" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 192 392 L 192 180 C 192 96 96 96 96 140"/>
+      <circle cx="290" cy="302" r="90"/>
+    </g>
+  </symbol>
+
+  <!-- Variant: navy tile, white glyph — legacy dark-context surfaces -->
+  <symbol id="bb-mark-navy" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="115" fill="#16181d"/>
+    <g fill="none" stroke="#ffffff" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 192 392 L 192 180 C 192 96 96 96 96 140"/>
+      <circle cx="290" cy="302" r="90"/>
+    </g>
+  </symbol>
+</svg>
