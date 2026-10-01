@@ -3,7 +3,12 @@
 # Copyright 2026 Henri Makivirta
 
 #
-# PT — portable knowledge layer installer.
+# brainbag — your portable knowledge layer. Installer.
+#
+# Brand note: the banner and color constants below are inlined copies of
+# brand/banner.txt and the terminal block of brand/tokens.json — this script
+# is fetched standalone (curl | bash) and cannot read brand/. brand/ is the
+# source of truth; keep the copies in sync.
 #
 # Sets up the basic-memory knowledge store (plain Markdown in ~/basic-memory),
 # wires it into Claude Code over MCP, and prints copy-paste pointers for the
@@ -20,8 +25,58 @@ set -euo pipefail
 # dependency resolution fails.
 MCP_SERVER_CMD=(uvx --prerelease=allow basic-memory mcp)
 
-step() { printf '\n==> %s\n' "$1"; }
+# --- brand colors --------------------------------------------------------------
+# Inlined from the terminal block of brand/tokens.json: truecolor with a
+# 256-color fallback. Zero escapes when stdout is not a TTY or NO_COLOR is set
+# (https://no-color.org) — piped output stays plain.
+BB_BLUE=""
+BB_OK=""
+BB_BAD=""
+BB_RESET=""
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  case "${COLORTERM:-}" in
+  truecolor | 24bit)
+    BB_BLUE=$'\e[38;2;59;110;246m' # blue-600 #3b6ef6
+    BB_OK=$'\e[38;2;22;163;74m'    # ok      #16a34a
+    BB_BAD=$'\e[38;2;220;38;38m'   # bad     #dc2626
+    BB_RESET=$'\e[0m'
+    ;;
+  *)
+    case "${TERM:-}" in
+    *256*)
+      BB_BLUE=$'\e[38;5;69m' # 256-color fallback for #3b6ef6
+      BB_OK=$'\e[38;5;35m'
+      BB_BAD=$'\e[38;5;160m'
+      BB_RESET=$'\e[0m'
+      ;;
+    esac
+    ;;
+  esac
+fi
+
+# Blue is for the banner and step markers only; green/red are verdict colors
+# (success/failure) and nothing else — see tokens.json terminal.rules.
+step() { printf '\n%s==> %s%s\n' "$BB_BLUE" "$1" "$BB_RESET"; }
 say()  { printf '    %s\n' "$1"; }
+ok()   { printf '%s%s%s\n' "$BB_OK" "$1" "$BB_RESET"; }
+err()  { printf '%s%s%s\n' "$BB_BAD" "$1" "$BB_RESET" >&2; }
+
+# Banner: verbatim copy of brand/banner.txt.
+print_banner() {
+  printf '%s' "$BB_BLUE"
+  cat <<'BB_BANNER'
+ _             _      _
+| |__ _ _ __ _(_)_ _ | |__  __ _ __ _
+| '_ \ '_/ _` | | ' \| '_ \/ _` / _` |
+|_.__/_| \__,_|_|_||_|_.__/\__,_\__, |
+                                |___/
+
+your portable knowledge layer
+BB_BANNER
+  printf '%s\n' "$BB_RESET"
+}
+
+print_banner
 
 # --- [1/5] uv ---------------------------------------------------------------
 
@@ -35,7 +90,7 @@ else
   # shell gets the path from the profile the installer edits).
   export PATH="$HOME/.local/bin:$PATH"
   if ! command -v uv >/dev/null 2>&1; then
-    echo "error: the uv installer finished but 'uv' is not on PATH" >&2
+    err "error: the uv installer finished but 'uv' is not on PATH"
     exit 1
   fi
   say "Installed: $(command -v uv)"
@@ -98,10 +153,9 @@ cat <<'EOF'
 
     A few lines is enough: who you are, current projects, preferences.
     Then open Claude Code and ask: "what do you know about me?"
-
-Setup complete. Newly installed commands live in ~/.local/bin — make sure it
-is on your PATH (re-open your shell if unsure).
 EOF
+ok "Setup complete. Newly installed commands live in ~/.local/bin — make sure it"
+ok "is on your PATH (re-open your shell if unsure)."
 
 # --- [6/6] Team space (optional) -------------------------------------------------
 # Numbering note: steps above stay "[n/5]" on purpose — this step is appended

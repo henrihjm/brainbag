@@ -1,5 +1,22 @@
 # brainbag
 
+<p align="center">
+  <img src="brand/logo/lockup.svg" alt="brainbag" width="420">
+</p>
+
+The terminal banner — the installer prints it on start (source of truth:
+`brand/banner.txt`, colors from the terminal block of `brand/tokens.json`):
+
+```text
+ _             _      _
+| |__ _ _ __ _(_)_ _ | |__  __ _ __ _
+| '_ \ '_/ _` | | ' \| '_ \/ _` / _` |
+|_.__/_| \__,_|_|_||_|_.__/\__,_\__, |
+                                |___/
+
+your portable knowledge layer
+```
+
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 A portable knowledge layer: one local-first Markdown store that **every AI tool
@@ -24,6 +41,7 @@ can read, edit, and grep.
 | `install.sh` | Idempotent installer: uv, basic-memory, Claude Code wiring |
 | `configs/` | Per-client wiring templates, each headed with where it lands on disk |
 | `AGENTS.md` | Memory conventions for any agent — copyable into other repos |
+| `brand/` | Brand kit — tokens, logo, terminal banner, slide template; usage guide in `brand/README.md` |
 | `README.md` | This manual |
 | `src-tauri/` + `src/` | Desktop app scaffold (Tauri 2: React/TypeScript UI in `src/`, Rust shell in `src-tauri/`) |
 | `apps/web/` | Web app scaffold (Next.js app shell with auth redirect; CI in `.github/workflows/app-ci.yml`) |
