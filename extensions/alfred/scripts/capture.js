@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 'use strict';
 
 // `bb` capture — files the query text as a note via `bm tool write-note`.

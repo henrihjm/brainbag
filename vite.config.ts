@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import react from '@vitejs/plugin-react'
 import { configDefaults } from 'vitest/config'
 import { defineConfig } from 'vite'

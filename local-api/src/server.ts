@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import http from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { LocalApiConfig } from "./config.js";

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import type { LearningEvent } from "../events/learning-event";
 
 /** A file offered to the import flow: its name plus decoded text contents. */

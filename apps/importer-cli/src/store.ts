@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { sha256Hex } from './checksum.js'

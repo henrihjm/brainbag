@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 #
 # Acceptance tests for `brainbag demo` — the spec's Verification table as
 # runnable POSIX-style asserts. No test framework, no new dependencies:

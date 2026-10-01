@@ -1,6 +1,7 @@
 # CI for the brainbag setup kit: shell hygiene on install.sh, the brainbag
 # launcher, and every script under scripts/ and space/, plus the brainbag demo
-# acceptance tests — and the two launcher extensions under extensions/.
+# acceptance tests, the two launcher extensions under extensions/, and the
+# license compliance gate (SPDX headers, LICENSE, manifest fields).
 name: CI
 
 on:
@@ -90,3 +91,12 @@ jobs:
             --include="*.yml" \
             --exclude-dir=node_modules \
             --exclude-dir=.git
+
+  license:
+    name: license gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SPDX headers, LICENSE, and manifest license fields
+        run: bash scripts/check_license.sh

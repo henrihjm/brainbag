@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! Full-text search over the vault (spec verification row #3).
 //!
 //! The corpus is the vault scan itself: every query rescans via

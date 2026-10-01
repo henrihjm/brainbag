@@ -1,5 +1,7 @@
 # brainbag
 
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 A portable knowledge layer: one local-first Markdown store that **every AI tool
 you use can read and write**, so what you learn in one place follows you to the
 next. The store is [basic-memory](https://github.com/basicmachines-co/basic-memory)
@@ -25,6 +27,8 @@ can read, edit, and grep.
 | `README.md` | This manual |
 | `src-tauri/` + `src/` | Desktop app scaffold (Tauri 2: React/TypeScript UI in `src/`, Rust shell in `src-tauri/`) |
 | `apps/web/` | Web app scaffold (Next.js app shell with auth redirect; CI in `.github/workflows/app-ci.yml`) |
+| `LICENSE` | The Apache-2.0 license text |
+| `NOTICE` | Third-party attribution — the AGPL-3.0 basic-memory store |
 | `server/` | Hosted, multi-user knowledge graph service (Next.js + Drizzle/SQLite) — dev setup below |
 | `extensions/raycast/` + `extensions/alfred/` | Launcher extensions — capture and recall in a keystroke from Raycast and Alfred (see [Releases](#releases)) |
 
@@ -323,3 +327,11 @@ answers an `initialize` request) was run against the same release, 0.23.2.
 The real acceptance test is yours: run `./install.sh` locally, seed a note in
 `~/basic-memory`, open Claude Code, and ask *"what do you know about me?"* —
 your context should come back at you.
+
+## License
+
+brainbag is [Apache-2.0](LICENSE) (© Henri Makivirta); it drives the AGPL-3.0
+[basic-memory](https://github.com/basicmachines-co/basic-memory) as a separate
+process — see [`docs/decisions/0001-license-strategy.md`](docs/decisions/0001-license-strategy.md)
+for the boundary analysis and the relicensing triggers. Third-party
+attribution: [`NOTICE`](NOTICE).

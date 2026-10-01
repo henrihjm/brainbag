@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { describe, expect, it } from "vitest";
 import { searchNotes, scoreNote, snippetOf, tokenize } from "../src/search.js";
 import type { VaultNote } from "../src/vault.js";

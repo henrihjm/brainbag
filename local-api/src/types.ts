@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // Shared types for the local note API. The wire contract mirrors the
 // extension-facing CaptureRequest/CaptureResult from the v1 spec.
 

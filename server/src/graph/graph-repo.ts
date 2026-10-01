@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { randomUUID } from 'node:crypto';
 
 import { and, eq, inArray, or } from 'drizzle-orm';

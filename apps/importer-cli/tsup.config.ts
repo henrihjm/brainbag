@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { defineConfig } from 'tsup'
 
 // The bin entry gets its shebang via the banner; both outputs are fully

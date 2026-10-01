@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // Package channel resolves which brainbag release and which basic-memory
 // version a channel targets (spec: "Channels — one preference, stored in
 // brainbag's own state"):

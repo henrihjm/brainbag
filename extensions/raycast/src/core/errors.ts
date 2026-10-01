@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 /** A `bm` invocation exited non-zero. Carries the CLI's stderr so failures can speak. */
 export class BmCommandError extends Error {
   readonly exitCode: number | undefined;

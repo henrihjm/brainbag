@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 /**
  * Store-path canonicalization for the sync data layer — spec (art_bnlQPtx5).
  *

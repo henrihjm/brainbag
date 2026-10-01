@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 'use strict';
 
 // Named *.tests.js (not *.test.js) so the root Vitest suite (`npm test` at

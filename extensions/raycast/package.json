@@ -5,7 +5,7 @@
   "description": "One-keystroke capture and recall for your basic-memory store",
   "icon": "icon.png",
   "author": "henrihjm",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "categories": [
     "Productivity",
     "Developer Tools"

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import type { CaptureRequest, CaptureResult } from "./types.js";
 import { captureHash } from "./dedupe.js";
 import { composeNote } from "./composer.js";

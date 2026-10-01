@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """The adapter contract: the stable seam between the harness and any search backend.
 
 Every implementation — upstream Basic Memory, Brainbag's hybrid, plain grep,

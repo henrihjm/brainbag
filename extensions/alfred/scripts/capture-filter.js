@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 'use strict';
 
 // Script Filter for the `bb` capture keyword: pure preview, no bm call.

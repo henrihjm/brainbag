@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // Minimal YAML scalar emit/parse for the note frontmatter subset this server
 // writes and reads. Notes are consumed by basic-memory (real YAML parser), so
 // emitted syntax must be valid YAML; parsed syntax only needs to cover what

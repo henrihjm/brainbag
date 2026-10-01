@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { expect, test } from "@playwright/test";
 
 // Must match the webServer URL in playwright.config.ts (addCookies needs an absolute origin).

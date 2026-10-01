@@ -1,0 +1,15 @@
+brainbag
+Copyright 2026 Henri Makivirta
+
+This repository contains no third-party source code. brainbag is designed to
+run the following third-party software as a separate, independently installed
+external process:
+
+  basic-memory — https://github.com/basicmachines-co/basic-memory
+  Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+
+brainbag communicates with basic-memory over its documented MCP protocol
+(spawned over stdio) or its hosted cloud API (HTTPS); it does not link,
+import, vendor, or embed basic-memory source. See
+docs/decisions/0001-license-strategy.md for the boundary analysis and the
+relicensing triggers that keep this separation true.

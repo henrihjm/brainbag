@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! Reserved for the migration registry: one named migration per format bump,
 //! each with before/after fixtures, dry-run diffing, and idempotency.
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 #
 # Owner-run, one-time: protect main and invite collaborators, so every change
 # to shared knowledge lands as a reviewed pull request. This script IS the

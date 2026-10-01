@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 /**
  * Library surface for the future brainbag Tauri app: the importer contract and
  * the shared pipeline/undo machinery, independent of the CLI shell.

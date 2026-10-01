@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Contract tests for the adapter seam: Hit immutability, Protocol shape, ordering."""
 
 import dataclasses

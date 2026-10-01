@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 //! Vault I/O: note CRUD over the on-disk Markdown store.
 //!
 //! Path handling is secure by default: note paths are vault-relative, never

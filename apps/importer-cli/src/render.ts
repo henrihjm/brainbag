@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import type { ImportPlan, UndoPlanItem } from './types.js'
 
 /** Detailed listing is capped so a 10,000-note plan stays readable. */

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ImportableFile } from "@/lib/connectors/source-connector";

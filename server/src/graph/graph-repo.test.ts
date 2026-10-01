@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import { expect, describe, it } from 'vitest';
 
 import { users } from '../db/schema';

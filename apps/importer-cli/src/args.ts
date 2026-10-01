@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 import path from 'node:path'
 import { ImportCliError } from './errors.js'
 

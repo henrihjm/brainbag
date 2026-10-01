@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 // The contract between the UI and the vault core (PT spec, art_rI2MexI2).
 // Every UI feature reduces to one of these types; the core (Rust) and both
 // adapter backends speak exactly this shape.

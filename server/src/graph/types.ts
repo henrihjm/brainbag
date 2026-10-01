@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Henri Makivirta
+
 /**
  * Tool-surface types for the per-user knowledge graph — spec §3 (art_UUhsa7gz).
  *

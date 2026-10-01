@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Henri Makivirta
+
 """Shared data shapes for the hygiene engine.
 
 Field names are pinned by the engine spec's shared-shapes block; downstream
