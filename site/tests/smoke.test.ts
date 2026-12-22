@@ -51,6 +51,39 @@ describe("pitch page", () => {
   });
 });
 
+describe("demo animation", () => {
+  it("ships the capture → store → recall beats as static final-state text", () => {
+    for (const beat of [
+      "Capture — Claude Code",
+      "remember: I prefer tRPC over REST for the API layer.",
+      "✓ wrote ~/basic-memory/api-preferences.md",
+      "Store — ~/basic-memory",
+      "api-preferences.md",
+      "title: API preferences",
+      "- [preference] tRPC over REST for the API layer",
+      "- relates_to [[about-me]]",
+      "Recall — Cursor",
+      "what do you know about my API preferences?",
+      "→ found api-preferences.md: tRPC over REST for the API layer.",
+    ]) {
+      expect(pitch.html, beat).toContain(beat);
+    }
+  });
+
+  it("defaults to the readable final frame and gates motion behind the media query", () => {
+    // The script may only start the loop when the media query allows motion;
+    // the static markup it replaces must carry the complete story.
+    expect(pitch.html).toContain("prefers-reduced-motion: no-preference");
+    // No beat may start hidden (no `hidden` attribute): the no-JS and
+    // reduced-motion frame is the built HTML itself, un-hidden.
+    const beatTags = pitch.html.match(/<[a-z]+[^>]*data-beat="[^"]*"[^>]*>/g) ?? [];
+    expect(beatTags.length).toBeGreaterThanOrEqual(4);
+    for (const tag of beatTags) {
+      expect(tag).not.toMatch(/\shidden(\s|=|>|$)/);
+    }
+  });
+});
+
 describe("built site", () => {
   it("never names the old product", () => {
     for (const page of pages) {

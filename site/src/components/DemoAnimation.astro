@@ -1,0 +1,245 @@
+---
+// DemoAnimation.astro — the capture → store → recall loop, built as code.
+//
+// Spec contracts (demo-flow region):
+// - One component, no framework runtime: three typographic panes sequenced by
+//   a single scoped script.
+// - The static markup IS the final frame — visible before any script runs and
+//   under prefers-reduced-motion: reduce; the animation adds sequence only.
+// - Every string is README-documented behavior, never a fabricated metric:
+//     "remember: …" — Claude Code captures notes (per-tool integration table)
+//     "✓ wrote ~/basic-memory/…" — notes are plain Markdown files there
+//     frontmatter, [category] observations, relates_to, [[wikilinks]] — note
+//       conventions the README documents for the store
+//     "what do you know …?" — the README's own acceptance-test ask
+//     "→ found …" — recall surfaces the note's content back
+---
+
+<div
+  class="demo"
+  role="img"
+  data-demo
+  aria-label="Animation: a preference captured in Claude Code is stored as a plain Markdown note in ~/basic-memory, then recalled from Cursor through MCP."
+>
+  <div class="pane">
+    <p class="label">Capture — Claude Code</p>
+    <pre><code><span data-typed>remember: I prefer tRPC over REST for the API layer.</span><span class="caret" data-caret></span></code></pre>
+    <p class="ack" data-beat="ack">✓ wrote ~/basic-memory/api-preferences.md</p>
+  </div>
+
+  <div class="pane">
+    <p class="label">Store — ~/basic-memory</p>
+    <pre><code><span data-beat="file">api-preferences.md</span>
+<span data-beat="note">---
+title: API preferences
+---
+- [preference] tRPC over REST for the API layer
+- relates_to [[about-me]]</span></code></pre>
+  </div>
+
+  <div class="pane">
+    <p class="label">Recall — Cursor</p>
+    <pre><code><span data-beat="question">what do you know about my API preferences?</span>
+<span class="answer" data-beat="answer">→ found api-preferences.md: tRPC over REST for the API layer.</span></code></pre>
+  </div>
+</div>
+
+<style>
+  .demo {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  .pane {
+    background: var(--field-raised);
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    padding: 0.9rem 1rem;
+    min-width: 0;
+  }
+  .label {
+    margin: 0 0 0.5rem;
+    color: var(--ink-dim);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+  pre code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  .ack,
+  .answer {
+    color: var(--ink-dim);
+  }
+  .ack {
+    margin: 0.5rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+  [data-caret] {
+    display: none;
+  }
+
+  /* The final frame is the default DOM: beats are hidden only while the
+     script plays (data-playing is never set under reduced motion), so the
+     no-JS and reduced-motion page shows the complete story. */
+  .demo[data-playing] [data-beat] {
+    visibility: hidden;
+  }
+  .demo[data-playing] [data-beat].on {
+    visibility: visible;
+  }
+  .demo[data-playing] .typing [data-caret] {
+    display: inline-block;
+    width: 0.55ch;
+    height: 1em;
+    background: var(--accent);
+    vertical-align: text-bottom;
+    animation: demo-caret-blink 0.9s steps(1) infinite;
+  }
+
+  @media (max-width: 760px) {
+    .demo {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<style is:global>
+  /* Global block: the scoped rule above must resolve this name, and a global
+     keyframes block is immune to any per-block keyframe scoping. The
+     animation:none guard covers a reduce-preference switch mid-loop. */
+  @keyframes demo-caret-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-caret] {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  // Beats: type the capture line, land the note in the store, recall it from
+  // Cursor. The loop only starts when the media query allows motion — the
+  // static markup (the final frame) stands otherwise, so the story is intact
+  // for reduced-motion visitors and before any script runs.
+  const demo = document.querySelector<HTMLElement>("[data-demo]");
+  const typed = demo?.querySelector<HTMLElement>("[data-typed]");
+  const caret = demo?.querySelector<HTMLElement>("[data-caret]");
+  const capturePane = typed?.closest<HTMLElement>(".pane");
+
+  if (demo && typed && caret && capturePane) {
+    const fullText = typed.textContent ?? "";
+    const media = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    const beats = [...demo.querySelectorAll<HTMLElement>("[data-beat]")];
+    const beat = (name: string): HTMLElement | undefined =>
+      beats.find((b) => b.dataset.beat === name);
+    const sleep = (ms: number): Promise<void> =>
+      new Promise((resolve) => setTimeout(resolve, ms));
+
+    const TYPE_MS = 28; // per character of the capture line
+    const HOLD_MS = 2000; // the complete frame holds before the loop restarts
+
+    let generation = 0;
+
+    // Drop typed content, keep the caret node alive for the next loop.
+    const clearTyped = (): void => {
+      for (const node of [...typed.childNodes]) {
+        if (node === caret) continue;
+        if (
+          node.nodeType === Node.TEXT_NODE ||
+          (node instanceof Element && node.classList.contains("char"))
+        ) {
+          node.remove();
+        }
+      }
+    };
+
+    // Restore the complete final frame — the reduced-motion / no-play state.
+    const showFinalFrame = (): void => {
+      clearTyped();
+      typed.append(document.createTextNode(fullText));
+      for (const b of beats) b.classList.remove("on");
+      capturePane.classList.remove("typing");
+      demo.removeAttribute("data-playing");
+    };
+
+    const play = async (token: number): Promise<void> => {
+      while (token === generation && media.matches) {
+        // Entering the playing state hides the beats (scoped CSS) and shows
+        // the caret; everything below re-reveals them beat by beat.
+        demo.setAttribute("data-playing", "");
+        for (const b of beats) b.classList.remove("on");
+        capturePane.classList.add("typing");
+        clearTyped();
+
+        // Per-character spans revealed via visibility: every wrapped line
+        // keeps its final geometry, so nothing reflows mid-loop. Inline
+        // styles because runtime spans carry no Astro scope attribute.
+        const chars = [...fullText].map((ch) => {
+          const span = document.createElement("span");
+          span.className = "char";
+          span.textContent = ch;
+          span.style.visibility = "hidden";
+          typed.append(span);
+          return span;
+        });
+        chars[0]?.before(caret);
+
+        for (const span of chars) {
+          span.after(caret); // keep the caret at the type head
+          span.style.visibility = "visible";
+          await sleep(TYPE_MS);
+          if (token !== generation || !media.matches) return;
+        }
+        capturePane.classList.remove("typing");
+
+        await sleep(400); // the tool acknowledges the note
+        if (token !== generation || !media.matches) return;
+        beat("ack")?.classList.add("on");
+
+        await sleep(700); // the file lands in the store folder
+        if (token !== generation || !media.matches) return;
+        beat("file")?.classList.add("on");
+
+        await sleep(800); // frontmatter and wikilinks visible for a beat
+        if (token !== generation || !media.matches) return;
+        beat("note")?.classList.add("on");
+
+        await sleep(900); // a fresh session in a different tool asks
+        if (token !== generation || !media.matches) return;
+        beat("question")?.classList.add("on");
+
+        await sleep(900); // the note's content comes back through MCP
+        if (token !== generation || !media.matches) return;
+        beat("answer")?.classList.add("on");
+
+        await sleep(HOLD_MS);
+        if (token !== generation || !media.matches) return;
+        // Loop: the next iteration re-hides the beats and retypes.
+      }
+    };
+
+    media.addEventListener("change", () => {
+      generation += 1;
+      if (media.matches) void play(generation);
+      else showFinalFrame();
+    });
+
+    if (media.matches) {
+      generation += 1;
+      void play(generation);
+    }
+  }
+</script>
