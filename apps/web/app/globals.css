@@ -47,3 +47,115 @@ body {
   color: var(--bb-ink);
   font-family: var(--bb-font-sans);
 }
+
+
+/* Docs page content (rendered docs/*.md at build time) */
+.docs-prose {
+  line-height: 1.7;
+}
+
+.docs-prose h1,
+.docs-prose h2,
+.docs-prose h3,
+.docs-prose h4 {
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.6em 0 0.6em;
+  scroll-margin-top: 2rem;
+}
+
+.docs-prose h1 {
+  font-size: 2rem;
+  margin-top: 0;
+}
+
+.docs-prose h2 {
+  font-size: 1.5rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  padding-bottom: 0.3rem;
+}
+
+.docs-prose h3 {
+  font-size: 1.2rem;
+}
+
+.docs-prose p {
+  margin: 0.8em 0;
+}
+
+.docs-prose ul,
+.docs-prose ol {
+  margin: 0.8em 0;
+  padding-left: 1.4rem;
+}
+
+.docs-prose ul {
+  list-style: disc;
+}
+
+.docs-prose ol {
+  list-style: decimal;
+}
+
+.docs-prose li {
+  margin: 0.3em 0;
+}
+
+.docs-prose a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.docs-prose code {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.875em;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 0.25rem;
+  padding: 0.15em 0.35em;
+}
+
+.docs-prose pre {
+  margin: 1em 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  overflow-x: auto;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.docs-prose pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.docs-prose blockquote {
+  margin: 1em 0;
+  padding: 0.2em 1em;
+  border-left: 3px solid color-mix(in srgb, currentColor 25%, transparent);
+  opacity: 0.9;
+}
+
+.docs-prose table {
+  margin: 1em 0;
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.925rem;
+}
+
+.docs-prose th,
+.docs-prose td {
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  padding: 0.4rem 0.7rem;
+  text-align: left;
+}
+
+.docs-prose th {
+  font-weight: 600;
+}
+
+.docs-prose hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
