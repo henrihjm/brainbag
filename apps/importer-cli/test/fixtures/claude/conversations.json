@@ -1,0 +1,39 @@
+[
+  {
+    "uuid": "conv-c1",
+    "name": "Claude test chat",
+    "created_at": "2025-01-01T10:00:00.000000Z",
+    "updated_at": "2025-01-01T10:05:00.000000Z",
+    "chat_messages": [
+      {
+        "uuid": "m1",
+        "sender": "human",
+        "text": "What is Basic Memory?",
+        "created_at": "2025-01-01T10:00:00.000000Z",
+        "updated_at": "2025-01-01T10:00:00.000000Z"
+      },
+      {
+        "uuid": "m2",
+        "sender": "assistant",
+        "text": "A plain-Markdown note store over MCP.",
+        "created_at": "2025-01-01T10:01:00.000000Z",
+        "updated_at": "2025-01-01T10:01:00.000000Z"
+      }
+    ]
+  },
+  {
+    "uuid": "conv-c2",
+    "name": "Second conversation",
+    "created_at": "2025-02-02T08:30:00.000000Z",
+    "updated_at": "2025-02-02T08:35:00.000000Z",
+    "chat_messages": [
+      {
+        "uuid": "m3",
+        "sender": "human",
+        "text": "Hello again",
+        "created_at": "2025-02-02T08:30:00.000000Z",
+        "updated_at": "2025-02-02T08:30:00.000000Z"
+      }
+    ]
+  }
+]

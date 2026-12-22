@@ -197,8 +197,21 @@ the working path until a newer release ships it.
 Vendor-native memories don't migrate themselves — there is no live sync from
 Claude's or ChatGPT's built-in memory. What exists:
 
-- `bm import claude` — imports conversations from a Claude JSON export.
-- `bm import chatgpt` — imports conversations from a ChatGPT JSON export.
+- `brainbag-import import chatgpt <export>` — imports a ChatGPT export
+  (a single `conversations.json`, numbered per-conversation files, or a zip
+  of either) through `bm import chatgpt`. Every conversation is planned
+  first: existing notes are skipped, new ones listed, nothing written.
+- `brainbag-import import claude <export>` — the same wrapper for a Claude
+  export's conversations, plus `bm import claude projects` when the export
+  carries a `projects.json` (inside a zip or beside the json file).
+
+Both preview every predicted write with `--dry-run`, report progress per
+conversation, and skip notes that already exist unless `--overwrite` is
+passed (pre-import bytes are backed up for undo). Each run records a
+manifest in `~/.local/state/brainbag/manifests/` with backups under
+`~/.local/state/brainbag/backups/` — never inside the store — and
+`brainbag-import undo [<import-id>]` reverses the whole run: created files
+are deleted, updated files restored byte-for-byte.
 
 Otherwise, seed the store as you go: new decisions and learnings go into
 notes, and old context gets re-captured when it next matters.
