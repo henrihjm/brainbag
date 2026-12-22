@@ -11,6 +11,7 @@ export type CliCommand =
       path: string
       folder?: string
       overwrite: boolean
+      includeTrashed: boolean
       dryRun: boolean
     }
   | { kind: 'undo'; importId?: string; dryRun: boolean }
@@ -25,13 +26,14 @@ Usage:
   brainbag-import --help
   brainbag-import --version
 
-Sources (registered by separate importer PRs): obsidian, notion, keep,
-apple-notes, chatgpt, claude, md
+Sources: keep and md are available now; obsidian, notion,
+apple-notes, chatgpt, and claude land in separate importer PRs
 
 Options:
-  --folder <name>   Store subfolder the import targets
-  --dry-run         Print the plan (or the undo restore plan) and write nothing
-  --overwrite       Update existing notes in place, backing up prior bytes
+  --folder <name>      Store subfolder the import targets
+  --dry-run            Print the plan (or the undo restore plan) and write nothing
+  --overwrite          Update existing notes in place, backing up prior bytes
+  --include-trashed    Keep import: also import notes trashed in Google Keep
 
 Exit codes: 0 success (including nothing-to-do reports); non-zero on error.`
 
@@ -57,6 +59,7 @@ function parseImport(rest: string[]): CliCommand {
   const positional: string[] = []
   let folder: string | undefined
   let overwrite = false
+  let includeTrashed = false
   let dryRun = false
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i]
@@ -70,6 +73,8 @@ function parseImport(rest: string[]): CliCommand {
       i += 1
     } else if (arg === '--overwrite') {
       overwrite = true
+    } else if (arg === '--include-trashed') {
+      includeTrashed = true
     } else if (arg === '--dry-run') {
       dryRun = true
     } else if (arg.startsWith('--')) {
@@ -85,7 +90,15 @@ function parseImport(rest: string[]): CliCommand {
   if (source === undefined || importPath === undefined) {
     throw new ImportCliError('import requires <source> <path>', 2, { hint: USAGE })
   }
-  return { kind: 'import', source, path: importPath, folder, overwrite, dryRun }
+  return {
+    kind: 'import',
+    source,
+    path: importPath,
+    folder,
+    overwrite,
+    includeTrashed,
+    dryRun,
+  }
 }
 
 function parseUndo(rest: string[]): CliCommand {
